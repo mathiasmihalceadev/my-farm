@@ -43,4 +43,27 @@ describe('content', () => {
     const items = { items: [{ id: 'tool.axe', category: 'tool' }] };
     expect(() => loadContent({ ...bundledContent, items })).toThrow(ContentError);
   });
+
+  it('matches the GDD values for fruit plants, saplings and the cart', () => {
+    const c = loadContent();
+    const days = (id: string) => c.trees.get(id)!.stages.reduce((n, s) => n + (s.days ?? 0), 0);
+    expect(days('tree.apple')).toBe(14);
+    expect(days('tree.blackberry')).toBe(7);
+    expect(c.trees.get('tree.apple')!.fruit).toEqual({ item: 'food.apple', everyDays: 3, max: 3 });
+    expect(c.trees.get('tree.blackberry')!.fruit).toEqual({ item: 'food.blackberry', everyDays: 2, max: 3 });
+    expect(c.trees.get('tree.apple')!.spacing).toBe(1);
+    expect(c.obstacles.get('object.tree-apple')?.hits).toBe(10);
+    expect(c.obstacles.get('object.bush-blackberry')!.hits).toBeLessThan(10);
+    const cart = c.shops.get('shop.cart')!;
+    expect([cart.openMinute, cart.closeMinute]).toEqual([540, 1020]);
+    expect(c.balance.economy.startMoney).toBe(500);
+  });
+
+  it('rejects shop stock without a price and placeables that do not point back to their item', () => {
+    const shop = { shops: [{ id: 'shop.x', object: 'object.cart', zone: 'shop', openMinute: 540, closeMinute: 1020, stock: ['food.apple'] }] };
+    expect(() => loadContent({ ...bundledContent, shop })).toThrow(/buyPrice/);
+    const building = structuredClone(bundledContent.building) as { placeables: { item: string; object: string }[] };
+    building.placeables[0]!.object = 'object.stump';
+    expect(() => loadContent({ ...bundledContent, building })).toThrow(/must have "item"/);
+  });
 });
