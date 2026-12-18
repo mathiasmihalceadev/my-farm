@@ -46,7 +46,14 @@ export interface GameMap {
    * the feature; each system sets and clears only its own tiles.
    */
   cover: Uint8Array;
+  /** Path tiles authored in the map (ground tiles with the `path` property). Never changes. */
   path: Uint8Array;
+  /**
+   * Paths placed by the player (1 = a placed path). Derived data, kept by the building
+   * system from its state. `isPath` counts both, so speed bonus and "no weeds, no tilling"
+   * apply to placed paths too.
+   */
+  floor: Uint8Array;
   water: Uint8Array;
   /** Objects as authored in the map file. The live objects are in GameState (world system). */
   objects: MapObject[];
@@ -167,7 +174,8 @@ export function parseTiledMap(source: MapSource, objectDefs: ReadonlyMap<string,
   }));
 
   const cover = new Uint8Array(n);
-  return { id: source.id, width, height, tileSize, ground, baseBlocked, blocked, occupant, cover, path, water, objects, zones };
+  const floor = new Uint8Array(n);
+  return { id: source.id, width, height, tileSize, ground, baseBlocked, blocked, occupant, cover, path, floor, water, objects, zones };
 }
 
 /**
@@ -226,8 +234,11 @@ export function isBlocked(map: GameMap, tx: number, ty: number): boolean {
   return !inBounds(map, tx, ty) || map.blocked[ty * map.width + tx] === 1;
 }
 
+/** Authored or placed path. */
 export function isPath(map: GameMap, tx: number, ty: number): boolean {
-  return inBounds(map, tx, ty) && map.path[ty * map.width + tx] === 1;
+  if (!inBounds(map, tx, ty)) return false;
+  const i = ty * map.width + tx;
+  return map.path[i] === 1 || map.floor[i] === 1;
 }
 
 export function tileAt(map: GameMap, px: number, py: number): TilePos {

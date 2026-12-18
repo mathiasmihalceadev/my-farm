@@ -2,41 +2,274 @@
   "obstacles": [
     {
       "object": "object.tree-oak",
-      "tools": ["tool.axe"],
+      "tools": [
+        "tool.axe"
+      ],
       "hits": 10,
       "drops": [
-        { "item": "item.wood", "min": 10, "max": 10 },
-        { "item": "item.tree-seed", "min": 1, "max": 1, "chance": 0.5 }
+        {
+          "item": "item.wood",
+          "min": 10,
+          "max": 10
+        },
+        {
+          "item": "item.tree-seed",
+          "min": 1,
+          "max": 1,
+          "chance": 0.5
+        }
       ],
       "leaves": "object.stump",
       "particle": "#c08a3e",
       "fallSound": "sfx_tree_fall"
     },
-    { "object": "object.stump", "tools": ["tool.axe"], "hits": 5, "drops": [{ "item": "item.wood", "min": 2, "max": 2 }], "particle": "#7a5232" },
-    { "object": "object.twig", "tools": ["tool.axe"], "hits": 1, "drops": [{ "item": "item.wood", "min": 1, "max": 1 }], "particle": "#7a5232" },
-    { "object": "object.stone", "tools": ["tool.pickaxe"], "hits": 1, "drops": [{ "item": "item.stone", "min": 1, "max": 2 }], "particle": "#8c8a84" },
+    {
+      "object": "object.stump",
+      "tools": [
+        "tool.axe"
+      ],
+      "hits": 5,
+      "drops": [
+        {
+          "item": "item.wood",
+          "min": 2,
+          "max": 2
+        }
+      ],
+      "particle": "#7a5232"
+    },
+    {
+      "object": "object.twig",
+      "tools": [
+        "tool.axe"
+      ],
+      "hits": 1,
+      "drops": [
+        {
+          "item": "item.wood",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "particle": "#7a5232"
+    },
+    {
+      "object": "object.stone",
+      "tools": [
+        "tool.pickaxe"
+      ],
+      "hits": 1,
+      "drops": [
+        {
+          "item": "item.stone",
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "particle": "#8c8a84"
+    },
     {
       "object": "object.weed",
-      "tools": ["tool.scythe", "tool.hoe", "tool.axe", "tool.pickaxe"],
+      "tools": [
+        "tool.scythe",
+        "tool.hoe",
+        "tool.axe",
+        "tool.pickaxe"
+      ],
       "hits": 1,
-      "drops": [{ "item": "item.fiber", "min": 1, "max": 1, "chance": 0.5 }],
+      "drops": [
+        {
+          "item": "item.fiber",
+          "min": 1,
+          "max": 1,
+          "chance": 0.5
+        }
+      ],
       "particle": "#6f7a32"
     },
-    { "object": "object.grass-tall", "tools": ["tool.scythe"], "hits": 1, "drops": [{ "item": "item.fiber", "min": 1, "max": 1 }], "particle": "#93a04f" },
+    {
+      "object": "object.grass-tall",
+      "tools": [
+        "tool.scythe"
+      ],
+      "hits": 1,
+      "drops": [
+        {
+          "item": "item.fiber",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "particle": "#93a04f"
+    },
     {
       "object": "object.tree-oak-stage-0",
-      "tools": ["tool.scythe", "tool.hoe", "tool.axe", "tool.pickaxe"],
+      "tools": [
+        "tool.scythe",
+        "tool.hoe",
+        "tool.axe",
+        "tool.pickaxe"
+      ],
       "hits": 1,
-      "drops": [{ "item": "item.tree-seed", "min": 1, "max": 1 }],
+      "drops": [
+        {
+          "item": "item.tree-seed",
+          "min": 1,
+          "max": 1
+        }
+      ],
       "particle": "#7a5232"
     },
     {
       "object": "object.tree-oak-stage-1",
-      "tools": ["tool.scythe", "tool.hoe", "tool.axe", "tool.pickaxe"],
+      "tools": [
+        "tool.scythe",
+        "tool.hoe",
+        "tool.axe",
+        "tool.pickaxe"
+      ],
       "hits": 1,
-      "drops": [{ "item": "item.tree-seed", "min": 1, "max": 1 }],
+      "drops": [
+        {
+          "item": "item.tree-seed",
+          "min": 1,
+          "max": 1
+        }
+      ],
       "particle": "#93a04f"
     },
-    { "object": "object.tree-oak-stage-2", "tools": ["tool.axe"], "hits": 4, "drops": [{ "item": "item.wood", "min": 2, "max": 2 }], "particle": "#c08a3e" }
+    {
+      "object": "object.tree-oak-stage-2",
+      "tools": [
+        "tool.axe"
+      ],
+      "hits": 4,
+      "drops": [
+        {
+          "item": "item.wood",
+          "min": 2,
+          "max": 2
+        }
+      ],
+      "particle": "#c08a3e"
+    },
+    {
+      "object": "object.tree-apple",
+      "tools": [
+        "tool.axe"
+      ],
+      "hits": 10,
+      "drops": [
+        {
+          "item": "item.wood",
+          "min": 10,
+          "max": 10
+        }
+      ],
+      "particle": "#c08a3e",
+      "fallSound": "sfx_tree_fall"
+    },
+    {
+      "object": "object.tree-apple-stage-0",
+      "tools": [
+        "tool.scythe",
+        "tool.hoe",
+        "tool.axe",
+        "tool.pickaxe"
+      ],
+      "hits": 1,
+      "drops": [
+        {
+          "item": "sapling.apple",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "particle": "#7a5232"
+    },
+    {
+      "object": "object.tree-apple-stage-1",
+      "tools": [
+        "tool.scythe",
+        "tool.hoe",
+        "tool.axe",
+        "tool.pickaxe"
+      ],
+      "hits": 1,
+      "drops": [
+        {
+          "item": "sapling.apple",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "particle": "#7a5232"
+    },
+    {
+      "object": "object.tree-apple-stage-2",
+      "tools": [
+        "tool.axe"
+      ],
+      "hits": 4,
+      "drops": [
+        {
+          "item": "item.wood",
+          "min": 2,
+          "max": 2
+        }
+      ],
+      "particle": "#7a5232"
+    },
+    {
+      "object": "object.bush-blackberry",
+      "tools": [
+        "tool.axe"
+      ],
+      "hits": 4,
+      "drops": [
+        {
+          "item": "item.wood",
+          "min": 2,
+          "max": 2
+        }
+      ],
+      "particle": "#4a6a2a"
+    },
+    {
+      "object": "object.bush-blackberry-stage-0",
+      "tools": [
+        "tool.scythe",
+        "tool.hoe",
+        "tool.axe",
+        "tool.pickaxe"
+      ],
+      "hits": 1,
+      "drops": [
+        {
+          "item": "sapling.blackberry",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "particle": "#4a6a2a"
+    },
+    {
+      "object": "object.bush-blackberry-stage-1",
+      "tools": [
+        "tool.scythe",
+        "tool.hoe",
+        "tool.axe",
+        "tool.pickaxe"
+      ],
+      "hits": 1,
+      "drops": [
+        {
+          "item": "sapling.blackberry",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "particle": "#4a6a2a"
+    }
   ]
 }

@@ -4,11 +4,71 @@
       "id": "tree.oak",
       "seed": "item.tree-seed",
       "stages": [
-        { "object": "object.tree-oak-stage-0", "days": 3 },
-        { "object": "object.tree-oak-stage-1", "days": 3 },
-        { "object": "object.tree-oak-stage-2", "days": 6 },
-        { "object": "object.tree-oak" }
+        {
+          "object": "object.tree-oak-stage-0",
+          "days": 3
+        },
+        {
+          "object": "object.tree-oak-stage-1",
+          "days": 3
+        },
+        {
+          "object": "object.tree-oak-stage-2",
+          "days": 6
+        },
+        {
+          "object": "object.tree-oak"
+        }
       ]
+    },
+    {
+      "id": "tree.apple",
+      "seed": "sapling.apple",
+      "spacing": 1,
+      "stages": [
+        {
+          "object": "object.tree-apple-stage-0",
+          "days": 4
+        },
+        {
+          "object": "object.tree-apple-stage-1",
+          "days": 4
+        },
+        {
+          "object": "object.tree-apple-stage-2",
+          "days": 6
+        },
+        {
+          "object": "object.tree-apple"
+        }
+      ],
+      "fruit": {
+        "item": "food.apple",
+        "everyDays": 3,
+        "max": 3
+      }
+    },
+    {
+      "id": "tree.blackberry",
+      "seed": "sapling.blackberry",
+      "stages": [
+        {
+          "object": "object.bush-blackberry-stage-0",
+          "days": 3
+        },
+        {
+          "object": "object.bush-blackberry-stage-1",
+          "days": 4
+        },
+        {
+          "object": "object.bush-blackberry"
+        }
+      ],
+      "fruit": {
+        "item": "food.blackberry",
+        "everyDays": 2,
+        "max": 3
+      }
     }
   ]
 }

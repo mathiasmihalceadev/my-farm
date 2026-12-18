@@ -6,9 +6,24 @@ import obstaclesJson from './obstacles.json';
 import treesJson from './trees.json';
 import cropsJson from './crops.json';
 import worldJson from './world.json';
-import { BalanceSchema, CropsSchema, ItemsSchema, ObjectsSchema, ObstaclesSchema, TreesSchema, WorldSchema, type Content } from './schema';
+import recipesJson from './recipes.json';
+import shopJson from './shop.json';
+import buildingJson from './building.json';
+import {
+  BalanceSchema,
+  BuildingSchema,
+  CropsSchema,
+  ItemsSchema,
+  ObjectsSchema,
+  ObstaclesSchema,
+  RecipesSchema,
+  ShopsSchema,
+  TreesSchema,
+  WorldSchema,
+  type Content,
+} from './schema';
 
-export type { Balance, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, TreeDef, World } from './schema';
+export type { Balance, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -18,6 +33,9 @@ export interface RawContent {
   obstacles: unknown;
   trees: unknown;
   crops: unknown;
+  recipes: unknown;
+  shop: unknown;
+  building: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -28,6 +46,9 @@ export const bundledContent: RawContent = {
   obstacles: obstaclesJson,
   trees: treesJson,
   crops: cropsJson,
+  recipes: recipesJson,
+  shop: shopJson,
+  building: buildingJson,
 };
 
 export class ContentError extends Error {}
@@ -57,6 +78,9 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   const obstacles = byKey('obstacles.json', parse('obstacles.json', ObstaclesSchema, raw.obstacles).obstacles, (o) => o.object);
   const trees = byKey('trees.json', parse('trees.json', TreesSchema, raw.trees).trees, (t) => t.id);
   const crops = byKey('crops.json', parse('crops.json', CropsSchema, raw.crops).crops, (c) => c.id);
+  const recipes = byKey('recipes.json', parse('recipes.json', RecipesSchema, raw.recipes).recipes, (r) => r.id);
+  const shops = byKey('shop.json', parse('shop.json', ShopsSchema, raw.shop).shops, (s) => s.id);
+  const building = parse('building.json', BuildingSchema, raw.building);
 
   const mapIds = new Set(world.maps.map((m) => m.id));
   if (mapIds.size !== world.maps.length) throw new ContentError('world.json: duplicate map id');
@@ -84,7 +108,8 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   }
   const inv = balance.inventory;
   if (inv.hotbarSlots > inv.slots) throw new ContentError('balance.json: inventory.hotbarSlots must not exceed slots');
-  for (const s of [...inv.start, ...balance.debug.itemKit, ...balance.debug.seedKit]) needItem('balance.json', s.item);
+  const d = balance.debug;
+  for (const s of [...inv.start, ...d.itemKit, ...d.seedKit, ...d.saplingKit, ...d.placeableKit]) needItem('balance.json', s.item);
   for (const toolId of Object.keys(balance.tools.energyCost)) {
     needItem('balance.json', toolId);
     if (items.get(toolId)?.category !== 'tool') throw new ContentError(`balance.json: ${toolId} in tools.energyCost is not a tool`);
@@ -104,6 +129,7 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   }
   for (const tree of trees.values()) {
     needItem('trees.json', tree.seed);
+    if (tree.fruit) needItem('trees.json', tree.fruit.item);
     tree.stages.forEach((s, i) => {
       needObject('trees.json', s.object);
       if (i < tree.stages.length - 1 && !s.days) throw new ContentError(`trees.json: ${tree.id} stage ${i} needs "days"`);
@@ -123,7 +149,45 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     if (crop.regrowDays !== undefined && crop.days - crop.regrowDays < st[st.length - 1]!)
       throw new ContentError(`crops.json: ${crop.id} regrowDays must leave the crop in its last stage before ready`);
   }
-  return { balance, objects, world, items, obstacles, trees, crops };
+  for (const o of objects.values()) {
+    if (o.item) needItem('objects.json', o.item);
+  }
+  for (const r of recipes.values()) for (const s of [r.output, ...r.inputs]) needItem('recipes.json', s.item);
+  for (const shop of shops.values()) {
+    needObject('shop.json', shop.object);
+    if (shop.closeMinute <= shop.openMinute) throw new ContentError(`shop.json: ${shop.id} must close after it opens`);
+    for (const item of shop.stock) {
+      needItem('shop.json', item);
+      if (items.get(item)?.buyPrice === undefined) throw new ContentError(`shop.json: ${item} has no buyPrice`);
+    }
+  }
+  const placedItems = new Set<string>();
+  const placedOnce = (item: string) => {
+    needItem('building.json', item);
+    if (items.get(item)?.category !== 'placeable') throw new ContentError(`building.json: ${item} is not a placeable item`);
+    if (placedItems.has(item)) throw new ContentError(`building.json: ${item} is placed twice`);
+    placedItems.add(item);
+  };
+  for (const p of building.placeables) {
+    placedOnce(p.item);
+    needObject('building.json', p.object);
+    if (objects.get(p.object)?.item !== p.item) throw new ContentError(`building.json: object ${p.object} must have "item": "${p.item}"`);
+  }
+  const pathIds = new Set<string>();
+  for (const p of building.paths) {
+    placedOnce(p.item);
+    if (pathIds.has(p.id)) throw new ContentError(`building.json: duplicate path ${p.id}`);
+    pathIds.add(p.id);
+  }
+  for (const t of [...building.pickupTools, ...building.pathRemoveTools])
+    if (items.get(t)?.category !== 'tool') throw new ContentError(`building.json: ${t} is not a tool`);
+  for (const g of building.gates) {
+    needObject('building.json', g.closed);
+    needObject('building.json', g.open);
+    if (objects.get(g.open)?.solid) throw new ContentError(`building.json: open gate ${g.open} must not be solid`);
+  }
+  for (const c of building.chests) needObject('building.json', c.object);
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building };
 }
 
 /** Stack limit of an item: tools never stack. */

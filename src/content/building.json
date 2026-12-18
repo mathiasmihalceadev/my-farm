@@ -1,0 +1,53 @@
+{
+  "placeables": [
+    {
+      "item": "place.fence-wattle",
+      "object": "object.fence-wattle"
+    },
+    {
+      "item": "place.gate",
+      "object": "object.gate"
+    },
+    {
+      "item": "place.chest",
+      "object": "object.chest"
+    }
+  ],
+  "paths": [
+    {
+      "id": "path.straw",
+      "item": "place.path-straw",
+      "tile": "path-straw"
+    },
+    {
+      "id": "path.wood",
+      "item": "place.path-wood",
+      "tile": "path-wood"
+    },
+    {
+      "id": "path.stone",
+      "item": "place.path-stone",
+      "tile": "path-stone"
+    }
+  ],
+  "pickupTools": [
+    "tool.axe",
+    "tool.pickaxe"
+  ],
+  "pathRemoveTools": [
+    "tool.hoe",
+    "tool.pickaxe"
+  ],
+  "gates": [
+    {
+      "closed": "object.gate",
+      "open": "object.gate-open"
+    }
+  ],
+  "chests": [
+    {
+      "object": "object.chest",
+      "slots": 36
+    }
+  ]
+}

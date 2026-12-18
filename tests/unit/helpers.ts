@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadContent, type Content } from '../../src/content';
-import { createSimulation, type MapSource, type Simulation } from '../../src/sim';
+import { createSimulation, type EventMap, type MapSource, type Simulation } from '../../src/sim';
 
 const assets = fileURLToPath(new URL('../../public/assets', import.meta.url));
 
@@ -23,11 +23,14 @@ const OBJECT_CHARS: Record<string, string> = {
   o: 'object.stone',
   g: 'object.grass-tall',
   u: 'object.stump',
+  A: 'object.tree-apple',
+  B: 'object.bush-blackberry',
 };
 /**
  * Builds a small Tiled map from ASCII rows:
  * `.` grass, `=` path, `~` water, `#` collision, `D` door zone (blocked), `S` spawn point,
- * and one-tile objects: `T` oak tree, `u` stump, `w` weed, `t` twig, `o` stone, `g` tall grass.
+ * and one-tile objects: `T` oak tree, `u` stump, `w` weed, `t` twig, `o` stone, `g` tall grass,
+ * `A` apple tree, `B` blackberry bush.
  */
 export function asciiMap(rows: string[], id = 'map.test'): MapSource {
   const height = rows.length;
@@ -115,4 +118,26 @@ export function swing(sim: Simulation, tile: { x: number; y: number }): ReturnTy
 export function runSeconds(sim: Simulation, seconds: number): void {
   const steps = Math.round(seconds * 60);
   for (let i = 0; i < steps; i++) sim.step();
+}
+
+/** Right click on a tile. */
+export function interact(sim: Simulation, tile: { x: number; y: number }): ReturnType<Simulation['dispatch']> {
+  return sim.dispatch({ type: 'interact', tile });
+}
+
+export function nextDay(sim: Simulation, n = 1): void {
+  for (let i = 0; i < n; i++) sim.dispatch({ type: 'debugNextDay' });
+}
+
+/** Turns nightly regrowth off so test maps only change by what the test does. */
+export function noRegrowth(sim: Simulation): Simulation {
+  sim.content.balance.regrowth.spawnsPerNight = { min: 0, max: 0 };
+  return sim;
+}
+
+/** Collects the payloads of an event. */
+export function record<K extends keyof EventMap>(sim: Simulation, type: K): EventMap[K][] {
+  const out: EventMap[K][] = [];
+  sim.events.on(type, (e) => out.push(e));
+  return out;
 }

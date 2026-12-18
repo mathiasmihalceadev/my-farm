@@ -145,6 +145,43 @@
         "item": "seed.tomato",
         "count": 10
       }
+    ],
+    "money": 1000,
+    "saplingKit": [
+      {
+        "item": "sapling.apple",
+        "count": 2
+      },
+      {
+        "item": "sapling.blackberry",
+        "count": 2
+      }
+    ],
+    "placeableKit": [
+      {
+        "item": "place.fence-wattle",
+        "count": 20
+      },
+      {
+        "item": "place.gate",
+        "count": 2
+      },
+      {
+        "item": "place.chest",
+        "count": 1
+      },
+      {
+        "item": "place.path-straw",
+        "count": 10
+      },
+      {
+        "item": "place.path-wood",
+        "count": 10
+      },
+      {
+        "item": "place.path-stone",
+        "count": 10
+      }
     ]
   },
   "farming": {

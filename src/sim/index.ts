@@ -3,12 +3,16 @@ import type { Content } from '../content/schema';
 import { Simulation } from './core/simulation';
 import type { System } from './core/system';
 import type { MapSource } from './systems/map/map';
+import { createBuildingSystem } from './systems/building';
 import { createClearingSystem } from './systems/clearing';
+import { createCraftingSystem } from './systems/crafting';
 import { createEconomySystem } from './systems/economy';
 import { createEnergySystem } from './systems/energy';
 import { createFarmingSystem } from './systems/farming';
 import { createInventorySystem } from './systems/inventory';
 import { createPlayerSystem } from './systems/player';
+import { createShopSystem } from './systems/shop';
+import { createStorageSystem } from './systems/storage';
 import { createTimeSystem } from './systems/time';
 import { createToolsSystem } from './systems/tools';
 import { createTreesSystem } from './systems/trees';
@@ -38,6 +42,25 @@ export {
   type SoilTile,
 } from './systems/farming';
 export { isWet, WEATHERS, type Weather, type WeatherState } from './systems/weather';
+export { changeMoney, moneyOf } from './systems/economy';
+export { fruitPlantOf, plantingProblem, treeForSeed } from './systems/trees';
+export { buyPriceOf, isShopOpenAt, sellPriceOf, shopAt, type ShopState } from './systems/shop';
+export { craftProblem } from './systems/crafting';
+export { chestItems, chestSlotsOf, isChestEmpty, openChest, type SlotRef, type StorageState } from './systems/storage';
+export {
+  connectionMask,
+  gateOf,
+  isGateVertical,
+  isPlaceable,
+  neighbourMask,
+  pathAt,
+  pathDefOf,
+  pathsOf,
+  placementProblem,
+  rebuildFloor,
+  type BuildingState,
+  type PlacementProblem,
+} from './systems/building';
 
 /** The systems of the game, in step order. New systems are appended here. */
 export function defaultSystems(): System[] {
@@ -53,6 +76,11 @@ export function defaultSystems(): System[] {
     createTreesSystem(),
     createFarmingSystem(),
     createWeatherSystem(),
+    createShopSystem(),
+    createCraftingSystem(),
+    // Storage before building: a chest with items vetoes the pick-up.
+    createStorageSystem(),
+    createBuildingSystem(),
   ];
 }
 

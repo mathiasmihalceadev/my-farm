@@ -1,0 +1,21 @@
+{
+  "shops": [
+    {
+      "id": "shop.cart",
+      "object": "object.cart",
+      "zone": "shop",
+      "openMinute": 540,
+      "closeMinute": 1020,
+      "stock": [
+        "seed.radish",
+        "seed.wheat",
+        "seed.potato",
+        "seed.tomato",
+        "sapling.apple",
+        "sapling.blackberry",
+        "tool.pickaxe",
+        "tool.scythe"
+      ]
+    }
+  ]
+}

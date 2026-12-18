@@ -142,6 +142,78 @@ export function moveIntoRange(content: Content, slots: (ItemStack | null)[], fro
   return a.count !== before;
 }
 
+/**
+ * Moves a stack from `src[from]` into another slot list (a chest): merges into stacks
+ * of the same item in [start, end), then fills the first empty slot. Returns true if anything moved.
+ */
+export function transferStack(
+  content: Content,
+  src: (ItemStack | null)[],
+  from: number,
+  dst: (ItemStack | null)[],
+  start = 0,
+  end = dst.length,
+): boolean {
+  const a = src[from];
+  if (!a) return false;
+  const max = maxStackOf(content, a.item);
+  const before = a.count;
+  for (let i = start; i < end && a.count > 0; i++) {
+    const s = dst[i];
+    if (!s || s.item !== a.item || s.count >= max) continue;
+    const n = Math.min(max - s.count, a.count);
+    s.count += n;
+    a.count -= n;
+  }
+  for (let i = start; i < end && a.count > 0; i++) {
+    if (dst[i]) continue;
+    dst[i] = { ...a };
+    a.count = 0;
+  }
+  if (a.count === 0) src[from] = null;
+  return a.count !== before;
+}
+
+/** Drag and drop between two slot lists: merge into the same item, otherwise swap. */
+export function moveAcross(content: Content, a: (ItemStack | null)[], i: number, b: (ItemStack | null)[], j: number): boolean {
+  if (a === b) return moveBetween(content, a, i, j);
+  const from = a[i];
+  if (!from) return false;
+  const to = b[j] ?? null;
+  if (to && to.item === from.item) {
+    const n = Math.min(maxStackOf(content, from.item) - to.count, from.count);
+    if (n <= 0) return false;
+    to.count += n;
+    from.count -= n;
+    if (from.count === 0) a[i] = null;
+    return true;
+  }
+  b[j] = from;
+  a[i] = to;
+  return true;
+}
+
+/** Removes `count` of an item, last slots first (the backpack before the hotbar). Returns false and changes nothing if there are fewer. */
+export function removeFromSlots(slots: (ItemStack | null)[], item: string, count: number): boolean {
+  if (countOf(slots, item) < count) return false;
+  let left = count;
+  for (let i = slots.length - 1; i >= 0 && left > 0; i--) {
+    const s = slots[i];
+    if (!s || s.item !== item) continue;
+    const n = Math.min(s.count, left);
+    s.count -= n;
+    left -= n;
+    if (s.count === 0) slots[i] = null;
+  }
+  return true;
+}
+
+/** True if all `items` fit into the slots together (checked on a copy). */
+export function fitsAll(content: Content, slots: readonly (ItemStack | null)[], items: readonly { item: string; count: number }[]): boolean {
+  const copy = slots.map((s) => (s ? { ...s } : null));
+  return items.every(({ item, count }) => addToSlots(content, copy, item, count) === 0);
+}
+
 export function countOf(slots: readonly (ItemStack | null)[], item: string): number {
   return slots.reduce((n, s) => n + (s && s.item === item ? s.count : 0), 0);
 }
@@ -185,6 +257,15 @@ export function takeFromSlot(ctx: SimContext, slot: number, count = 1): boolean 
   if (!s || s.count < count || count <= 0) return false;
   s.count -= count;
   if (s.count === 0) inv.slots[slot] = null;
+  ctx.events.emit('inventoryChanged', {});
+  return true;
+}
+
+/** Removes items from the player's inventory wherever they are. Returns false (nothing removed) if there are fewer. */
+export function takeItems(ctx: SimContext, items: readonly { item: string; count: number }[]): boolean {
+  const slots = ctx.state.inventory.slots;
+  if (items.some(({ item, count }) => countOf(slots, item) < count)) return false;
+  for (const { item, count } of items) removeFromSlots(slots, item, count);
   ctx.events.emit('inventoryChanged', {});
   return true;
 }

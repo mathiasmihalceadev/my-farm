@@ -39,6 +39,11 @@ declare module '../../core/types' {
 /** Zones where nothing may be placed or grow (they must stay reachable). */
 const KEEP_CLEAR_ZONES = new Set(['door', 'spawn', 'shop', 'water']);
 
+/** True if the tile is in a zone that must stay clear (door, spawn, shop, water). */
+export function inKeepClearZone(map: GameMap, tile: TilePos): boolean {
+  return zonesAt(map, tile).some((z) => KEEP_CLEAR_ZONES.has(z.type));
+}
+
 // ------------------------------------------------------------------ public interface
 
 export function objectsOf(ctx: SimContext, mapId: string): WorldObject[] {
@@ -77,7 +82,7 @@ export function isFreeGround(ctx: SimContext, mapId: string, tile: TilePos): boo
   const i = y * map.width + x;
   if (map.baseBlocked[i] || map.blocked[i] || map.occupant[i] || map.cover[i]) return false;
   if (isWater(map, x, y) || isPath(map, x, y)) return false;
-  return !zonesAt(map, tile).some((z) => KEEP_CLEAR_ZONES.has(z.type));
+  return !inKeepClearZone(map, tile);
 }
 
 /** Adds an object with its footprint's top-left on `tile`. Returns it, or null if the tiles are taken. */

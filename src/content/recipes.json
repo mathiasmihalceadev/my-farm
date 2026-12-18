@@ -1,0 +1,10 @@
+{
+  "recipes": [
+    {"id": "recipe.fence-wattle", "output": {"item": "place.fence-wattle", "count": 1}, "inputs": [{"item": "item.wood", "count": 2}, {"item": "item.fiber", "count": 1}]},
+    {"id": "recipe.gate", "output": {"item": "place.gate", "count": 1}, "inputs": [{"item": "item.wood", "count": 5}, {"item": "item.fiber", "count": 2}]},
+    {"id": "recipe.path-straw", "output": {"item": "place.path-straw", "count": 1}, "inputs": [{"item": "item.hay", "count": 1}]},
+    {"id": "recipe.path-wood", "output": {"item": "place.path-wood", "count": 1}, "inputs": [{"item": "item.wood", "count": 1}]},
+    {"id": "recipe.path-stone", "output": {"item": "place.path-stone", "count": 1}, "inputs": [{"item": "item.stone", "count": 1}]},
+    {"id": "recipe.chest", "output": {"item": "place.chest", "count": 1}, "inputs": [{"item": "item.wood", "count": 50}]}
+  ]
+}

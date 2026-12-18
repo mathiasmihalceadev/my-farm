@@ -3,7 +3,7 @@ import { z } from 'zod';
 const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}\\.[a-z0-9-]+$`), `must look like ${prefix}.some-name`);
 const minute = z.number().int().min(0).max(48 * 60);
 /** Any inventory item: materials, seeds, tools, food (later crops, placeables). */
-export const itemId = z.string().regex(/^(item|tool|food|crop|seed|place)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
+export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
 const objectId = id('object');
 const soundKey = z.string().regex(/^[a-z0-9_]+$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -69,7 +69,14 @@ export const BalanceSchema = z.object({
     /** Weather of day 1 (a new game). */
     firstDayWeather: z.enum(['sunny', 'rain']),
   }),
-  debug: z.object({ itemKit: z.array(itemCount), seedKit: z.array(itemCount) }),
+  debug: z.object({
+    itemKit: z.array(itemCount),
+    seedKit: z.array(itemCount),
+    saplingKit: z.array(itemCount),
+    placeableKit: z.array(itemCount),
+    /** Coins added by the developer menu. */
+    money: z.number().int().positive(),
+  }),
   economy: z.object({
     startMoney: z.number().int().min(0),
     passOutMoneyLossFraction: z.number().min(0).max(1),
@@ -97,13 +104,19 @@ export const ObjectDefSchema = z.object({
   shadow: z.tuple([z.number().positive(), z.number().positive()]).optional(),
   /** false: the footprint (collision box) marks the tile as occupied but does not block movement. */
   solid: z.boolean().default(true),
+  /** The sprite is a sheet of `frames` frames of `size`, left to right (fence connections, gate states, chest lid). */
+  frames: z.number().int().positive().optional(),
+  /** Placed objects: the item it is placed from and picked back up as. */
+  item: itemId.optional(),
+  /** Objects with the same group connect to each other (fences and gates: frame = mask of connected neighbours). */
+  connect: z.string().regex(/^[a-z0-9-]+$/).optional(),
 });
 
 export const ObjectsSchema = z.object({ objects: z.array(ObjectDefSchema) });
 
 export const ItemDefSchema = z.object({
   id: itemId,
-  category: z.enum(['material', 'seed', 'tool', 'food', 'crop']),
+  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable']),
   /** Defaults to balance.inventory.maxStack; tools never stack. */
   maxStack: z.number().int().positive().optional(),
   sellPrice: z.number().int().min(0).optional(),
@@ -145,6 +158,16 @@ export const TreeDefSchema = z.object({
   seed: itemId,
   /** Growth stages in order; every stage but the last lasts `days` days. */
   stages: z.array(z.object({ object: objectId, days: z.number().int().positive().optional() })).min(2),
+  /** Tiles around the planted seed that must be free of objects and walls (fruit tree: 1 = the 8 neighbours). */
+  spacing: z.number().int().min(0).default(0),
+  /** Fruit plants: the grown stage makes one `item` every `everyDays` days, holding at most `max`. */
+  fruit: z
+    .object({
+      item: itemId,
+      everyDays: z.number().int().positive(),
+      max: z.number().int().positive(),
+    })
+    .optional(),
 });
 export const TreesSchema = z.object({ trees: z.array(TreeDefSchema) });
 
@@ -167,6 +190,39 @@ export const CropDefSchema = z.object({
 });
 export const CropsSchema = z.object({ crops: z.array(CropDefSchema) });
 
+export const RecipeDefSchema = z.object({
+  id: id('recipe'),
+  output: itemCount,
+  inputs: z.array(itemCount).min(1),
+});
+export const RecipesSchema = z.object({ recipes: z.array(RecipeDefSchema) });
+
+export const ShopDefSchema = z.object({
+  id: id('shop'),
+  /** Right click on this object (with the player at the zone) opens the shop. */
+  object: objectId,
+  /** Zone type the player must stand on or next to. */
+  zone: z.string().min(1),
+  openMinute: minute,
+  closeMinute: minute,
+  /** Items for sale at their `buyPrice`; unlimited stock. */
+  stock: z.array(itemId).min(1),
+});
+export const ShopsSchema = z.object({ shops: z.array(ShopDefSchema) });
+
+export const BuildingSchema = z.object({
+  /** Items placed as world objects. */
+  placeables: z.array(z.object({ item: itemId, object: objectId })),
+  /** Items placed as ground paths; `tile` is the tileset type prefix (`<tile>-<mask>`). */
+  paths: z.array(z.object({ id: id('path'), item: itemId, tile: z.string().regex(/^[a-z0-9-]+$/) })),
+  /** Tools that pick placed objects back up. */
+  pickupTools: z.array(itemId).min(1),
+  /** Tools that take placed paths back up. */
+  pathRemoveTools: z.array(itemId).min(1),
+  gates: z.array(z.object({ closed: objectId, open: objectId })),
+  chests: z.array(z.object({ object: objectId, slots: z.number().int().positive() })),
+});
+
 export const WorldSchema = z.object({
   maps: z.array(z.object({ id: id('map'), file: z.string().min(1) })).min(1),
   startMap: id('map'),
@@ -180,6 +236,9 @@ export type ItemDef = z.infer<typeof ItemDefSchema>;
 export type ObstacleDef = z.infer<typeof ObstacleDefSchema>;
 export type TreeDef = z.infer<typeof TreeDefSchema>;
 export type CropDef = z.infer<typeof CropDefSchema>;
+export type RecipeDef = z.infer<typeof RecipeDefSchema>;
+export type ShopDef = z.infer<typeof ShopDefSchema>;
+export type BuildingDef = z.infer<typeof BuildingSchema>;
 
 export interface Content {
   balance: Balance;
@@ -190,4 +249,7 @@ export interface Content {
   obstacles: ReadonlyMap<string, ObstacleDef>;
   trees: ReadonlyMap<string, TreeDef>;
   crops: ReadonlyMap<string, CropDef>;
+  recipes: ReadonlyMap<string, RecipeDef>;
+  shops: ReadonlyMap<string, ShopDef>;
+  building: BuildingDef;
 }

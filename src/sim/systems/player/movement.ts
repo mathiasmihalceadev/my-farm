@@ -90,3 +90,10 @@ export function speedMultiplier(map: GameMap, pos: Vec2, c: Collider, pathMultip
   const ty = Math.floor((pos.y - c.h / 2) / map.tileSize);
   return isPath(map, tx, ty) ? pathMultiplier : 1;
 }
+
+/** True if the feet box at `pos` overlaps the tile (touching edges do not overlap). */
+export function colliderOverlapsTile(pos: Vec2, c: Collider, tile: { x: number; y: number }, ts: number): boolean {
+  const b = box(pos.x, pos.y, c);
+  const eps = 1e-6;
+  return b.right - eps > tile.x * ts && b.left + eps < (tile.x + 1) * ts && b.bottom - eps > tile.y * ts && b.top + eps < (tile.y + 1) * ts;
+}
