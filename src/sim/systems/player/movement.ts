@@ -27,21 +27,31 @@ function overlapsBlocked(map: GameMap, x: number, y: number, c: Collider): boole
 /**
  * Moves the collider by (dx, dy), resolving each axis separately so the player
  * slides along walls. When an axis is blocked the player stops flush against it.
+ * Large moves are split into sub-steps so nothing can tunnel through a wall.
  */
 export function moveWithCollision(map: GameMap, pos: Vec2, dx: number, dy: number, c: Collider): Vec2 {
+  const maxStep = 4;
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / maxStep));
+  let p = { x: pos.x, y: pos.y };
+  for (let i = 0; i < steps; i++) p = moveStep(map, p, dx / steps, dy / steps, c);
+  return p;
+}
+
+function moveStep(map: GameMap, pos: Vec2, dx: number, dy: number, c: Collider): Vec2 {
   const ts = map.tileSize;
+  const eps = 1e-6;
   let { x, y } = pos;
   if (dx !== 0) {
     const nx = x + dx;
     if (!overlapsBlocked(map, nx, y, c)) x = nx;
-    else if (dx > 0) x = Math.max(x, Math.floor((nx + c.w / 2) / ts) * ts - c.w / 2);
-    else x = Math.min(x, Math.ceil((nx - c.w / 2) / ts) * ts + c.w / 2);
+    else if (dx > 0) x = Math.max(x, Math.floor((nx + c.w / 2 - eps) / ts) * ts - c.w / 2);
+    else x = Math.min(x, (Math.floor((nx - c.w / 2) / ts) + 1) * ts + c.w / 2);
   }
   if (dy !== 0) {
     const ny = y + dy;
     if (!overlapsBlocked(map, x, ny, c)) y = ny;
-    else if (dy > 0) y = Math.max(y, Math.floor(ny / ts) * ts);
-    else y = Math.min(y, Math.ceil((ny - c.h) / ts) * ts + c.h);
+    else if (dy > 0) y = Math.max(y, Math.floor((ny - eps) / ts) * ts);
+    else y = Math.min(y, (Math.floor((ny - c.h) / ts) + 1) * ts + c.h);
   }
   // Safety: never end inside a wall.
   if (overlapsBlocked(map, x, y, c)) return { ...pos };

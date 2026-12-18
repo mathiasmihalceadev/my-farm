@@ -20,9 +20,9 @@ declare module '../../core/types' {
     time: TimeState;
   }
   interface CommandMap {
-    sleep: Record<string, never>;
+    sleep: NoPayload;
     debugAdvanceTime: { minutes: number };
-    debugNextDay: Record<string, never>;
+    debugNextDay: NoPayload;
     setTimeScale: { scale: number };
   }
   interface EventMap {

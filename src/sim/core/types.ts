@@ -36,9 +36,12 @@ export interface CommandMap {
 
 export interface EventMap {
   paused: { reasons: string[] };
-  resumed: Record<string, never>;
+  resumed: NoPayload;
   commandRejected: { command: string; reason: string };
 }
+
+/** Payload of a command or event that carries no data. */
+export type NoPayload = Record<never, never>;
 
 export type CommandType = keyof CommandMap;
 export type CommandOf<K extends CommandType> = { type: K } & CommandMap[K];
