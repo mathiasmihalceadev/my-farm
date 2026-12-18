@@ -107,20 +107,20 @@ zone('water', 'lake', 21 * T, 10 * T, 10 * T, 7 * T);
 
 // ---- house (top-left), door at tile (4,5), spawn in front of it
 place('object.house', 2, 3);
-reserve(1, 1, 8, 7);
+reserve(1, 1, 9, 10);
 zone('door', 'house-door', 4 * T, 5 * T, T, T);
 zones.push({ id: nextId++, name: 'home', type: 'spawn', x: 4 * T + 8, y: 6 * T + 12, width: 0, height: 0, point: true, rotation: 0, visible: true });
 
 // ---- cart (top-right), shop zone in front of it
-place('object.cart', 25, 3);
-reserve(24, 1, 29, 6);
-zone('shop', 'cart', 25 * T, 4 * T, 4 * T, T);
+place('object.cart', 22, 3);
+reserve(21, 1, 26, 6);
+zone('shop', 'cart', 22 * T, 4 * T, 4 * T, T);
 
 // ---- path from the door to the cart
 const path = [];
 for (let y = 6; y <= 7; y++) path.push([4, y]);
-for (let x = 5; x <= 26; x++) path.push([x, 7]);
-for (let y = 5; y <= 6; y++) path.push([26, y]);
+for (let x = 5; x <= 23; x++) path.push([x, 7]);
+for (let y = 5; y <= 6; y++) path.push([23, y]);
 for (const [x, y] of path) {
   ground[idx(x, y)] = gidOf('path-dirt');
   reserve(x, y - 1, x, y + 1);
@@ -173,6 +173,21 @@ for (let y = 1; y < H - 1; y++)
 objects.sort((a, b) => a.y - b.y || a.x - b.x);
 
 const tileLayer = (id, name, data, visible = true) => ({ id, name, type: 'tilelayer', x: 0, y: 0, width: W, height: H, opacity: 1, visible, data });
+// ---- autotile water and path edges: 4-bit mask of neighbours that are NOT the same terrain (N=1, E=2, S=4, W=8)
+{
+  const waterGid = gidOf('water');
+  const pathGid = gidOf('path-dirt');
+  const base = ground.slice();
+  const same = (x, y, gid) => x < 0 || y < 0 || x >= W || y >= H || base[idx(x, y)] === gid;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const g = base[idx(x, y)];
+      if (g !== waterGid && g !== pathGid) continue;
+      const m = (same(x, y - 1, g) ? 0 : 1) | (same(x + 1, y, g) ? 0 : 2) | (same(x, y + 1, g) ? 0 : 4) | (same(x - 1, y, g) ? 0 : 8);
+      ground[idx(x, y)] = gidOf(`${g === waterGid ? 'water' : 'path-dirt'}-${m}`);
+    }
+}
+
 const map = {
   type: 'map',
   version: '1.10',

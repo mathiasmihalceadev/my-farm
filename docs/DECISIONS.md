@@ -4,6 +4,8 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-18 | Real art from `tools/art/` replaces the placeholders; water and path edges are autotiled by a 4-bit neighbour mask | Natural shores and path edges with a small tileset; any artist can redraw the 16 edge tiles per terrain |
+| 2026-12-18 | Compact HUD (84×38) and cart moved 3 tiles left | The HUD covered the cart |
 | 2026-12-18 | Systems extend `GameState`, `CommandMap` and `EventMap` through TypeScript declaration merging; each system has `init` (state slice, commands, event subscriptions) and optional `step` | A new system is added without editing core or other systems (rule 4) |
 | 2026-12-18 | Simulation runs at 60 fixed steps per real second; `update(deltaMs)` feeds a fixed-step clock that drops backlog after a long stall | Deterministic, frame-rate independent; a background tab does not fast-forward the day |
 | 2026-12-18 | Sleep, pass-out and debug next day all go through one `endDay(cause)`: `dayEnded` then `dayStarted` with cause `sleep`/`passOut`/`debug`; energy, money and player react to these events | Day change logic lives in one place; later systems (crops, weather, save) just subscribe |

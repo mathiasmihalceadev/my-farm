@@ -5,13 +5,13 @@
   "name": "ground",
   "image": "ground.png",
   "imagewidth": 128,
-  "imageheight": 32,
+  "imageheight": 96,
   "tilewidth": 16,
   "tileheight": 16,
   "margin": 0,
   "spacing": 0,
   "columns": 8,
-  "tilecount": 16,
+  "tilecount": 48,
   "tiles": [
     {
       "id": 0,
@@ -80,6 +80,358 @@
       "id": 9,
       "type": "grass-field",
       "properties": []
+    },
+    {
+      "id": 10,
+      "type": "water-0",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "water-1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "water-2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "water-3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "water-4",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "water-5",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "water-6",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "water-7",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "water-8",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "water-9",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "water-10",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "water-11",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "water-12",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "water-13",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "water-14",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "water-15",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "path-dirt-0",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "path-dirt-1",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "path-dirt-2",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "path-dirt-3",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "type": "path-dirt-4",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "type": "path-dirt-5",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "type": "path-dirt-6",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "type": "path-dirt-7",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "type": "path-dirt-8",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "type": "path-dirt-9",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "type": "path-dirt-10",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "type": "path-dirt-11",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "type": "path-dirt-12",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "type": "path-dirt-13",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "type": "path-dirt-14",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "type": "path-dirt-15",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,186 @@
+"""Ground tileset for My Farm (public/assets/tilesets/ground.png + ground.json).
+
+Tiles 0-9 keep the ids the game already uses. Tiles 10-25 are water edges and
+26-41 path edges, chosen by tools/build-farm-map.mjs from a 4-bit mask of the
+neighbours that are NOT the same terrain: N=1, E=2, S=4, W=8.
+
+Usage: python3 tools/art/make_tileset.py
+"""
+import json, math, os, random
+import numpy as np
+from PIL import Image
+from art_lib import rc, hx, BAYER
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "public", "assets", "tilesets")
+T, COLS, ROWS = 16, 8, 6
+
+def blank():
+    return np.zeros((T, T, 4), dtype=np.uint8)
+
+def put(t, x, y, c, a=255):
+    if 0 <= x < T and 0 <= y < T:
+        t[y, x, :3] = np.clip(c, 0, 255); t[y, x, 3] = a
+
+def grass(seed, base=2, blades=46, light=0, flowers=0):
+    r = random.Random(seed)
+    t = blank()
+    for y in range(T):
+        for x in range(T):
+            put(t, x, y, rc("grass", base))
+    for _ in range(10):  # soft clusters
+        cx, cy = r.randrange(T), r.randrange(T)
+        k = r.choice((-1, 1))
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1), (-1, 0)):
+            if r.random() < .7:
+                put(t, (cx + dx) % T, (cy + dy) % T, rc("grass", base + k))
+    for _ in range(blades):
+        x, y = r.randrange(T), r.randrange(1, T)
+        L = r.choice((2, 2, 3))
+        for k in range(L):
+            put(t, x, (y - k) % T, rc("grass", base - 1 + (2 + light if k == L - 1 else 0)))
+    for _ in range(r.randrange(0, 2)):  # pebble
+        x, y = r.randrange(T - 1), r.randrange(T - 1)
+        put(t, x, y, rc("stone", 4)); put(t, x + 1, y, rc("stone", 3)); put(t, x, y + 1, rc("stone", 1))
+    cols = [(hx("#c8302a"), hx("#7a1a14")), (hx("#f2eee2"), hx("#e0b040")), (hx("#5a7cc8"), hx("#2e4a8a"))]
+    for _ in range(flowers):
+        x, y = r.randrange(1, T - 2), r.randrange(1, T - 2)
+        col, mid = r.choice(cols)
+        put(t, x, y + 1, rc("grass", base - 1)); put(t, x, y, col)
+        if r.random() < .5: put(t, x + 1, y, mid)
+    return t
+
+def shore(seed):
+    t = grass(seed, base=2, blades=30)
+    r = random.Random(seed)
+    for _ in range(2):
+        x, y = r.randrange(T - 2), r.randrange(T - 2)
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1), (2, 0)):
+            put(t, x + dx, y + dy, rc("soil", 2 if dy else 3))
+    for _ in range(2):
+        x, y = r.randrange(T - 2), r.randrange(T - 2)
+        put(t, x, y, rc("stone", 4)); put(t, x + 1, y, rc("stone", 3)); put(t, x, y + 1, rc("stone", 1)); put(t, x + 1, y + 1, rc("stone", 2))
+    return t
+
+def soil_tilled(seed):
+    r = random.Random(seed)
+    t = blank()
+    for y in range(T):
+        for x in range(T):
+            ri = y % 4
+            i = {0: 4, 1: 3, 2: 3, 3: 1}[ri]
+            if ri == 0 and (x * 7 + y) % 9 == 0: i = 3
+            put(t, x, y, rc("soil", i))
+    for _ in range(5):
+        x, y = r.randrange(T - 1), r.randrange(T - 1)
+        put(t, x, y, rc("soil", 5)); put(t, x + 1, y, rc("soil", 3)); put(t, x, y + 1, rc("soil", 2))
+    return t
+
+def edge_dist(x, y, mask, rad=5.0):
+    """Distance (px) from pixel centre to the nearest 'other terrain' side; negative = outside (rounded corners)."""
+    px, py = x + .5, y + .5
+    d = []
+    if mask & 1: d.append(py)
+    if mask & 2: d.append(T - px)
+    if mask & 4: d.append(T - py)
+    if mask & 8: d.append(px)
+    dist = min(d) if d else 99.0
+    for bit_a, bit_b, cx, cy in ((1, 8, 0, 0), (1, 2, T, 0), (4, 8, 0, T), (4, 2, T, T)):
+        if mask & bit_a and mask & bit_b:
+            ox = cx + (rad if cx == 0 else -rad); oy = cy + (rad if cy == 0 else -rad)
+            if (px - ox) * (1 if cx == 0 else -1) < 0 and (py - oy) * (1 if cy == 0 else -1) < 0:
+                dist = min(dist, rad - math.hypot(px - ox, py - oy))
+    return dist
+
+def water(mask, seed):
+    r = random.Random(seed)
+    under = grass(seed + 100, base=2, blades=24)
+    t = blank()
+    for y in range(T):
+        for x in range(T):
+            d = edge_dist(x, y, mask)
+            north = (mask & 1) and (y + .5) <= d + .01   # nearest edge is the north bank
+            if d < 0:
+                t[y, x] = under[y, x]
+            elif d < 1.6:
+                put(t, x, y, rc("soil", 1 if d > .8 else 2))
+            elif d < 2.6:
+                put(t, x, y, rc("water", 0) if north else rc("water", 5))
+            else:
+                if north and d < 5.5: i = 0 if d < 4 else 1
+                elif d < 5: i = 4 if (x + y) % 3 else 3
+                elif d < 8: i = 3 if (x + 2 * y) % 5 else 2
+                else: i = 2 if BAYER[y % 4, x % 4] > .35 else 1
+                put(t, x, y, rc("water", i))
+    for _ in range(2):  # ripples in open water
+        x, y = r.randrange(T - 5), r.randrange(4, T - 3)
+        if all(edge_dist(x + i, y, mask) > 7 for i in range(4)):
+            for i in range(4): put(t, x + i, y, rc("water", 5 if i in (1, 2) else 4))
+    # pebbles on the bank
+    for _ in range(3):
+        x, y = r.randrange(T - 1), r.randrange(T - 1)
+        if 0 <= edge_dist(x, y, mask) < 1.6:
+            put(t, x, y, rc("stone", 4)); put(t, x + 1, y, rc("stone", 2))
+    return t
+
+def path(mask, seed):
+    r = random.Random(seed)
+    under = grass(seed + 200, base=2, blades=40)
+    t = blank()
+    jitter = [r.uniform(-1.1, 1.1) for _ in range(T * 4)]
+    for y in range(T):
+        for x in range(T):
+            d = edge_dist(x, y, mask, rad=4) + jitter[(x + 3 * y) % len(jitter)] * .8
+            if d < 1.2:
+                t[y, x] = under[y, x]
+            else:
+                i = 2 if d < 2.2 else (3 if d < 4 else 4)
+                if (x + 2 * y) % 7 == 0: i -= 1
+                put(t, x, y, rc("path", i))
+    for _ in range(4):  # pebbles
+        x, y = r.randrange(T - 1), r.randrange(T - 1)
+        if edge_dist(x, y, mask) > 3:
+            put(t, x, y, rc("stone", 4)); put(t, x + 1, y, rc("path", 1))
+    # grass tufts leaning into the path edge
+    for y in range(T):
+        for x in range(T):
+            d = edge_dist(x, y, mask, rad=4) + jitter[(x + 3 * y) % len(jitter)] * .8
+            if 1.2 <= d < 1.8 and r.random() < .3:
+                put(t, x, y, rc("grass", 3))
+    return t
+
+def main():
+    tiles = [
+        ("grass", grass(1), []),
+        ("grass-2", grass(2, blades=54, light=1), []),
+        ("grass-flowers", grass(3, flowers=4), []),
+        ("grass-dark", grass(4, base=1, blades=60), []),
+        ("path-dirt", path(0, 5), [("path", True)]),
+        ("water", water(0, 6), [("water", True)]),
+        ("shore", shore(7), []),
+        ("collision", blank(), [("collision", True)]),
+        ("soil-tilled", soil_tilled(8), []),
+        ("grass-field", grass(9, base=2, blades=34, light=1), []),
+    ]
+    for m in range(16):
+        tiles.append((f"water-{m}", water(m, 20 + m), [("water", True)]))
+    for m in range(16):
+        tiles.append((f"path-dirt-{m}", path(m, 40 + m), [("path", True)]))
+    sheet = np.zeros((ROWS * T, COLS * T, 4), dtype=np.uint8)
+    for i, (_, img, _) in enumerate(tiles):
+        r, c = divmod(i, COLS)
+        sheet[r * T:(r + 1) * T, c * T:(c + 1) * T] = img
+    os.makedirs(ROOT, exist_ok=True)
+    Image.fromarray(sheet, "RGBA").save(os.path.join(ROOT, "ground.png"))
+    meta = {
+        "type": "tileset", "version": "1.10", "tiledversion": "1.11.0", "name": "ground",
+        "image": "ground.png", "imagewidth": COLS * T, "imageheight": ROWS * T,
+        "tilewidth": T, "tileheight": T, "margin": 0, "spacing": 0,
+        "columns": COLS, "tilecount": COLS * ROWS,
+        "tiles": [{"id": i, "type": name, "properties": [{"name": k, "type": "bool", "value": v} for k, v in props]}
+                  for i, (name, _, props) in enumerate(tiles)],
+    }
+    json.dump(meta, open(os.path.join(ROOT, "ground.json"), "w"), indent=2)
+    print("tiles:", len(tiles))
+
+if __name__ == "__main__":
+    main()

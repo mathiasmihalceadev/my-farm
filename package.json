@@ -11,7 +11,8 @@
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "assets": "node tools/gen-placeholders.mjs && node tools/build-farm-map.mjs"
+    "assets": "python3 tools/art/make_sprites.py && python3 tools/art/make_tileset.py && node tools/build-farm-map.mjs",
+    "assets:placeholders": "node tools/gen-placeholders.mjs && node tools/build-farm-map.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -107,13 +107,13 @@ export class UIScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ HUD
   private buildHud(): void {
-    const w = 104;
-    const x = GAME_WIDTH - w - 6;
-    const y = 6;
-    this.panel(x, y, w, 48);
-    this.clockText = this.text(x + w / 2, y + 3, '', 12).setOrigin(0.5, 0);
-    this.dayText = this.text(x + w / 2, y + 19, '', 7).setOrigin(0.5, 0);
-    this.energyLabel = this.text(x + 6, y + 32, this.i18n.t('hud.energy'), 6);
+    const w = 84;
+    const x = GAME_WIDTH - w - 4;
+    const y = 4;
+    this.panel(x, y, w, 38);
+    this.clockText = this.text(x + w / 2, y + 2, '', 10).setOrigin(0.5, 0);
+    this.dayText = this.text(x + w / 2, y + 15, '', 6).setOrigin(0.5, 0);
+    this.energyLabel = this.text(x + 5, y + 26, this.i18n.t('hud.energy'), 6);
     this.energyBar = this.add.graphics();
     this.refreshHud();
   }
@@ -127,9 +127,9 @@ export class UIScene extends Phaser.Scene {
     if (this.dayText.text !== day) this.dayText.setText(day);
 
     const g = this.energyBar;
-    const bx = this.energyLabel.x + 34;
+    const bx = this.energyLabel.x + 30;
     const by = this.energyLabel.y + 2;
-    const bw = 56;
+    const bw = 44;
     const frac = s.energy.max > 0 ? Math.max(0, Math.min(1, s.energy.current / s.energy.max)) : 0;
     g.clear();
     g.fillStyle(0x4a2f1c, 1).fillRect(bx, by, bw, 6);
