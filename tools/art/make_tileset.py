@@ -12,6 +12,21 @@ import json, math, os, random
 import numpy as np
 from PIL import Image
 from art_lib import rc, hx, BAYER
+import art_lib
+
+# Gemini palette for the ground (sampled from the reference farm image; see tools/art/gemini/)
+GEMINI_GROUND = {
+    "grass": ["#34491b", "#4f6a29", "#6c812e", "#8c9232", "#a9a23c", "#c6b858"],
+    "soil":  ["#3a2414", "#5a3a1e", "#7e5228", "#9a6a34", "#b4813f", "#cc9a52"],
+    "wet":   ["#2a1a0e", "#3e2816", "#553820", "#6b4828", "#825a32", "#966c40"],
+    "path":  ["#6e5428", "#8b6d39", "#a2843e", "#b49554", "#c6a86a", "#d8bd82"],
+    "water": ["#203c58", "#2b5a82", "#3a74a2", "#548eba", "#80aecb", "#c2dbe3"],
+    "stone": ["#5a5044", "#766a5a", "#928674", "#ab9f8c", "#c4b8a4", "#ddd3c1"],
+    "straw": ["#7d5218", "#a1722b", "#bb8d3c", "#d2a64b", "#e6c060", "#f2d88a"],
+    "wood":  ["#4a2e18", "#6a4424", "#8a5c32", "#a87444", "#c08e58", "#d4a870"],
+}
+for _k, _v in GEMINI_GROUND.items():
+    art_lib.R[_k] = [hx(c) for c in _v]
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "public", "assets", "tilesets")
 T, COLS, ROWS = 16, 8, 16

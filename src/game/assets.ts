@@ -57,7 +57,8 @@ export const CharacterSheetSchema = z.object({
   frame: z.tuple([z.number().int().positive(), z.number().int().positive()]),
   fps: z.object({ walk: z.number().positive(), tool: z.number().positive() }).partial().default({}),
   mirrorLeft: z.boolean().default(false),
-  rows: z.array(z.string().regex(/^[a-z]+-(down|up|right|left)$/)).min(1),
+  /** Directional rows (`walk-down`) or one-shot rows without a facing (`harvest`, `eat`, `sleep`). */
+  rows: z.array(z.string().regex(/^[a-z]+(-(down|up|right|left))?$/)).min(1),
 });
 export type CharacterSheet = z.infer<typeof CharacterSheetSchema>;
 

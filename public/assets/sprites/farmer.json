@@ -1,6 +1,6 @@
 {
   "frame": [
-    16,
+    32,
     32
   ],
   "fps": {
@@ -26,6 +26,9 @@
     "water-right",
     "scythe-down",
     "scythe-up",
-    "scythe-right"
+    "scythe-right",
+    "harvest",
+    "eat",
+    "sleep"
   ]
 }
