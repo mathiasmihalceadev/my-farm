@@ -1,0 +1,15 @@
+{
+  "items": [
+    { "id": "item.wood", "category": "material", "sellPrice": 2 },
+    { "id": "item.stone", "category": "material", "sellPrice": 2 },
+    { "id": "item.fiber", "category": "material", "sellPrice": 1 },
+    { "id": "item.tree-seed", "category": "seed", "sellPrice": 5 },
+    { "id": "tool.hoe", "category": "tool", "tool": { "animation": "hoe", "sound": "sfx_hoe" } },
+    { "id": "tool.axe", "category": "tool", "tool": { "animation": "axe", "sound": "sfx_axe" } },
+    { "id": "tool.watering-can", "category": "tool", "tool": { "animation": "water", "sound": "sfx_water" } },
+    { "id": "tool.pickaxe", "category": "tool", "tool": { "animation": "pickaxe", "sound": "sfx_pickaxe" } },
+    { "id": "tool.scythe", "category": "tool", "tool": { "animation": "scythe", "sound": "sfx_scythe" } },
+    { "id": "food.apple", "category": "food", "sellPrice": 50, "energy": 30 },
+    { "id": "food.blackberry", "category": "food", "sellPrice": 20, "energy": 15 }
+  ]
+}

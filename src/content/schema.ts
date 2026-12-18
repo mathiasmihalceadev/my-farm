@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}\\.[a-z0-9-]+$`), `must look like ${prefix}.some-name`);
 const minute = z.number().int().min(0).max(48 * 60);
+/** Any inventory item: materials, seeds, tools, food (later crops, placeables). */
+export const itemId = z.string().regex(/^(item|tool|food|crop|seed|place)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
+const objectId = id('object');
+const soundKey = z.string().regex(/^[a-z0-9_]+$/);
+const color = z.string().regex(/^#[0-9a-f]{6}$/i);
+const itemCount = z.object({ item: itemId, count: z.number().int().positive() });
 
 export const BalanceSchema = z.object({
   time: z.object({
@@ -22,7 +28,34 @@ export const BalanceSchema = z.object({
   energy: z.object({
     max: z.number().int().positive(),
     passOutEnergyFraction: z.number().min(0).max(1),
+    /** Walking speed multiplier while energy is 0. */
+    exhaustedSpeedMultiplier: z.number().positive().max(1),
   }),
+  inventory: z.object({
+    slots: z.number().int().positive(),
+    hotbarSlots: z.number().int().positive(),
+    maxStack: z.number().int().positive(),
+    /** Ground items within this distance (px) of the player's feet are picked up. */
+    pickupRadius: z.number().positive(),
+    start: z.array(itemCount),
+  }),
+  tools: z.object({
+    /** Length of one tool swing; the player cannot move or swing again meanwhile. */
+    swingSeconds: z.number().positive(),
+    /** Moment of impact within the swing (frame 3 of 4). */
+    impactSeconds: z.number().min(0),
+    energyCost: z.record(itemId, z.number().min(0)),
+  }),
+  regrowth: z.object({
+    spawnsPerNight: z.object({ min: z.number().int().min(0), max: z.number().int().min(0) }),
+    attemptsPerSpawn: z.number().int().positive(),
+    /** No regrowth on a map that already has this many regrowable objects. */
+    maxDebris: z.number().int().min(0),
+    /** Tiles within this distance (in tiles) of the player stay clear. */
+    playerClearance: z.number().int().min(0),
+    objects: z.array(z.object({ object: objectId, weight: z.number().positive() })).min(1),
+  }),
+  debug: z.object({ itemKit: z.array(itemCount) }),
   economy: z.object({
     startMoney: z.number().int().min(0),
     passOutMoneyLossFraction: z.number().min(0).max(1),
@@ -48,9 +81,47 @@ export const ObjectDefSchema = z.object({
   light: z.boolean().optional(),
   /** Engine-drawn cast shadow ellipse [width, height] in px. */
   shadow: z.tuple([z.number().positive(), z.number().positive()]).optional(),
+  /** false: the footprint (collision box) marks the tile as occupied but does not block movement. */
+  solid: z.boolean().default(true),
 });
 
 export const ObjectsSchema = z.object({ objects: z.array(ObjectDefSchema) });
+
+export const ItemDefSchema = z.object({
+  id: itemId,
+  category: z.enum(['material', 'seed', 'tool', 'food']),
+  /** Defaults to balance.inventory.maxStack; tools never stack. */
+  maxStack: z.number().int().positive().optional(),
+  sellPrice: z.number().int().min(0).optional(),
+  /** Energy restored when eaten (food only). */
+  energy: z.number().int().positive().optional(),
+  tool: z.object({ animation: z.string().regex(/^[a-z]+$/), sound: soundKey.optional() }).optional(),
+});
+export const ItemsSchema = z.object({ items: z.array(ItemDefSchema) });
+
+export const ObstacleDefSchema = z.object({
+  object: objectId,
+  /** Tools that damage it; any other tool does nothing. */
+  tools: z.array(itemId).min(1),
+  hits: z.number().int().positive(),
+  drops: z.array(
+    z.object({ item: itemId, min: z.number().int().min(0), max: z.number().int().min(0), chance: z.number().min(0).max(1).optional() }),
+  ),
+  /** Object that replaces it when cleared (tree -> stump). */
+  leaves: objectId.optional(),
+  /** Colour of the chips that fly on each hit. */
+  particle: color.optional(),
+  fallSound: soundKey.optional(),
+});
+export const ObstaclesSchema = z.object({ obstacles: z.array(ObstacleDefSchema) });
+
+export const TreeDefSchema = z.object({
+  id: id('tree'),
+  seed: itemId,
+  /** Growth stages in order; every stage but the last lasts `days` days. */
+  stages: z.array(z.object({ object: objectId, days: z.number().int().positive().optional() })).min(2),
+});
+export const TreesSchema = z.object({ trees: z.array(TreeDefSchema) });
 
 export const WorldSchema = z.object({
   maps: z.array(z.object({ id: id('map'), file: z.string().min(1) })).min(1),
@@ -61,9 +132,16 @@ export const WorldSchema = z.object({
 export type Balance = z.infer<typeof BalanceSchema>;
 export type ObjectDef = z.infer<typeof ObjectDefSchema>;
 export type World = z.infer<typeof WorldSchema>;
+export type ItemDef = z.infer<typeof ItemDefSchema>;
+export type ObstacleDef = z.infer<typeof ObstacleDefSchema>;
+export type TreeDef = z.infer<typeof TreeDefSchema>;
 
 export interface Content {
   balance: Balance;
   objects: ReadonlyMap<string, ObjectDef>;
   world: World;
+  items: ReadonlyMap<string, ItemDef>;
+  /** Keyed by object ID. */
+  obstacles: ReadonlyMap<string, ObstacleDef>;
+  trees: ReadonlyMap<string, TreeDef>;
 }

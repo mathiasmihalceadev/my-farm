@@ -1,0 +1,167 @@
+import type { SimContext, System } from '../../core/system';
+import type { TilePos } from '../../core/types';
+import { anchorForTile, footprintTiles, inBounds, isPath, isWater, occupantAt, zonesAt, type GameMap } from '../map/map';
+
+/** A live object on a map: trees, stumps, debris, saplings, later fences and chests. */
+export interface WorldObject {
+  /** Unique across all maps; never reused. */
+  id: number;
+  /** Content ID from objects.json. */
+  type: string;
+  /** Anchor (bottom-centre of the sprite) in px. */
+  x: number;
+  y: number;
+  /** Damage taken so far (obstacles). */
+  hits?: number;
+  /** Days spent in the current growth stage (trees). */
+  age?: number;
+}
+
+export interface WorldState {
+  /** Live objects per map ID. */
+  maps: Record<string, { objects: WorldObject[] }>;
+  nextObjectId: number;
+  /** Bumped on every change, so renderers can skip unchanged frames. */
+  rev: number;
+}
+
+declare module '../../core/types' {
+  interface GameState {
+    world: WorldState;
+  }
+  interface EventMap {
+    objectAdded: { mapId: string; object: WorldObject };
+    objectRemoved: { mapId: string; object: WorldObject };
+    objectChanged: { mapId: string; object: WorldObject };
+  }
+}
+
+/** Zones where nothing may be placed or grow (they must stay reachable). */
+const KEEP_CLEAR_ZONES = new Set(['door', 'spawn', 'shop', 'water']);
+
+// ------------------------------------------------------------------ public interface
+
+export function objectsOf(ctx: SimContext, mapId: string): WorldObject[] {
+  return ctx.state.world.maps[mapId]?.objects ?? [];
+}
+
+export function objectById(ctx: SimContext, mapId: string, id: number): WorldObject | undefined {
+  return objectsOf(ctx, mapId).find((o) => o.id === id);
+}
+
+/** The object whose footprint covers the tile. */
+export function objectAt(ctx: SimContext, mapId: string, tile: TilePos): WorldObject | undefined {
+  const id = occupantAt(ctx.maps.get(mapId), tile.x, tile.y);
+  return id ? objectById(ctx, mapId, id) : undefined;
+}
+
+/** Tile of the top-left of an object's footprint. */
+export function objectTile(ctx: SimContext, mapId: string, object: WorldObject): TilePos {
+  const map = ctx.maps.get(mapId);
+  const def = ctx.content.objects.get(object.type);
+  const first = def ? footprintTiles(map.width, map.height, map.tileSize, object, def)[0] : undefined;
+  if (first === undefined) return { x: Math.floor(object.x / map.tileSize), y: Math.floor((object.y - 1) / map.tileSize) };
+  return { x: first % map.width, y: Math.floor(first / map.width) };
+}
+
+/**
+ * True if the tile is open natural ground: inside the map, walkable ground (not
+ * water, path or collision), no object on it and not in a zone that must stay clear.
+ * Placement, planting and regrowth all start from this rule.
+ */
+export function isFreeGround(ctx: SimContext, mapId: string, tile: TilePos): boolean {
+  const map = ctx.maps.get(mapId);
+  const { x, y } = tile;
+  if (!inBounds(map, x, y)) return false;
+  const i = y * map.width + x;
+  if (map.baseBlocked[i] || map.blocked[i] || map.occupant[i]) return false;
+  if (isWater(map, x, y) || isPath(map, x, y)) return false;
+  return !zonesAt(map, tile).some((z) => KEEP_CLEAR_ZONES.has(z.type));
+}
+
+/** Adds an object with its footprint's top-left on `tile`. Returns it, or null if the tiles are taken. */
+export function addObject(ctx: SimContext, mapId: string, type: string, tile: TilePos): WorldObject | null {
+  const map = ctx.maps.get(mapId);
+  const def = ctx.content.objects.get(type);
+  if (!def) throw new Error(`unknown object ${type}`);
+  const at = anchorForTile(tile, map.tileSize, def);
+  const tiles = footprintTiles(map.width, map.height, map.tileSize, at, def);
+  if (tiles.length === 0 || tiles.some((i) => map.occupant[i] || map.baseBlocked[i])) return null;
+  const object: WorldObject = { id: ctx.state.world.nextObjectId++, type, x: at.x, y: at.y };
+  slot(ctx, mapId).objects.push(object);
+  changed(ctx, mapId);
+  ctx.events.emit('objectAdded', { mapId, object });
+  return object;
+}
+
+export function removeObject(ctx: SimContext, mapId: string, id: number): WorldObject | null {
+  const list = slot(ctx, mapId).objects;
+  const i = list.findIndex((o) => o.id === id);
+  if (i < 0) return null;
+  const [object] = list.splice(i, 1);
+  changed(ctx, mapId);
+  ctx.events.emit('objectRemoved', { mapId, object: object! });
+  return object!;
+}
+
+/** Turns an object into another type in place (tree -> stump, sapling -> young tree). Resets its counters. */
+export function replaceObject(ctx: SimContext, mapId: string, id: number, type: string): WorldObject | null {
+  const object = objectById(ctx, mapId, id);
+  if (!object) return null;
+  if (!ctx.content.objects.has(type)) throw new Error(`unknown object ${type}`);
+  object.type = type;
+  delete object.hits;
+  delete object.age;
+  changed(ctx, mapId);
+  ctx.events.emit('objectChanged', { mapId, object });
+  return object;
+}
+
+/** Signals that an object's own fields (hits, age) changed. */
+export function touchObject(ctx: SimContext, mapId: string, object: WorldObject): void {
+  ctx.state.world.rev++;
+  ctx.events.emit('objectChanged', { mapId, object });
+}
+
+/** Recomputes a map's derived collision and occupancy from the live objects (also after loading a save). */
+export function rebuildMap(ctx: SimContext, mapId: string): void {
+  const map: GameMap = ctx.maps.get(mapId);
+  map.blocked.set(map.baseBlocked);
+  map.occupant.fill(0);
+  for (const o of objectsOf(ctx, mapId)) {
+    const def = ctx.content.objects.get(o.type);
+    if (!def) continue;
+    for (const i of footprintTiles(map.width, map.height, map.tileSize, o, def)) {
+      map.occupant[i] = o.id;
+      if (def.solid) map.blocked[i] = 1;
+    }
+  }
+}
+
+// ------------------------------------------------------------------ internals
+
+function slot(ctx: SimContext, mapId: string): { objects: WorldObject[] } {
+  const maps = ctx.state.world.maps;
+  return (maps[mapId] ??= { objects: [] });
+}
+
+function changed(ctx: SimContext, mapId: string): void {
+  ctx.state.world.rev++;
+  rebuildMap(ctx, mapId);
+}
+
+/** Live objects of every map. Starts from the objects authored in the map files. */
+export function createWorldSystem(): System {
+  return {
+    id: 'world',
+    init(ctx) {
+      const world: WorldState = { maps: {}, nextObjectId: 1, rev: 0 };
+      ctx.state.world = world;
+      for (const mapId of ctx.maps.ids()) {
+        const map = ctx.maps.get(mapId);
+        world.maps[mapId] = { objects: map.objects.map((o) => ({ id: world.nextObjectId++, type: o.type, x: o.x, y: o.y })) };
+        rebuildMap(ctx, mapId);
+      }
+    },
+  };
+}

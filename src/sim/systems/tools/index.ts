@@ -1,0 +1,101 @@
+import type { SimContext, System } from '../../core/system';
+import { OK, reject, type TilePos } from '../../core/types';
+import { selectedStack } from '../inventory';
+import { isAdjacent, playerTile } from '../player/targeting';
+
+/**
+ * Passed along with `toolUsed` / `itemUsed`. The first system that acts on the
+ * tile sets `handled`, so later listeners leave the tile alone (a hoe that cuts
+ * a weed does not also till the ground under it).
+ */
+export interface ActionOutcome {
+  handled: boolean;
+}
+
+/** A tool swing in progress. */
+export interface ToolAction {
+  tool: string;
+  tile: TilePos;
+  mapId: string;
+  elapsed: number;
+  impacted: boolean;
+}
+
+export interface ToolsState {
+  action: ToolAction | null;
+}
+
+declare module '../../core/types' {
+  interface GameState {
+    tools: ToolsState;
+  }
+  interface CommandMap {
+    /** Left click / Space: use the selected hotbar item on a tile next to the player. */
+    useItem: { tile: TilePos };
+  }
+  interface EventMap {
+    /** A swing starts (animation, facing). */
+    toolSwung: { tool: string; tile: TilePos; mapId: string };
+    /** The moment of impact. Listeners apply the tool's effect; energy is spent. */
+    toolUsed: { tool: string; tile: TilePos; mapId: string; energyCost: number; outcome: ActionOutcome };
+    /** A non-tool item is used on a tile (seeds; later placeables). */
+    itemUsed: { item: string; slot: number; tile: TilePos; mapId: string; outcome: ActionOutcome };
+  }
+}
+
+/** True while a tool swing is in progress (the player cannot move). */
+export function isSwinging(ctx: SimContext): boolean {
+  return !!ctx.state.tools?.action;
+}
+
+/** Using the selected item: tool swings with energy cost and impact timing, or item use. */
+export function createToolsSystem(): System {
+  let ctx: SimContext;
+  const cfg = () => ctx.content.balance.tools;
+
+  return {
+    id: 'tools',
+    init(c) {
+      ctx = c;
+      ctx.state.tools = { action: null };
+
+      ctx.commands.register('useItem', ({ tile }) => {
+        if (ctx.state.pause.length > 0) return reject('paused');
+        if (ctx.state.tools.action) return reject('busy');
+        if (!tile || !Number.isInteger(tile.x) || !Number.isInteger(tile.y)) return reject('invalidTile');
+        const p = ctx.state.player;
+        const map = ctx.maps.get(p.mapId);
+        if (!isAdjacent(playerTile(p, map.tileSize), tile)) return reject('outOfReach');
+        const stack = selectedStack(ctx);
+        if (!stack) return reject('noItem');
+        const def = ctx.content.items.get(stack.item);
+        if (!def) return reject('unknownItem');
+
+        if (def.category === 'tool') {
+          if (ctx.state.energy.current <= 0) return reject('noEnergy');
+          ctx.state.tools.action = { tool: stack.item, tile: { x: tile.x, y: tile.y }, mapId: p.mapId, elapsed: 0, impacted: false };
+          ctx.events.emit('toolSwung', { tool: stack.item, tile: { x: tile.x, y: tile.y }, mapId: p.mapId });
+          return OK;
+        }
+        const outcome: ActionOutcome = { handled: false };
+        ctx.events.emit('itemUsed', { item: stack.item, slot: ctx.state.inventory.selected, tile: { x: tile.x, y: tile.y }, mapId: p.mapId, outcome });
+        return outcome.handled ? OK : reject('cannotUse');
+      });
+
+      ctx.events.on('dayStarted', () => {
+        ctx.state.tools.action = null;
+      });
+    },
+    step(c, dt) {
+      const a = c.state.tools.action;
+      if (!a) return;
+      a.elapsed += dt;
+      if (!a.impacted && a.elapsed >= cfg().impactSeconds - 1e-9) {
+        a.impacted = true;
+        const energyCost = cfg().energyCost[a.tool] ?? 0;
+        c.events.emit('toolUsed', { tool: a.tool, tile: a.tile, mapId: a.mapId, energyCost, outcome: { handled: false } });
+      }
+      if (a.elapsed >= cfg().swingSeconds - 1e-9) c.state.tools.action = null;
+    },
+  };
+}

@@ -31,9 +31,18 @@ export interface GameMap {
   tileSize: number;
   /** Ground gids (flip bits removed), row-major. */
   ground: Uint32Array;
+  /** Tiles blocked by the map itself (ground properties and the collision layer). Never changes. */
+  baseBlocked: Uint8Array;
+  /**
+   * Movement collision: baseBlocked plus the footprints of solid world objects.
+   * Derived data, kept current by the world system whenever objects change.
+   */
   blocked: Uint8Array;
+  /** World object ID covering each tile (0 = none). Derived data, kept current by the world system. */
+  occupant: Int32Array;
   path: Uint8Array;
   water: Uint8Array;
+  /** Objects as authored in the map file. The live objects are in GameState (world system). */
   objects: MapObject[];
   zones: Zone[];
 }
@@ -129,13 +138,15 @@ export function parseTiledMap(source: MapSource, objectDefs: ReadonlyMap<string,
   tileData('collision').forEach((gid, i) => {
     if (gid) blocked[i] = 1;
   });
+  const baseBlocked = blocked.slice();
+  const occupant = new Int32Array(n);
 
   const objects: MapObject[] = objectData('objects').map((o) => {
     const type = typeOf(o);
     const def = objectDefs.get(type);
     if (!def) throw new MapError(`${source.id}: object ${o.id} has unknown type "${type}"`);
     const obj = { id: o.id, type, x: o.x, y: o.y };
-    rasterize(blocked, width, height, tileSize, obj, def);
+    if (def.solid) for (const i of footprintTiles(width, height, tileSize, obj, def)) blocked[i] = 1;
     return obj;
   });
 
@@ -149,13 +160,22 @@ export function parseTiledMap(source: MapSource, objectDefs: ReadonlyMap<string,
     height: o.height,
   }));
 
-  return { id: source.id, width, height, tileSize, ground, blocked, path, water, objects, zones };
+  return { id: source.id, width, height, tileSize, ground, baseBlocked, blocked, occupant, path, water, objects, zones };
 }
 
-/** Marks every tile whose centre lies inside the object's collision box. */
-function rasterize(blocked: Uint8Array, width: number, height: number, ts: number, obj: Vec2, def: ObjectDef): void {
+/**
+ * Tile indices of an object's footprint: every tile whose centre lies inside its
+ * collision box. An empty box covers the tile containing the anchor.
+ */
+export function footprintTiles(width: number, height: number, ts: number, obj: Vec2, def: Pick<ObjectDef, 'collision'>): number[] {
+  const out: number[] = [];
   const c = def.collision;
-  if (c.w <= 0 || c.h <= 0) return;
+  if (c.w <= 0 || c.h <= 0) {
+    const tx = Math.floor(obj.x / ts);
+    const ty = Math.floor((obj.y - 0.001) / ts);
+    if (tx >= 0 && ty >= 0 && tx < width && ty < height) out.push(ty * width + tx);
+    return out;
+  }
   const left = obj.x + c.x;
   const top = obj.y + c.y;
   const right = left + c.w;
@@ -168,9 +188,26 @@ function rasterize(blocked: Uint8Array, width: number, height: number, ts: numbe
     for (let tx = x0; tx < width; tx++) {
       const cx = tx * ts + ts / 2;
       if (cx >= right) break;
-      blocked[ty * width + tx] = 1;
+      out.push(ty * width + tx);
     }
   }
+  return out;
+}
+
+/** Anchor (px) that puts the top-left tile of an object's footprint on `tile`. */
+export function anchorForTile(tile: TilePos, ts: number, def: Pick<ObjectDef, 'collision'>): Vec2 {
+  const c = def.collision;
+  if (c.w <= 0 || c.h <= 0) return { x: tile.x * ts + ts / 2, y: (tile.y + 1) * ts };
+  return { x: tile.x * ts - c.x, y: tile.y * ts - c.y };
+}
+
+export function isWater(map: GameMap, tx: number, ty: number): boolean {
+  return inBounds(map, tx, ty) && map.water[ty * map.width + tx] === 1;
+}
+
+/** World object ID on the tile, or 0. */
+export function occupantAt(map: GameMap, tx: number, ty: number): number {
+  return inBounds(map, tx, ty) ? (map.occupant[ty * map.width + tx] ?? 0) : 0;
 }
 
 export function inBounds(map: GameMap, tx: number, ty: number): boolean {

@@ -1,4 +1,6 @@
 import type { SimContext, System } from '../../core/system';
+import { OK, reject } from '../../core/types';
+import { takeFromSlot } from '../inventory';
 
 export interface EnergyState {
   current: number;
@@ -9,14 +11,29 @@ declare module '../../core/types' {
   interface GameState {
     energy: EnergyState;
   }
+  interface CommandMap {
+    /** Right click with food selected (or on food in the inventory). Default slot: the selected one. */
+    eat: { slot?: number };
+    debugSetEnergy: { value: number };
+  }
   interface EventMap {
     energyChanged: { current: number; max: number };
+    itemEaten: { item: string; energy: number };
   }
 }
 
-/** Player energy. Stage 1: restored on sleep, reduced after passing out. */
+/** Player energy: spent by tools, restored by food and sleep, reduced after passing out. */
 export function createEnergySystem(): System {
   let ctx: SimContext;
+
+  function set(value: number): void {
+    const e = ctx.state.energy;
+    const next = Math.max(0, Math.min(e.max, value));
+    if (next === e.current) return;
+    e.current = next;
+    ctx.events.emit('energyChanged', { current: e.current, max: e.max });
+  }
+
   return {
     id: 'energy',
     init(c) {
@@ -27,6 +44,27 @@ export function createEnergySystem(): System {
         const e = ctx.state.energy;
         e.current = cause === 'passOut' ? Math.round(e.max * cfg.passOutEnergyFraction) : e.max;
         ctx.events.emit('energyChanged', { current: e.current, max: e.max });
+      });
+      ctx.events.on('toolUsed', ({ energyCost }) => {
+        if (energyCost > 0) set(ctx.state.energy.current - energyCost);
+      });
+
+      ctx.commands.register('eat', ({ slot }) => {
+        const inv = ctx.state.inventory;
+        const i = slot ?? inv.selected;
+        const stack = inv.slots[i];
+        if (!stack) return reject('noItem');
+        const def = ctx.content.items.get(stack.item);
+        if (def?.category !== 'food' || !def.energy) return reject('notFood');
+        if (!takeFromSlot(ctx, i, 1)) return reject('noItem');
+        ctx.events.emit('itemEaten', { item: def.id, energy: def.energy });
+        set(ctx.state.energy.current + def.energy);
+        return OK;
+      });
+      ctx.commands.register('debugSetEnergy', ({ value }) => {
+        if (!Number.isFinite(value)) return reject('invalidValue');
+        set(value);
+        return OK;
       });
     },
   };

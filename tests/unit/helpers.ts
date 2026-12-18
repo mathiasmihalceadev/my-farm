@@ -15,9 +15,19 @@ export function farmSource(): MapSource {
 }
 
 const T = 16;
+/** One-tile objects in ASCII maps, by character. */
+const OBJECT_CHARS: Record<string, string> = {
+  T: 'object.tree-oak',
+  w: 'object.weed',
+  t: 'object.twig',
+  o: 'object.stone',
+  g: 'object.grass-tall',
+  u: 'object.stump',
+};
 /**
  * Builds a small Tiled map from ASCII rows:
- * `.` grass, `=` path, `#` collision, `D` door zone (blocked), `S` spawn point.
+ * `.` grass, `=` path, `~` water, `#` collision, `D` door zone (blocked), `S` spawn point,
+ * and one-tile objects: `T` oak tree, `u` stump, `w` weed, `t` twig, `o` stone, `g` tall grass.
  */
 export function asciiMap(rows: string[], id = 'map.test'): MapSource {
   const height = rows.length;
@@ -25,10 +35,13 @@ export function asciiMap(rows: string[], id = 'map.test'): MapSource {
   const ground: number[] = [];
   const collision: number[] = [];
   const zones: object[] = [];
+  const objects: object[] = [];
   let nextId = 1;
   rows.forEach((row, y) =>
     [...row].forEach((ch, x) => {
-      ground.push(ch === '=' ? 2 : 1);
+      ground.push(ch === '=' ? 2 : ch === '~' ? 4 : 1);
+      const type = OBJECT_CHARS[ch];
+      if (type) objects.push({ id: nextId++, name: '', type, x: x * T + 8, y: y * T + 16, point: true });
       collision.push(ch === '#' || ch === 'D' ? 3 : 0);
       if (ch === 'D') zones.push({ id: nextId++, name: 'door', type: 'door', x: x * T, y: y * T, width: T, height: T });
       if (ch === 'S') zones.push({ id: nextId++, name: 'spawn', type: 'spawn', x: x * T + 8, y: y * T + 12, point: true });
@@ -48,17 +61,18 @@ export function asciiMap(rows: string[], id = 'map.test'): MapSource {
         image: 'test.png',
         tilewidth: T,
         tileheight: T,
-        tilecount: 3,
-        columns: 3,
+        tilecount: 4,
+        columns: 4,
         tiles: [
           { id: 1, properties: [{ name: 'path', type: 'bool', value: true }] },
           { id: 2, properties: [{ name: 'collision', type: 'bool', value: true }] },
+          { id: 3, properties: [{ name: 'water', type: 'bool', value: true }, { name: 'collision', type: 'bool', value: true }] },
         ],
       },
     ],
     layers: [
       { type: 'tilelayer', name: 'ground', width, height, data: ground },
-      { type: 'objectgroup', name: 'objects', objects: [] },
+      { type: 'objectgroup', name: 'objects', objects },
       { type: 'tilelayer', name: 'collision', width, height, data: collision },
       { type: 'objectgroup', name: 'zones', objects: zones },
     ],
@@ -77,6 +91,24 @@ export function simOn(rows: string[], seed = 1): Simulation {
 
 export function farmSim(seed = 1): Simulation {
   return createSimulation(loadContent(), [farmSource()], seed);
+}
+
+/** Places the player's feet at the centre-bottom area of a tile. */
+export function standOn(sim: Simulation, x: number, y: number, facing: 'down' | 'up' | 'left' | 'right' = 'down'): void {
+  Object.assign(sim.state.player, { x: x * T + 8, y: y * T + 12, facing });
+}
+
+/** Puts an item in the given slot and selects it if it is on the hotbar. */
+export function hold(sim: Simulation, item: string, count = 1, slot = 0): void {
+  sim.state.inventory.slots[slot] = { item, count };
+  if (slot < sim.content.balance.inventory.hotbarSlots) sim.state.inventory.selected = slot;
+}
+
+/** Swings the selected tool at a tile and runs the swing to the end. */
+export function swing(sim: Simulation, tile: { x: number; y: number }): ReturnType<Simulation['dispatch']> {
+  const r = sim.dispatch({ type: 'useItem', tile });
+  runSeconds(sim, sim.content.balance.tools.swingSeconds + 0.05);
+  return r;
 }
 
 /** Runs whole fixed steps for the given number of simulated seconds. */

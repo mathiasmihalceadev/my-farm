@@ -7,16 +7,24 @@
     "weekdays": 7,
     "seasons": 4,
     "daysPerSeason": 28,
-    "debugTimeScales": [1, 5, 20]
+    "debugTimeScales": [
+      1,
+      5,
+      20
+    ]
   },
   "player": {
     "speed": 72,
     "pathSpeedMultiplier": 1.25,
-    "collider": { "w": 10, "h": 6 }
+    "collider": {
+      "w": 10,
+      "h": 6
+    }
   },
   "energy": {
     "max": 150,
-    "passOutEnergyFraction": 0.5
+    "passOutEnergyFraction": 0.5,
+    "exhaustedSpeedMultiplier": 0.5
   },
   "economy": {
     "startMoney": 500,
@@ -28,5 +36,95 @@
     "nightFullMinute": 1260,
     "nightMaxAlpha": 0.62,
     "nightColor": "#141634"
+  },
+  "inventory": {
+    "slots": 36,
+    "hotbarSlots": 12,
+    "maxStack": 99,
+    "pickupRadius": 14,
+    "start": [
+      {
+        "item": "tool.hoe",
+        "count": 1
+      },
+      {
+        "item": "tool.axe",
+        "count": 1
+      },
+      {
+        "item": "tool.watering-can",
+        "count": 1
+      }
+    ]
+  },
+  "tools": {
+    "swingSeconds": 0.34,
+    "impactSeconds": 0.17,
+    "energyCost": {
+      "tool.hoe": 2,
+      "tool.axe": 2,
+      "tool.watering-can": 2,
+      "tool.pickaxe": 2,
+      "tool.scythe": 0
+    }
+  },
+  "regrowth": {
+    "spawnsPerNight": {
+      "min": 2,
+      "max": 5
+    },
+    "attemptsPerSpawn": 25,
+    "maxDebris": 110,
+    "playerClearance": 1,
+    "objects": [
+      {
+        "object": "object.weed",
+        "weight": 5
+      },
+      {
+        "object": "object.twig",
+        "weight": 3
+      },
+      {
+        "object": "object.stone",
+        "weight": 2
+      }
+    ]
+  },
+  "debug": {
+    "itemKit": [
+      {
+        "item": "tool.pickaxe",
+        "count": 1
+      },
+      {
+        "item": "tool.scythe",
+        "count": 1
+      },
+      {
+        "item": "food.apple",
+        "count": 10
+      },
+      {
+        "item": "food.blackberry",
+        "count": 10
+      },
+      {
+        "item": "item.tree-seed",
+        "count": 5
+      },
+      {
+        "item": "item.wood",
+        "count": 20
+      },
+      {
+        "item": "item.stone",
+        "count": 10
+      },
+      {
+        "item": "item.fiber",
+        "count": 10
+      }
+    ]
   }
 }

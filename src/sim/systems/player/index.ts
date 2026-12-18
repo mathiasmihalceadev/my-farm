@@ -1,6 +1,6 @@
 import type { SimContext, System } from '../../core/system';
 import { OK, reject, type Facing, type Vec2 } from '../../core/types';
-import { findZone, zonesAt, type Zone } from '../map/map';
+import { findZone, isBlocked, zonesAt, type Zone } from '../map/map';
 import { facingFromDir, moveWithCollision, normalizeDir, speedMultiplier } from './movement';
 import { isAdjacent, playerTile } from './targeting';
 
@@ -22,6 +22,8 @@ declare module '../../core/types' {
   interface CommandMap {
     move: { dir: Vec2 };
     interact: { tile: TilePos };
+    /** Developer tool and browser tests: put the player's feet at a position on the current map. */
+    debugTeleport: { x: number; y: number };
   }
   interface EventMap {
     doorInteracted: { mapId: string; zone: string };
@@ -86,17 +88,37 @@ export function createPlayerSystem(): System {
         return reject('nothingToInteract');
       });
 
+      ctx.commands.register('debugTeleport', ({ x, y }) => {
+        const p = ctx.state.player;
+        const map = ctx.maps.get(p.mapId);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return reject('invalidPosition');
+        if (isBlocked(map, Math.floor(x / map.tileSize), Math.floor((y - 0.001) / map.tileSize))) return reject('blocked');
+        Object.assign(p, { x, y, moving: false });
+        ctx.events.emit('playerTeleported', { mapId: p.mapId, x, y });
+        return OK;
+      });
+
+      // Turn towards the tile a tool is used on.
+      ctx.events.on('toolSwung', ({ tile }) => {
+        const p = ctx.state.player;
+        const here = playerTile(p, ctx.maps.get(p.mapId).tileSize);
+        p.facing = facingFromDir({ x: tile.x - here.x, y: tile.y - here.y }, p.facing);
+      });
+
       ctx.events.on('dayStarted', teleportHome);
     },
     step(c, dt) {
       const p = c.state.player;
       const dir = normalizeDir(p.input);
-      p.moving = dir.x !== 0 || dir.y !== 0;
+      // No walking during a tool swing.
+      p.moving = (dir.x !== 0 || dir.y !== 0) && !c.state.tools?.action;
       if (!p.moving) return;
       p.facing = facingFromDir(dir, p.facing);
       const map = c.maps.get(p.mapId);
       const cfg = c.content.balance.player;
-      const speed = cfg.speed * speedMultiplier(map, p, cfg.collider, cfg.pathSpeedMultiplier);
+      const exhausted = c.state.energy !== undefined && c.state.energy.current <= 0;
+      const speed =
+        cfg.speed * speedMultiplier(map, p, cfg.collider, cfg.pathSpeedMultiplier) * (exhausted ? c.content.balance.energy.exhaustedSpeedMultiplier : 1);
       const next = moveWithCollision(map, p, dir.x * speed * dt, dir.y * speed * dt, cfg.collider);
       p.x = next.x;
       p.y = next.y;
