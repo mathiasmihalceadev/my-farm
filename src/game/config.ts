@@ -1,0 +1,25 @@
+/** Fixed logical resolution: 32x18 tiles of 16 px. */
+export const GAME_WIDTH = 512;
+export const GAME_HEIGHT = 288;
+export const TILE = 16;
+
+/** Registry keys shared by the scenes. */
+export const REG = {
+  sim: 'sim',
+  i18n: 'i18n',
+  content: 'content',
+  zoom: 'zoom',
+  showGrid: 'debug.grid',
+  showCollision: 'debug.collision',
+} as const;
+
+/** Depth bands. Y-sorted world objects use DEPTH.objects + their anchor y. */
+export const DEPTH = {
+  ground: 0,
+  shadows: 5,
+  target: 6,
+  objects: 10,
+  night: 10_000,
+  lights: 10_001,
+  debug: 20_000,
+} as const;
