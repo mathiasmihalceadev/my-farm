@@ -5,13 +5,13 @@
   "name": "ground",
   "image": "ground.png",
   "imagewidth": 128,
-  "imageheight": 96,
+  "imageheight": 160,
   "tilewidth": 16,
   "tileheight": 16,
   "margin": 0,
   "spacing": 0,
   "columns": 8,
-  "tilecount": 48,
+  "tilecount": 80,
   "tiles": [
     {
       "id": 0,
@@ -432,6 +432,166 @@
           "value": true
         }
       ]
+    },
+    {
+      "id": 42,
+      "type": "soil-tilled-0",
+      "properties": []
+    },
+    {
+      "id": 43,
+      "type": "soil-tilled-1",
+      "properties": []
+    },
+    {
+      "id": 44,
+      "type": "soil-tilled-2",
+      "properties": []
+    },
+    {
+      "id": 45,
+      "type": "soil-tilled-3",
+      "properties": []
+    },
+    {
+      "id": 46,
+      "type": "soil-tilled-4",
+      "properties": []
+    },
+    {
+      "id": 47,
+      "type": "soil-tilled-5",
+      "properties": []
+    },
+    {
+      "id": 48,
+      "type": "soil-tilled-6",
+      "properties": []
+    },
+    {
+      "id": 49,
+      "type": "soil-tilled-7",
+      "properties": []
+    },
+    {
+      "id": 50,
+      "type": "soil-tilled-8",
+      "properties": []
+    },
+    {
+      "id": 51,
+      "type": "soil-tilled-9",
+      "properties": []
+    },
+    {
+      "id": 52,
+      "type": "soil-tilled-10",
+      "properties": []
+    },
+    {
+      "id": 53,
+      "type": "soil-tilled-11",
+      "properties": []
+    },
+    {
+      "id": 54,
+      "type": "soil-tilled-12",
+      "properties": []
+    },
+    {
+      "id": 55,
+      "type": "soil-tilled-13",
+      "properties": []
+    },
+    {
+      "id": 56,
+      "type": "soil-tilled-14",
+      "properties": []
+    },
+    {
+      "id": 57,
+      "type": "soil-tilled-15",
+      "properties": []
+    },
+    {
+      "id": 58,
+      "type": "soil-wet-0",
+      "properties": []
+    },
+    {
+      "id": 59,
+      "type": "soil-wet-1",
+      "properties": []
+    },
+    {
+      "id": 60,
+      "type": "soil-wet-2",
+      "properties": []
+    },
+    {
+      "id": 61,
+      "type": "soil-wet-3",
+      "properties": []
+    },
+    {
+      "id": 62,
+      "type": "soil-wet-4",
+      "properties": []
+    },
+    {
+      "id": 63,
+      "type": "soil-wet-5",
+      "properties": []
+    },
+    {
+      "id": 64,
+      "type": "soil-wet-6",
+      "properties": []
+    },
+    {
+      "id": 65,
+      "type": "soil-wet-7",
+      "properties": []
+    },
+    {
+      "id": 66,
+      "type": "soil-wet-8",
+      "properties": []
+    },
+    {
+      "id": 67,
+      "type": "soil-wet-9",
+      "properties": []
+    },
+    {
+      "id": 68,
+      "type": "soil-wet-10",
+      "properties": []
+    },
+    {
+      "id": 69,
+      "type": "soil-wet-11",
+      "properties": []
+    },
+    {
+      "id": 70,
+      "type": "soil-wet-12",
+      "properties": []
+    },
+    {
+      "id": 71,
+      "type": "soil-wet-13",
+      "properties": []
+    },
+    {
+      "id": 72,
+      "type": "soil-wet-14",
+      "properties": []
+    },
+    {
+      "id": 73,
+      "type": "soil-wet-15",
+      "properties": []
     }
   ]
 }

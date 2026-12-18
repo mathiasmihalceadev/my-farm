@@ -161,18 +161,7 @@ if __name__ == "__main__":
     for name, (s, w, h) in objs.items():
         save(sprite_rgba(s, w, h)[0], f"{OUT}/sprites/{name}.png")
 
-    # crops: one sheet per crop, stages left to right (seedling, growing, grown)
-    def small(s):
-        return sprite_rgba(s, 16, 16)[0]
-    seed = small(art2.crop_seedling())
-    for name, grown in (("radish", art2.crop_radish()), ("wheat", art2.crop_wheat()),
-                        ("potato", art2.crop_potato()), ("tomato", art2.crop_tomato())):
-        g = small(grown)
-        mid = np.zeros_like(g)  # mid stage: grown plant shrunk to 75%, bottom aligned
-        im = Image.fromarray(g, "RGBA").resize((12, 12), Image.NEAREST)
-        mid[4:16, 2:14] = np.array(im)
-        sheet = np.concatenate([seed, mid, g], axis=1)
-        save(sheet, f"{OUT}/crops/{name}.png")
+    # crop sheets (4 growth stages) are made by make_stage3.py
 
     json.dump({k: [("#%02x%02x%02x" % tuple(int(v) for v in c)) for c in ramp] for k, ramp in R.items()} | {"outline": "#20150d"},
               open(f"{OUT}/palette.json", "w"), indent=2)

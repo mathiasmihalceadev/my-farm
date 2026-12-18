@@ -1,8 +1,9 @@
 """Ground tileset for My Farm (public/assets/tilesets/ground.png + ground.json).
 
-Tiles 0-9 keep the ids the game already uses. Tiles 10-25 are water edges and
-26-41 path edges, chosen by tools/build-farm-map.mjs from a 4-bit mask of the
-neighbours that are NOT the same terrain: N=1, E=2, S=4, W=8.
+Tiles 0-9 keep the ids the game already uses. Tiles 10-25 are water edges,
+26-41 path edges, 42-57 tilled soil and 58-73 wet soil, each chosen by a 4-bit
+mask of the neighbours that are NOT the same terrain: N=1, E=2, S=4, W=8.
+Water and path are picked by tools/build-farm-map.mjs; soil by the game at runtime.
 
 Usage: python3 tools/art/make_tileset.py
 """
@@ -12,7 +13,7 @@ from PIL import Image
 from art_lib import rc, hx, BAYER
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "public", "assets", "tilesets")
-T, COLS, ROWS = 16, 8, 6
+T, COLS, ROWS = 16, 8, 10
 
 def blank():
     return np.zeros((T, T, 4), dtype=np.uint8)
@@ -148,6 +149,47 @@ def path(mask, seed):
                 put(t, x, y, rc("grass", 3))
     return t
 
+def soil(mask, seed, wet=False):
+    """Tilled soil with furrows, a dark lip on the bottom/right edges and grass creeping over the top/left."""
+    r = random.Random(seed)
+    ramp = "wet" if wet else "soil"
+    under = grass(seed + 300, base=2, blades=40)
+    t = blank()
+    for y in range(T):
+        for x in range(T):
+            d = edge_dist(x, y, mask, rad=3)
+            if d < 0:
+                t[y, x] = under[y, x]
+                continue
+            ri = y % 4
+            i = {0: 4, 1: 3, 2: 3, 3: 1}[ri]
+            if ri == 0 and (x * 7 + y) % 9 == 0: i = 3
+            if ri == 3 and (x + y * 5) % 11 == 0: i = 2
+            # raised border
+            px_, py_ = x + .5, y + .5
+            if d < 1.2:
+                south = (mask & 4) and (T - py_) <= d + .01
+                east = (mask & 2) and (T - px_) <= d + .01
+                i = 0 if (south or east) else 2
+            put(t, x, y, rc(ramp, i))
+    for _ in range(5):  # clods
+        x, y = r.randrange(1, T - 2), r.randrange(1, T - 2)
+        if edge_dist(x, y, mask) > 2:
+            put(t, x, y, rc(ramp, 5 if not wet else 4)); put(t, x + 1, y, rc(ramp, 3)); put(t, x, y + 1, rc(ramp, 2))
+    if wet:
+        for _ in range(4):
+            x, y = r.randrange(2, T - 2), r.randrange(0, T, 4)
+            if edge_dist(x, y, mask) > 2: put(t, x, y, rc("water", 3))
+    # grass blades over the north and west edges
+    for x in range(T):
+        if mask & 1 and r.random() < .5:
+            put(t, x, 0, rc("grass", 2)); 
+            if r.random() < .4: put(t, x, 1, rc("grass", 3))
+    for y in range(T):
+        if mask & 8 and r.random() < .4:
+            put(t, 0, y, rc("grass", 2))
+    return t
+
 def main():
     tiles = [
         ("grass", grass(1), []),
@@ -165,6 +207,10 @@ def main():
         tiles.append((f"water-{m}", water(m, 20 + m), [("water", True)]))
     for m in range(16):
         tiles.append((f"path-dirt-{m}", path(m, 40 + m), [("path", True)]))
+    for m in range(16):
+        tiles.append((f"soil-tilled-{m}", soil(m, 60 + m), []))
+    for m in range(16):
+        tiles.append((f"soil-wet-{m}", soil(m, 60 + m, wet=True), []))
     sheet = np.zeros((ROWS * T, COLS * T, 4), dtype=np.uint8)
     for i, (_, img, _) in enumerate(tiles):
         r, c = divmod(i, COLS)
