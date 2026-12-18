@@ -215,8 +215,8 @@ def icon_tool(kind):
                 if ch in cmap: px(a, i, 4 + j, cmap[ch])
         px(a, 3, 7, CAN[3]); px(a, 3, 8, CAN[3])
         return a
-    hand, tip = (3, 14), (12, 4)
-    if kind == "scythe": hand, tip = (3, 14), (11, 3)
+    hand, tip = (2, 14), (9, 5)
+    if kind == "scythe": hand, tip = (2, 14), (8, 4)
     line(a, hand[0], hand[1], tip[0], tip[1], [rc("wood", 4), rc("wood", 3), rc("wood", 2)])
     tool_head(a, {"hoe": "hoe", "axe": "axe", "pickaxe": "pickaxe", "scythe": "scythe"}[kind], hand[0], hand[1], tip[0], tip[1])
     # dark outline around opaque pixels (outer)
@@ -252,22 +252,24 @@ def arr_of(s, w=16, h=16):
 
 # ---------------------------------------------------------------- stump and tree stages
 def stump():
-    s = Sprite(32, 22)
-    for y in range(4, 20):
-        for x in range(6, 26):
-            t = (x - 6) / 20
-            c = rc("wood", 4 if t < .2 else (3 if t < .55 else (2 if t < .85 else 1)))
-            if (x * 3 + y) % 6 == 0 and .15 < t < .9: c = rc("wood", 1)
-            s.put(x, y, c)
-    for (x, y) in ((4, 19), (5, 18), (5, 19), (26, 18), (27, 19), (26, 19), (12, 20), (13, 20), (20, 20)):
-        s.put(x, y, rc("wood", 2))
-    for y in range(0, 8):  # cut top with rings
-        for x in range(6, 26):
-            d = ((x + .5 - 16) / 10) ** 2 + ((y + .5 - 4) / 4) ** 2
+    """Same width, colours and base height as the trunk of tree-oak (tree_sprite rows 51-61)."""
+    s = Sprite(32, 32)
+    top = 18
+    for y in range(top, 28):
+        ty = y + 34                      # matching row in the tree sprite
+        half = 4 + max(0, ty - 54) * .7
+        for x in range(int(16 - half), int(16 + half) + 1):
+            t = (x - (16 - half)) / (2 * half)
+            i = 4 if t < .25 else (3 if t < .5 else (2 if t < .8 else 1))
+            if (x * 3 + ty // 2) % 5 == 0 and .2 < t < .9: i -= 1
+            s.put(x, y, rc("wood", i))
+    for y in range(top - 3, top + 2):    # cut top with growth rings
+        for x in range(10, 23):
+            d = ((x + .5 - 16.5) / 5) ** 2 + ((y + .5 - top) / 2.2) ** 2
             if d <= 1:
-                r = math.hypot((x + .5 - 16) / 10, (y + .5 - 4) / 4)
-                s.put(x, y, rc("wood", 5) if int(r * 5) % 2 == 0 else rc("wood", 4))
-    s.put(16, 4, rc("wood", 2))
+                r = math.hypot((x + .5 - 16.5) / 5, (y + .5 - top) / 2.2)
+                s.put(x, y, rc("wood", 5) if int(r * 4) % 2 == 0 else rc("wood", 4))
+    s.put(16, top, rc("wood", 2))
     return s.outline()
 
 def small_tree(w, h, n, spread, rmin, rmax, trunk_h, seed):

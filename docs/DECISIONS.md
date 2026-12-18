@@ -4,6 +4,8 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-18 | Energy comes back slowly while resting: +2 per clock tick after one full tick without using a tool (`balance.energy.regenPerTick`, `regenAfterIdleTicks`) | Owner request; values tunable in data |
+| 2026-12-18 | Stump drawn at the same width and base height as the oak trunk; tool icons keep a 1 px margin | Owner feedback |
 | 2026-12-18 | Live map objects (trees, stumps, debris, saplings) are in `GameState.world`, initialised from the Tiled objects with fresh global IDs; `GameMap.blocked` and `GameMap.occupant` are derived caches rebuilt from state on every change (`rebuildMap`, also to be called after loading a save); `baseBlocked` keeps the map's own collision | State is the single source of truth and saveable; collision code stays a fast tile lookup |
 | 2026-12-18 | `objects.json` entries may set `solid: false`: the footprint marks the tile as occupied (targeting, placement) without blocking movement. Seed and sapling stages are not solid, the young tree is | You can walk over a freshly planted seed, as in Stardew Valley |
 | 2026-12-18 | Commands are player actions only. Systems change each other's data through small exported functions (`giveItems`, `takeFromSlot`, `addObject`, `removeObject`, `replaceObject`) and react to events | Keeps the command list = what a client may send in multiplayer; other systems still never edit another system's code |

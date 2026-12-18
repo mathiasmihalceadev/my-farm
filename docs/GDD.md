@@ -33,7 +33,7 @@ Theme: autumn in a Romanian village (white-washed house with a porch, wattle fen
 
 - Collisions with obstacles, water, fences, house, cart.
 - About 25% faster on paths.
-- Energy: max 150. Tool use costs energy; at 0 the player walks slowly and cannot use tools. Fruit and most crops restore energy; sleep restores it fully.
+- Energy: max 150. Tool use costs energy; at 0 the player walks slowly and cannot use tools. Fruit and most crops restore energy; resting (not using tools) brings it back slowly; sleep restores it fully.
 - No health, no hunger in v0.1.
 
 ## Time and weather

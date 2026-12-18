@@ -30,6 +30,10 @@ export const BalanceSchema = z.object({
     passOutEnergyFraction: z.number().min(0).max(1),
     /** Walking speed multiplier while energy is 0. */
     exhaustedSpeedMultiplier: z.number().positive().max(1),
+    /** Energy regained on each clock tick (10 game minutes) once the player has rested long enough. */
+    regenPerTick: z.number().min(0),
+    /** Clock ticks without using a tool before energy starts to come back. */
+    regenAfterIdleTicks: z.number().int().min(0),
   }),
   inventory: z.object({
     slots: z.number().int().positive(),

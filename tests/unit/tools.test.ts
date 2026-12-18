@@ -102,4 +102,30 @@ describe('tools and energy', () => {
     sim.dispatch({ type: 'debugNextDay' });
     expect(sim.state.energy.current).toBe(150);
   });
+
+  it('energy comes back slowly while no tool is used, never above the max', () => {
+    const sim = simOn(['S....', '.....']);
+    standOn(sim, 1, 1);
+    hold(sim, 'tool.axe');
+    swing(sim, { x: 2, y: 1 });
+    expect(sim.state.energy.current).toBe(148);
+    const { secondsPerTick } = sim.content.balance.time;
+    const { regenPerTick, regenAfterIdleTicks } = sim.content.balance.energy;
+    runSeconds(sim, secondsPerTick * (regenAfterIdleTicks + 1) + 0.05);
+    expect(sim.state.energy.current).toBe(148 + regenPerTick);
+    runSeconds(sim, secondsPerTick * 5);
+    expect(sim.state.energy.current).toBe(150);
+  });
+
+  it('using a tool resets the rest timer', () => {
+    const sim = simOn(['S....', '.....']);
+    standOn(sim, 1, 1);
+    hold(sim, 'tool.hoe');
+    const { secondsPerTick } = sim.content.balance.time;
+    swing(sim, { x: 2, y: 1 });
+    runSeconds(sim, secondsPerTick * 0.9);
+    swing(sim, { x: 2, y: 1 });
+    runSeconds(sim, secondsPerTick * 0.9);
+    expect(sim.state.energy.current).toBe(146);
+  });
 });

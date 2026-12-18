@@ -24,7 +24,9 @@
   "energy": {
     "max": 150,
     "passOutEnergyFraction": 0.5,
-    "exhaustedSpeedMultiplier": 0.5
+    "exhaustedSpeedMultiplier": 0.5,
+    "regenPerTick": 2,
+    "regenAfterIdleTicks": 1
   },
   "economy": {
     "startMoney": 500,

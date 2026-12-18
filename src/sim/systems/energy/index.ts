@@ -5,6 +5,8 @@ import { takeFromSlot } from '../inventory';
 export interface EnergyState {
   current: number;
   max: number;
+  /** Clock ticks since the last tool use; energy slowly comes back while resting. */
+  restedTicks: number;
 }
 
 declare module '../../core/types' {
@@ -22,7 +24,7 @@ declare module '../../core/types' {
   }
 }
 
-/** Player energy: spent by tools, restored by food and sleep, reduced after passing out. */
+/** Player energy: spent by tools, restored by food, sleep and slowly by resting; reduced after passing out. */
 export function createEnergySystem(): System {
   let ctx: SimContext;
 
@@ -39,14 +41,20 @@ export function createEnergySystem(): System {
     init(c) {
       ctx = c;
       const cfg = ctx.content.balance.energy;
-      ctx.state.energy = { current: cfg.max, max: cfg.max };
+      ctx.state.energy = { current: cfg.max, max: cfg.max, restedTicks: 0 };
       ctx.events.on('dayStarted', ({ cause }) => {
         const e = ctx.state.energy;
         e.current = cause === 'passOut' ? Math.round(e.max * cfg.passOutEnergyFraction) : e.max;
         ctx.events.emit('energyChanged', { current: e.current, max: e.max });
       });
       ctx.events.on('toolUsed', ({ energyCost }) => {
+        ctx.state.energy.restedTicks = 0;
         if (energyCost > 0) set(ctx.state.energy.current - energyCost);
+      });
+      ctx.events.on('timeTick', () => {
+        const e = ctx.state.energy;
+        e.restedTicks += 1;
+        if (e.restedTicks > cfg.regenAfterIdleTicks && cfg.regenPerTick > 0) set(e.current + cfg.regenPerTick);
       });
 
       ctx.commands.register('eat', ({ slot }) => {
