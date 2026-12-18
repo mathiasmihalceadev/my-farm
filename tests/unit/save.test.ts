@@ -16,7 +16,7 @@ import {
   type Simulation,
 } from '../../src/sim';
 import { dropOnGround } from '../../src/sim/systems/inventory';
-import { asciiMap, farmSim, farmSource, hold, nextDay, runSeconds, simOn, standOn, swing, testContent } from './helpers';
+import { asciiMap, farmSim, farmSource, hold, nextDay, record, runSeconds, simOn, standOn, swing, testContent } from './helpers';
 
 const FIXTURE = new URL('../fixtures/save-v1.json', import.meta.url);
 const M = 'map.test';
@@ -120,6 +120,25 @@ describe('save: round trip', () => {
     expect(b.paused).toBe(false);
     expect(b.state.inventory.ground.find((g) => g.item === 'tool.watering-can')?.data).toEqual({ water: 7 });
     expect(objectAt(b, M, { x: 7, y: 3 })?.items?.[2]?.data).toEqual({ water: 3 });
+  });
+});
+
+describe('save: when', () => {
+  it('asks for an autosave after sleeping and passing out, after every system handled the new day; never on debug days', () => {
+    const sim = farmSim(8);
+    const due = record(sim, 'autosaveDue');
+    let timeAtSave = '';
+    sim.events.on('autosaveDue', () => (timeAtSave = `${sim.state.time.day}:${sim.state.time.minute}`));
+    nextDay(sim);
+    expect(due).toEqual([]);
+    standOn(sim, 4, 6, 'up');
+    expect(sim.dispatch({ type: 'sleep' }).ok).toBe(true);
+    sim.dispatch({ type: 'debugAdvanceTime', minutes: 24 * 60 });
+    expect(due).toEqual([
+      { day: 3, cause: 'sleep' },
+      { day: 4, cause: 'passOut' },
+    ]);
+    expect(timeAtSave).toBe('4:360');
   });
 });
 
