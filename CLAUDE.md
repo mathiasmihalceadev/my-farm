@@ -64,6 +64,7 @@ tools/          scripts (asset generation, map building)
 
 ## Working style
 
+- Do not spawn subagents unless the owner explicitly asks for them; by default one session does the work, to save usage.
 - Keep changes small and focused. Commit often with clear messages.
 - Work on a branch per stage (`stage-1`, `stage-2`, ...). The stage is merged to `main` after the owner approves the playable build.
 - Before adding a dependency, check it is maintained and needed. Prefer the platform.

@@ -1,7 +1,7 @@
 {
   "objects": [
     {"id": "object.house", "sprite": "house", "size": [96, 88], "collision": {"x": -48, "y": -48, "w": 96, "h": 48}, "light": true, "shadow": [100, 10]},
-    {"id": "object.cart", "sprite": "cart", "size": [64, 56], "collision": {"x": -32, "y": -32, "w": 64, "h": 32}, "shadow": [60, 8]},
+    {"id": "object.cart", "sprite": "cart", "size": [80, 64], "collision": {"x": -32, "y": -32, "w": 64, "h": 32}, "shadow": [60, 8]},
     {"id": "object.tree-oak", "sprite": "tree-oak", "size": [64, 80], "collision": {"x": -8, "y": -16, "w": 16, "h": 16}, "shadow": [30, 8]},
     {"id": "object.tree-apple", "sprite": "tree-apple", "size": [64, 80], "collision": {"x": -8, "y": -16, "w": 16, "h": 16}, "shadow": [30, 8]},
     {"id": "object.bush-blackberry", "sprite": "bush-blackberry", "size": [32, 32], "collision": {"x": -8, "y": -16, "w": 16, "h": 16}, "shadow": [26, 6]},
