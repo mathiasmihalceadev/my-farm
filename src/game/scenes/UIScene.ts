@@ -258,6 +258,8 @@ export class UIScene extends Phaser.Scene {
   /** True if the pointer is over UI that takes the click (the world then ignores it). */
   pointerOverUi(p: Phaser.Input.Pointer): boolean {
     const { x, y } = this.uiPoint(p);
+    // A button that closed a menu with this very press must not also swing a tool.
+    if (this.w.lastClickDownTime === p.downTime) return true;
     if (this.dialog.visible || this.openPanel() || this.menuOpen) return true;
     const r = this.tasksRect;
     if (this.tasksPanel.visible && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return true;

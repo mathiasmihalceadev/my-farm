@@ -25,6 +25,8 @@ export class Widgets {
   /** Named clickable areas (browser tests read their centres and labels). */
   readonly targets = new Map<string, () => Rect | null>();
   readonly labels = new Map<string, () => string | null>();
+  /** `downTime` of the last pointer press a button handled, so the world can ignore that same press. */
+  lastClickDownTime = -1;
 
   constructor(readonly scene: Phaser.Scene) {}
 
@@ -71,7 +73,10 @@ export class Widgets {
       draw();
     });
     zone.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (enabled && p.leftButtonDown()) onClick();
+      if (enabled && p.leftButtonDown()) {
+        this.lastClickDownTime = p.downTime;
+        onClick();
+      }
     });
     const rect = { x: cx - w / 2, y: cy - h / 2, w, h };
     if (opts.name) {

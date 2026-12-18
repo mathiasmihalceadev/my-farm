@@ -71,7 +71,9 @@ public/assets/
               crop.radish.png, crop.wheat.png, crop.potato.png, crop.tomato.png, item.hay.png,
               sapling.apple.png, sapling.blackberry.png, place.fence-wattle.png, place.gate.png, place.chest.png,
               place.path-straw.png, place.path-wood.png, place.path-stone.png
-  ui/         hud and menu pieces (9-slice frames: 3×3 grid of equal cells); coin.png (12×12 money icon)
+  ui/         hud and menu pieces (9-slice frames: 3×3 grid of equal cells); coin.png (12×12 money icon);
+              title.png (512×288 title screen background, opaque, drawn at 1:1);
+              logo.png (about 256×80, transparent, centred on the title screen at y≈62)
   maps/       farm.json (Tiled JSON)
   audio/      sfx_axe.mp3, sfx_pickaxe.mp3, sfx_water.mp3, sfx_steps_grass.mp3,
               sfx_harvest.mp3, sfx_coins.mp3, sfx_click.mp3, music_farm.mp3,
@@ -79,7 +81,11 @@ public/assets/
               sfx_plant.mp3, sfx_refill.mp3 (watering can filled at the lake),
               sfx_rain.mp3 (seamless loop, played while it rains),
               sfx_place.mp3 (object or path placed), sfx_chest_open.mp3, sfx_chest_close.mp3, sfx_gate.mp3
-              (sfx_coins: buy/sell; sfx_pickup: object picked up; sfx_harvest: fruit picked)
+              (sfx_coins: buy/sell; sfx_pickup: object picked up; sfx_harvest: fruit picked),
+              sfx_task.mp3 (a task is completed),
+              music_farm.mp3 (seamless loop: title screen, and by day in the game; fades out at night),
+              amb_day.mp3 (birds, seamless loop), amb_night.mp3 (crickets, seamless loop): crossfaded
+              with the day/night tint; ambience follows the effects volume
 ```
 
 - File names: lowercase, hyphens, no spaces. Item icons use the content ID.
@@ -94,3 +100,6 @@ public/assets/
 - MP3 (or OGG), 44.1 kHz. Sound effects mono, music stereo.
 - Peak at about −1 dBFS, no clipping. Effects start with no silence.
 - Music loops cleanly: the last bar leads back into the first.
+- Files are found by prefix: `sfx_*` effects, `music_*` music, `amb_*` ambience loops. Loops start after the
+  player's first click or key press (browser autoplay rules); levels are set by the game (music ≈45%,
+  ambience ≈35% of the settings volume), so master them at full level.

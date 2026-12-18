@@ -69,6 +69,14 @@ test('title -> new game -> sleep -> reload -> Continue restores the day, invento
   await expect.poll(() => page.evaluate(() => window.__MY_FARM__!.dialogOpen())).toBe(true);
   await clickTarget(page, 'confirm.no');
   expect(await page.evaluate(() => window.__MY_FARM__!.screen)).toBe('title');
+  // A second game in the same page starts clean.
+  await clickTarget(page, 'title.new');
+  await clickTarget(page, 'confirm.yes');
+  await inGame(page);
+  const fresh = await snapshot(page);
+  expect([fresh.day, fresh.money]).toEqual([1, 500]);
+  await expect.poll(() => page.evaluate(() => window.__MY_FARM__!.hud().day)).toBe('Monday, day 1');
+  expect(errors).toEqual([]);
 });
 
 test('a task completes: crafting a chest pays the reward and shows a notice', async ({ page }) => {
@@ -119,5 +127,9 @@ test('settings: the game starts in Romanian and switching to English is remember
   await clickTarget(page, 'settings.back');
   await clickTarget(page, 'pause.continue');
   await expect.poll(() => page.evaluate(() => window.__MY_FARM__!.sim.paused)).toBe(false);
+  // The click that closed the menu did not also swing the selected tool.
+  await page.waitForTimeout(400);
+  const energy = await page.evaluate(() => window.__MY_FARM__!.sim.state.energy);
+  expect(energy.current).toBe(energy.max);
   expect(await page.evaluate(() => window.__MY_FARM__!.hud().day)).toBe('Luni, ziua 1');
 });
