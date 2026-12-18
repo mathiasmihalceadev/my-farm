@@ -144,6 +144,50 @@
       {
         "item": "seed.tomato",
         "count": 10
+      },
+      {
+        "item": "seed.carrot",
+        "count": 10
+      },
+      {
+        "item": "seed.onion",
+        "count": 10
+      },
+      {
+        "item": "seed.garlic",
+        "count": 10
+      },
+      {
+        "item": "seed.cabbage",
+        "count": 10
+      },
+      {
+        "item": "seed.pumpkin",
+        "count": 10
+      },
+      {
+        "item": "seed.sunflower",
+        "count": 10
+      },
+      {
+        "item": "seed.beans",
+        "count": 10
+      },
+      {
+        "item": "seed.pepper",
+        "count": 10
+      },
+      {
+        "item": "seed.eggplant",
+        "count": 10
+      },
+      {
+        "item": "seed.strawberry",
+        "count": 10
+      },
+      {
+        "item": "seed.corn",
+        "count": 10
       }
     ],
     "money": 1000,

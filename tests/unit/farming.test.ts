@@ -127,7 +127,7 @@ describe('planting, watering and growth', () => {
       expect(soilAt(s, M, tile)?.wet).toBe(false);
       stages.push(cropStage(def, soilAt(s, M, tile)!.crop!.age));
     }
-    expect(stages).toEqual([1, 2, 2, 3]);
+    expect(stages).toEqual([1, 2, 3, def.stageStarts.length]);
     standOn(s, 2, 1);
     expect(s.dispatch({ type: 'interact', tile }).ok).toBe(true);
     expect(count(s, 'crop.radish')).toBe(1);
@@ -187,7 +187,7 @@ describe('planting, watering and growth', () => {
     expect(count(s, 'crop.tomato')).toBe(1);
     const crop = soilAt(s, M, tile)!.crop!;
     expect(crop).toMatchObject({ id: 'crop.tomato', age: def.days - 4, harvests: 1 });
-    expect(cropStage(def, crop.age)).toBe(2);
+    expect(cropStage(def, crop.age)).toBe(def.stageStarts.length - 1);
     for (let d = 0; d < 3; d++) {
       standOn(s, 2, 1);
       water(s, tile);

@@ -4,6 +4,9 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-19 | Every crop uses a 5-stage sheet of 16×32 frames (`frame` in crops.json, default [16,32]); the 4 v0.1 crops switched to it too | One look for all 15 crops; tall plants (corn, sunflower) can rise into the tile above |
+| 2026-12-19 | One harvest must pay back its seed (unit test); regrowing crops give 2-3 items per harvest | Keeps new crops worth planting without a spreadsheet; regrowers stay ahead long-term, as in the GDD |
+| 2026-12-19 | The cart's buy list is paged (arrows, mouse wheel), with long names shortened and shown whole on hover | 19 items no longer fit one panel; paging scales to any stock without a bigger window |
 | 2026-12-19 | v0.2 farm is 64×44 tiles; the v0.1 farm is generated unchanged (same seed, same object IDs) and placed at (16,12); save migration 1 → 2 shifts `map.farm` by that offset | Old saves keep every crop, fence and cleared tile in place without a lookup table; the farmyard gets room on every side for the camera |
 | 2026-12-19 | The camera follows the farmer's body with no lag, bounded by the map; a map smaller than the screen is centred | Hard follow keeps pixel art crisp (no sub-pixel drift between sprites and tiles); the centring rule is ready for interiors |
 | 2026-12-19 | Tests find the farm's places from its zones (`farmPlaces()`), not from fixed tile numbers | The farm will keep growing; tests should not break when it does |

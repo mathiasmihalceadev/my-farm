@@ -80,7 +80,7 @@ export class BootScene extends Phaser.Scene {
       if (hasAsset(assetPath.item(item.id))) this.load.image(textureKey.item(item.id), assetPath.item(item.id));
     }
     for (const crop of this.content.crops.values()) {
-      if (hasAsset(assetPath.crop(crop.sprite))) this.load.spritesheet(textureKey.crop(crop.sprite), assetPath.crop(crop.sprite), { frameWidth: 16, frameHeight: 16 });
+      if (hasAsset(assetPath.crop(crop.sprite))) this.load.spritesheet(textureKey.crop(crop.sprite), assetPath.crop(crop.sprite), { frameWidth: crop.frame[0], frameHeight: crop.frame[1] });
     }
     // Effects (sfx_), music (music_) and ambience (amb_).
     for (const [key, path] of availableSounds('')) this.load.audio(key, path);

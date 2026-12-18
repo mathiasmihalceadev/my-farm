@@ -1,7 +1,7 @@
 """Import nature.jpg (trees, bushes, rocks, plants) and crops.jpg (crops, crop items, seeds).
 
 Run from this folder:  python3 import_nature.py
-Writes into public/assets/sprites, crops, crops5, items (see docs/ASSETS.md).
+Writes into public/assets/sprites, crops, items (see docs/ASSETS.md).
 
 Scales: one scale per group of objects that share a canvas family (see SCALE_*). The Gemini
 sheet draws small things (flowers, mushrooms) much bigger relative to trees than the game grid
@@ -378,9 +378,8 @@ def crops():
     out = {}
     for ri, name in enumerate(CROPS):
         stages = [fit_into(cells[(ri, c)], 16, 16, SCALE_CROP) for c in range(5)]
-        out[f"crops5/{name}"] = strip([place(s, 16, 32) for s in stages], 16, 32)
-        if name in OLD4:
-            out[f"crops/{name}"] = strip([place(stages[i], 16, 16) for i in (0, 1, 3, 4)], 16, 16)
+        # five growth stages, 16x32 frames, bottom-aligned (tall plants reach into the tile above)
+        out[f"crops/{name}"] = strip([place(s, 16, 32) for s in stages], 16, 32)
         out[f"items/crop.{name}"] = place(fit_into(cells[(ri, 5)], 16, 16, SCALE_ICON), 16, 16, dy=-1)
         out[f"items/seed.{name}"] = place(fit_into(cells[(ri, 6)], 16, 16, SCALE_ICON), 16, 16, dy=-1)
     for k, v in out.items():
@@ -406,13 +405,12 @@ def previews(N, C):
     board([N[k] for k in ("rock-small", "rock-big", "twig", "weed", "grass-tall", "reeds", "lily", "flowers/poppy",
                           "flowers/chamomile", "flowers/cornflower", "flowers/buttercup", "mushrooms/porcini",
                           "mushrooms/fly-agaric")], f"{PREVIEW}/nature_small.png", scale=6)
-    board([C[f"crops/{n}"] for n in OLD4], f"{PREVIEW}/nature_crops4.png", scale=6)
-    board([C[f"crops5/{n}"] for n in CROPS[:8]], f"{PREVIEW}/nature_crops5a.png", scale=6)
-    board([C[f"crops5/{n}"] for n in CROPS[8:]], f"{PREVIEW}/nature_crops5b.png", scale=6)
+    board([C[f"crops/{n}"] for n in CROPS[:8]], f"{PREVIEW}/nature_crops5a.png", scale=6)
+    board([C[f"crops/{n}"] for n in CROPS[8:]], f"{PREVIEW}/nature_crops5b.png", scale=6)
     for part, names in (("a", CROPS[:8]), ("b", CROPS[8:])):
         rows = []
         for n in names:
-            r = np.concatenate([C[f"crops5/{n}"], np.zeros((32, 4, 4), np.uint8),
+            r = np.concatenate([C[f"crops/{n}"], np.zeros((32, 4, 4), np.uint8),
                                 place(C[f"items/crop.{n}"], 16, 32), place(C[f"items/seed.{n}"], 20, 32)], 1)
             rows.append(np.concatenate([r, np.zeros((2,) + r.shape[1:], np.uint8)], 0))
         board([np.concatenate(rows, 0)], f"{PREVIEW}/nature_crops_grid_{part}.png", scale=5)

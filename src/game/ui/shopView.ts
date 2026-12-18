@@ -30,9 +30,23 @@ type Tab = 'buy' | 'sell';
 interface StockRow {
   item: string;
   price: number;
+  /** Page the row is on (rows are laid out page by page). */
+  page: number;
+  /** Display objects of the row, shown only on its page. */
+  parts: Phaser.GameObjects.GameObject[];
   rect: Rect;
   bg: Phaser.GameObjects.Graphics;
   priceText: Phaser.GameObjects.Text;
+}
+
+/** Shrinks a one-line label to fit `maxWidth` px: a smaller font first, then an ellipsis. */
+function fitText(t: Phaser.GameObjects.Text, maxWidth: number): void {
+  if (t.width <= maxWidth) return;
+  t.setFontSize(6);
+  if (t.width <= maxWidth) return;
+  const full = t.text;
+  let n = full.length;
+  while (n > 1 && t.width > maxWidth) t.setText(`${full.slice(0, --n).trimEnd()}…`);
 }
 
 /** The cart window: buy tab (stock list) and sell tab (the inventory). Opened and closed by the simulation's shop state. */
@@ -52,6 +66,10 @@ export class ShopView implements Panel {
   private setMoney!: (amount: number) => void;
   private shop: ShopDef | null = null;
   private hoverRow: StockRow | null = null;
+  /** Buy list paging: more stock than fits shows as pages (arrows or mouse wheel). */
+  private page = 0;
+  private pages = 1;
+  private pager!: { prev: Rect; next: Rect; label: Phaser.GameObjects.Text; layer: Phaser.GameObjects.Container };
 
   constructor(
     private readonly kit: UiKit,
@@ -117,15 +135,53 @@ export class ShopView implements Panel {
     this.sellLayer.add(this.tooltip);
     this.hint = this.kit.text(x + 8, y + h - 14, '', 6, '#6e5a44');
     this.container.add(this.hint);
+
+    // Pager (bottom right of the buy list): ‹ 1/2 ›
+    const py = y + h - 17;
+    const next: Rect = { x: x + w - 20, y: py, w: 12, h: 12 };
+    const prev: Rect = { x: next.x - 40, y: py, w: 12, h: 12 };
+    const arrows = this.scene.add.graphics();
+    for (const [r, dir] of [[prev, -1], [next, 1]] as const) {
+      arrows.fillStyle(0xb47b48, 1).fillRect(r.x, r.y, r.w, r.h);
+      arrows.lineStyle(1, 0x20150d, 1).strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+      const cx = r.x + r.w / 2;
+      const cy = r.y + r.h / 2;
+      arrows.fillStyle(0xfaf8f0, 1).fillTriangle(cx + dir * 3, cy, cx - dir * 2, cy - 3, cx - dir * 2, cy + 3);
+    }
+    const label = this.kit.text((prev.x + prev.w + next.x) / 2, py + 6, '', 7).setOrigin(0.5);
+    const layer = this.scene.add.container(0, 0, [arrows, label]);
+    this.container.add(layer);
+    this.pager = { prev, next, label, layer };
+    this.kit.target('shop.page.prev', () => (this.isOpen && this.tab === 'buy' && this.pages > 1 ? prev : null));
+    this.kit.target('shop.page.next', () => (this.isOpen && this.tab === 'buy' && this.pages > 1 ? next : null));
   }
 
-  /** One row per stock item: icon, name, price; two columns. */
+  /** Shows a page of the buy list (wraps around). */
+  private showPage(page: number): void {
+    this.page = ((page % this.pages) + this.pages) % this.pages;
+    for (const row of this.rows) for (const part of row.parts) (part as unknown as Phaser.GameObjects.Components.Visible).setVisible(row.page === this.page);
+    this.pager.label.setText(`${this.page + 1}/${this.pages}`);
+    this.pager.layer.setVisible(this.tab === 'buy' && this.pages > 1);
+    this.hoverRow = null;
+    this.refresh();
+  }
+
+  /** Mouse wheel over the open shop: next/previous page of the buy list. */
+  wheel(dy: number): void {
+    if (this.isOpen && this.tab === 'buy' && this.pages > 1 && dy !== 0) this.showPage(this.page + Math.sign(dy));
+  }
+
+  /** One row per stock item: icon, name, price; two columns, as many pages as needed. */
   private buildRows(shop: ShopDef): void {
     this.buyLayer.removeAll(true);
-    const { x, y, w } = this.rect;
+    const { x, y, w, h } = this.rect;
     const colW = Math.floor((w - 19) / 2);
     const rowH = 20;
-    this.rows = shop.stock.map((item, i) => {
+    const perPage = Math.max(2, Math.floor((h - 40 - 22) / (rowH + 3)) * 2);
+    this.pages = Math.max(1, Math.ceil(shop.stock.length / perPage));
+    this.rows = shop.stock.map((item, n) => {
+      const page = Math.floor(n / perPage);
+      const i = n % perPage;
       const rect = { x: x + 8 + (i % 2) * (colW + 3), y: y + 40 + Math.floor(i / 2) * (rowH + 3), w: colW, h: rowH };
       const price = buyPriceOf(this.content, shop, item) ?? 0;
       const bg = this.scene.add.graphics();
@@ -133,9 +189,11 @@ export class ShopView implements Panel {
       const name = this.kit.text(rect.x + 22, rect.y + rowH / 2, this.i18n.t(`items.${item}` as I18nKey), 7).setOrigin(0, 0.5);
       const coin = this.scene.add.image(rect.x + rect.w - 4, rect.y + rowH / 2, textureKey.ui('coin')).setOrigin(1, 0.5);
       const priceText = this.kit.text(coin.x - coin.width - 2, rect.y + rowH / 2, String(price), 7).setOrigin(1, 0.5);
-      this.buyLayer.add([bg, icon, name, coin, priceText]);
-      this.kit.target(`shop.buy.${item}`, () => (this.isOpen && this.tab === 'buy' ? rect : null));
-      return { item, price, rect, bg, priceText };
+      fitText(name, priceText.x - priceText.width - 4 - name.x);
+      const parts = [bg, icon, name, coin, priceText];
+      this.buyLayer.add(parts);
+      this.kit.target(`shop.buy.${item}`, () => (this.isOpen && this.tab === 'buy' && this.page === page ? rect : null));
+      return { item, price, page, parts, rect, bg, priceText };
     });
   }
 
@@ -147,6 +205,7 @@ export class ShopView implements Panel {
     this.tabs.sell.draw(tab === 'sell');
     this.hint.setText(this.i18n.t(tab === 'buy' ? 'shop.buyHint' : 'shop.sellHint'));
     this.tooltip.setText('');
+    this.pager.layer.setVisible(tab === 'buy' && this.pages > 1);
     this.refresh();
   }
 
@@ -179,6 +238,7 @@ export class ShopView implements Panel {
     this.container.setVisible(true);
     this.onVisible(true);
     this.showTab('buy');
+    this.showPage(0);
     playSfx(this.scene, 'sfx_click', 0.3);
   }
 
@@ -210,7 +270,11 @@ export class ShopView implements Panel {
       return;
     }
     if (this.tab === 'buy') {
-      const row = this.rows.find((r) => inside(r.rect, x, y));
+      if (this.pages > 1 && button === 'left') {
+        if (inside(this.pager.prev, x, y)) return this.showPage(this.page - 1);
+        if (inside(this.pager.next, x, y)) return this.showPage(this.page + 1);
+      }
+      const row = this.rows.find((r) => r.page === this.page && inside(r.rect, x, y));
       if (row && button === 'left') this.sim.dispatch({ type: 'buy', item: row.item, count: shift ? 5 : 1 });
       return;
     }
@@ -223,9 +287,11 @@ export class ShopView implements Panel {
   pointerMove(x: number, y: number): void {
     if (!this.isOpen) return;
     if (this.tab === 'buy') {
-      const row = this.rows.find((r) => inside(r.rect, x, y)) ?? null;
+      const row = this.rows.find((r) => r.page === this.page && inside(r.rect, x, y)) ?? null;
       if (row !== this.hoverRow) {
         this.hoverRow = row;
+        // the full name of the hovered item (long names are shortened in the row)
+        this.hint.setText(row ? this.i18n.t(`items.${row.item}` as I18nKey) : this.i18n.t('shop.buyHint'));
         this.refresh();
       }
       return;

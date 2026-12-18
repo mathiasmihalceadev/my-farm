@@ -175,8 +175,10 @@ export const CropDefSchema = z.object({
   /** Same ID as the item it yields (crop.radish). */
   id: id('crop'),
   seed: itemId,
-  /** Sheet `crops/<sprite>.png`: 16x16 frames left to right, one per visual stage. */
+  /** Sheet `crops/<sprite>.png`: frames of `frame` px left to right, one per visual stage, bottom on the tile's bottom. */
   sprite: z.string().regex(/^[a-z0-9-]+$/),
+  /** Frame size of the sheet [width, height]; tall plants reach into the tile above. */
+  frame: z.tuple([z.number().int().positive(), z.number().int().positive()]).default([16, 32]),
   /** Watered days from planting to harvest. */
   days: z.number().int().positive(),
   /** Regrowing crops: days from one harvest to the next. Absent = the plant goes away when harvested. */

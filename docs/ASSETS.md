@@ -63,7 +63,7 @@ public/assets/
               bush-blackberry.png (32×32, no berries), bush-blackberry-fruit-1/2/3.png,
               bush-blackberry-stage-0.png (16×16), bush-blackberry-stage-1.png (16×32),
               fence-wattle-auto.png (16 frames 16×32), gate.png (4 frames 16×32), chest.png (2 frames 16×16), ...
-  crops/      radish.png, wheat.png, potato.png, tomato.png (64×16, 4 growth stages)
+  crops/      <crop>.png for every crop in crops.json (80×32: five 16×32 growth stages, bottom-aligned)
   items/      16×16 inventory icons named by content ID: item.wood.png, item.stone.png, item.fiber.png,
               item.tree-seed.png, tool.hoe.png, tool.axe.png, tool.watering-can.png, tool.pickaxe.png,
               tool.scythe.png, food.apple.png, food.blackberry.png,

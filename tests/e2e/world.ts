@@ -39,3 +39,15 @@ export async function farmPlaces(page: Page) {
     };
   });
 }
+
+/** Turns the cart's buy list to the page that shows `item` (the list has more than one page from v0.2). */
+export async function showShopItem(page: Page, item: string): Promise<void> {
+  for (let i = 0; i < 6; i++) {
+    if (await page.evaluate((n) => window.__MY_FARM__!.uiTarget(`shop.buy.${n}`), item)) return;
+    const next = await page.evaluate(() => window.__MY_FARM__!.uiTarget('shop.page.next'));
+    if (!next) break;
+    const at = await gameToPage(page, next.x, next.y);
+    await page.mouse.click(at.x, at.y);
+  }
+  throw new Error(`${item} is not in the shop`);
+}
