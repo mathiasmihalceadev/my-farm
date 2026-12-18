@@ -1,13 +1,23 @@
 import Phaser from 'phaser';
 import { isEdible, type Content } from '../../content';
 import {
+  connectionMask,
   cropStage,
   frontTile,
+  fruitPlantOf,
+  gateOf,
+  isGateVertical,
+  isPlaceable,
   isSwinging,
   isWater,
   isWet,
+  objectTile,
+  pathsOf,
+  placementProblem,
+  plantingProblem,
   soilOf,
   targetTile,
+  treeForSeed,
   type GameMap,
   type Simulation,
   type TilePos,
@@ -27,6 +37,14 @@ interface ObjectView {
   image: Phaser.GameObjects.Image;
   shadow?: Phaser.GameObjects.Ellipse;
   light?: Phaser.GameObjects.Image;
+  /** Fruit drawn over a fruit plant. */
+  overlay?: Phaser.GameObjects.Image;
+}
+
+/** How an object looks right now: sheet frame and fruit overlay. */
+interface ObjectLook {
+  frame: number | null;
+  overlay: string | null;
 }
 
 interface GroundView {
@@ -89,6 +107,12 @@ export class WorldScene extends Phaser.Scene {
   private rainTint!: Phaser.GameObjects.Rectangle;
   private rainSound: Phaser.Sound.BaseSound | null = null;
   private renderedWeather = '';
+  private floorLayer: Phaser.Tilemaps.TilemapLayer | null = null;
+  /** Placed paths drawn as images (when the tileset has no tile for them), by `x,y`. */
+  private floorImages = new Map<string, Phaser.GameObjects.Image>();
+  private floorTiles = new Set<string>();
+  private renderedFloorRev = -1;
+  private ghost!: Phaser.GameObjects.Image;
 
   constructor() {
     super('World');
@@ -169,6 +193,41 @@ export class WorldScene extends Phaser.Scene {
       ev.on('obstacleResisted', (e) => this.shake(e.objectId)),
       ev.on('obstacleCleared', (e) => this.onCleared(e.type, e.tile, e.leaves !== null)),
       ev.on('itemsGained', (e) => this.popup(e.item, `+${e.count}`)),
+      ev.on('treePlanted', (e) => {
+        playSfx(this, 'sfx_plant');
+        this.burst(this.tileCentre(e.tile), 0x8a5a34, 4);
+      }),
+      ev.on('fruitPicked', (e) => {
+        playSfx(this, 'sfx_harvest');
+        this.shake(e.objectId);
+        this.burst({ x: e.tile.x * TILE + 8, y: e.tile.y * TILE - 6 }, 0x93912e, 8);
+      }),
+      ev.on('objectPlaced', (e) => {
+        playSfx(this, 'sfx_place');
+        this.burst(this.tileCentre(e.tile), 0xab7646, 5);
+      }),
+      ev.on('pathPlaced', (e) => {
+        playSfx(this, 'sfx_place');
+        this.burst(this.tileCentre(e.tile), 0xbdb6aa, 5);
+      }),
+      ev.on('objectPickedUp', (e) => {
+        playSfx(this, 'sfx_pickup');
+        this.burst(this.tileCentre(e.tile), 0xab7646, 8);
+      }),
+      ev.on('pathRemoved', (e) => {
+        playSfx(this, 'sfx_pickup');
+        this.burst(this.tileCentre(e.tile), 0xbdb6aa, 8);
+      }),
+      ev.on('gateToggled', () => playSfx(this, 'sfx_gate')),
+      ev.on('chestNotEmpty', (e) => this.shake(e.objectId)),
+      ev.on('chestOpened', () => {
+        playSfx(this, 'sfx_chest_open');
+        this.renderedRev = -1;
+      }),
+      ev.on('chestClosed', () => {
+        playSfx(this, 'sfx_chest_close');
+        this.renderedRev = -1;
+      }),
       ev.on('itemPickedUp', () => playSfx(this, 'sfx_pickup')),
       ev.on('itemEaten', (e) => {
         playSfx(this, 'sfx_eat');
@@ -204,11 +263,17 @@ export class WorldScene extends Phaser.Scene {
     tm.createLayer('ground', tilesets, 0, 0)?.setDepth(DEPTH.ground);
     this.tileGids = this.collectTileGids();
     this.soilLayer = tm.createBlankLayer('soil', tilesets, 0, 0)?.setDepth(DEPTH.soil) ?? null;
+    // Placed paths and tilled soil never share a tile, so they share a depth.
+    this.floorLayer = tm.createBlankLayer('floor', tilesets, 0, 0)?.setDepth(DEPTH.soil) ?? null;
+    this.floorTiles.clear();
+    this.floorImages.clear();
+    this.renderedFloorRev = -1;
     this.soilTiles.clear();
     this.cropViews.clear();
     this.renderedFarmRev = -1;
 
     this.target = this.add.graphics().setDepth(DEPTH.target);
+    this.ghost = this.add.image(0, 0, '__DEFAULT').setOrigin(0.5, 1).setAlpha(0.55).setVisible(false);
     this.playerShadow = this.add.ellipse(0, 0, 12, 4, 0x20150d, 0.3).setDepth(DEPTH.shadows);
     this.player = this.add.sprite(p.x, p.y, textureKey.character('farmer')).setOrigin(0.5, 1);
     this.toolIcon = this.add.image(0, 0, '__DEFAULT').setVisible(false);
@@ -218,7 +283,45 @@ export class WorldScene extends Phaser.Scene {
     this.buildRain();
     this.syncObjects();
     this.syncFarm();
+    this.syncFloor();
     this.syncPlayer();
+  }
+
+  // ------------------------------------------------------------------ placed paths
+
+  /** Redraws placed paths when the building state changed: `<tile>-<mask>` by the mask of neighbours that are not the same path. */
+  private syncFloor(): void {
+    const building = this.sim.state.building;
+    if (building.rev === this.renderedFloorRev) return;
+    this.renderedFloorRev = building.rev;
+    const paths = pathsOf(this.sim, this.map.id);
+    const defs = new Map(this.content.building.paths.map((p) => [p.id, p]));
+    const layer = this.floorLayer;
+    for (const key of this.floorTiles) {
+      if (paths[key]) continue;
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      layer?.removeTileAt(x, y);
+    }
+    this.floorTiles.clear();
+    for (const [key, image] of this.floorImages) {
+      image.destroy();
+      this.floorImages.delete(key);
+    }
+    for (const [key, id] of Object.entries(paths)) {
+      const def = defs.get(id);
+      if (!def) continue;
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      const same = (nx: number, ny: number) => paths[`${nx},${ny}`] === id;
+      const mask = (same(x, y - 1) ? 0 : 1) | (same(x + 1, y) ? 0 : 2) | (same(x, y + 1) ? 0 : 4) | (same(x - 1, y) ? 0 : 8);
+      const gid = this.tileGids.get(`${def.tile}-${mask}`) ?? this.tileGids.get(def.tile);
+      if (gid && layer) {
+        layer.putTileAt(gid, x, y);
+        this.floorTiles.add(key);
+      } else {
+        layer?.removeTileAt(x, y);
+        this.floorImages.set(key, this.add.image(x * TILE, y * TILE, textureKey.floor(def.tile)).setOrigin(0).setDepth(DEPTH.soil));
+      }
+    }
   }
 
   // ------------------------------------------------------------------ soil and crops
@@ -356,11 +459,14 @@ export class WorldScene extends Phaser.Scene {
     const seen = new Set<number>();
     for (const o of world.maps[this.map.id]?.objects ?? []) {
       seen.add(o.id);
-      const view = this.objectViews.get(o.id);
-      if (view && view.type === o.type) continue;
-      if (view) this.destroyView(view);
-      const created = this.createView(o);
-      if (created) this.objectViews.set(o.id, created);
+      let view = this.objectViews.get(o.id);
+      if (!view || view.type !== o.type) {
+        if (view) this.destroyView(view);
+        view = this.createView(o) ?? undefined;
+        if (!view) continue;
+        this.objectViews.set(o.id, view);
+      }
+      this.applyLook(view, o, this.lookOf(o));
     }
     for (const [id, view] of this.objectViews) {
       if (seen.has(id)) continue;
@@ -382,8 +488,41 @@ export class WorldScene extends Phaser.Scene {
     return view;
   }
 
+  /** Sheet frame (fence connections, gate state, chest lid) and fruit overlay of an object. */
+  private lookOf(o: WorldObject): ObjectLook {
+    const def = this.content.objects.get(o.type);
+    let frame: number | null = null;
+    if (def?.frames) {
+      const gate = gateOf(this.content, o.type);
+      const tile = def.connect ? objectTile(this.sim, this.map.id, o) : null;
+      const mask = tile ? connectionMask(this.sim, this.map.id, tile) : 0;
+      const open = this.sim.state.storage.open;
+      if (gate) frame = (isGateVertical(mask) ? 2 : 0) + (gate.isOpen ? 1 : 0);
+      else if (def.connect) frame = mask;
+      else frame = open && open.mapId === this.map.id && open.objectId === o.id ? 1 : 0;
+      frame = Math.min(frame, def.frames - 1);
+    }
+    const plant = o.fruit ? fruitPlantOf(this.sim, o) : undefined;
+    const overlay = plant?.fruit && def ? `${def.sprite}-fruit-${Math.min(o.fruit!, plant.fruit.max)}` : null;
+    return { frame, overlay };
+  }
+
+  private applyLook(view: ObjectView, o: WorldObject, look: ObjectLook): void {
+    if (look.frame !== null && view.image.frame.name !== String(look.frame)) view.image.setFrame(look.frame);
+    const key = look.overlay ? textureKey.sprite(look.overlay) : null;
+    if (!key || !this.textures.exists(key)) {
+      view.overlay?.destroy();
+      delete view.overlay;
+      return;
+    }
+    if (!view.overlay) view.overlay = this.add.image(o.x, o.y, key).setOrigin(0.5, 1);
+    else if (view.overlay.texture.key !== key) view.overlay.setTexture(key);
+    view.overlay.setPosition(view.image.x, view.image.y).setDepth(view.image.depth + 0.5);
+  }
+
   private destroyView(view: ObjectView): void {
     this.tweens.killTweensOf(view.image);
+    view.overlay?.destroy();
     view.image.destroy();
     view.shadow?.destroy();
     view.light?.destroy();
@@ -429,7 +568,8 @@ export class WorldScene extends Phaser.Scene {
     const x = view.image.x;
     this.tweens.killTweensOf(view.image);
     view.image.x = x;
-    this.tweens.add({ targets: view.image, x: x + 1, duration: 45, yoyo: true, repeat: 1, onComplete: () => view.image.setX(x) });
+    const targets = view.overlay ? [view.image, view.overlay] : [view.image];
+    this.tweens.add({ targets, x: x + 1, duration: 45, yoyo: true, repeat: 1, onComplete: () => targets.forEach((t) => t.setX(x)) });
   }
 
   private burst(at: Vec2, color: number, count: number): void {
@@ -575,6 +715,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.sim.state.player.mapId !== this.renderedMapId) this.buildMap();
     this.syncObjects();
     this.syncFarm();
+    this.syncFloor();
     this.syncWeather();
     this.syncGroundItems(time);
     this.syncPlayer();
@@ -644,12 +785,44 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** Whether the selected item is placed or planted on a tile, and if it fits there. */
+  private placementAt(tile: TilePos): { ok: boolean; object?: string } | null {
+    const inv = this.sim.state.inventory;
+    const item = inv.slots[inv.selected]?.item;
+    if (!item) return null;
+    if (isPlaceable(this.content, item)) {
+      const object = this.content.building.placeables.find((p) => p.item === item)?.object;
+      return { ok: placementProblem(this.sim, this.map.id, item, tile) === null, ...(object ? { object } : {}) };
+    }
+    const tree = treeForSeed(this.sim, item);
+    if (tree) return { ok: plantingProblem(this.sim, this.map.id, item, tile) === null, object: tree.stages[0]!.object };
+    return null;
+  }
+
   private drawTarget(): void {
     const t = this.currentTarget();
     this.target.clear();
+    this.ghost.setVisible(false);
     if (this.sim.paused) return;
-    this.target.lineStyle(1, 0xfaf8f0, 0.85).strokeRect(t.x * TILE + 0.5, t.y * TILE + 0.5, TILE - 1, TILE - 1);
-    this.target.fillStyle(0xfaf8f0, 0.12).fillRect(t.x * TILE + 1, t.y * TILE + 1, TILE - 2, TILE - 2);
+    const place = this.placementAt(t);
+    if (!place) {
+      this.target.lineStyle(1, 0xfaf8f0, 0.85).strokeRect(t.x * TILE + 0.5, t.y * TILE + 0.5, TILE - 1, TILE - 1);
+      this.target.fillStyle(0xfaf8f0, 0.12).fillRect(t.x * TILE + 1, t.y * TILE + 1, TILE - 2, TILE - 2);
+      return;
+    }
+    // Placement preview: green where it fits, red where it does not.
+    const color = place.ok ? 0x93c04f : 0xd36a43;
+    this.target.fillStyle(color, 0.35).fillRect(t.x * TILE, t.y * TILE, TILE, TILE);
+    this.target.lineStyle(1, color, 1).strokeRect(t.x * TILE + 0.5, t.y * TILE + 0.5, TILE - 1, TILE - 1);
+    const def = place.object ? this.content.objects.get(place.object) : undefined;
+    if (place.ok && def) {
+      const y = (t.y + 1) * TILE;
+      this.ghost
+        .setTexture(textureKey.sprite(def.sprite), def.frames ? 0 : undefined)
+        .setPosition(t.x * TILE + TILE / 2, y)
+        .setDepth(DEPTH.objects + y)
+        .setVisible(true);
+    }
   }
 
   private drawNight(): void {

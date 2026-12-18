@@ -3,8 +3,12 @@ import type { Content } from '../../content';
 import type { I18n, I18nKey } from '../../i18n';
 import { calendarOf, formatClock, type Simulation } from '../../sim';
 import { playSfx } from '../audio';
+import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
+import { ChestView } from '../ui/chestView';
 import { InventoryView } from '../ui/inventoryView';
+import { ShopView } from '../ui/shopView';
+import { centre, type Panel, type Rect, type UiKit } from '../ui/slotGrid';
 import { followZoom } from '../scaling';
 import { exposeHook } from '../testHook';
 
@@ -14,8 +18,14 @@ const PAPER = 0xece8dc;
 const PAPER_DARK = 0xbdb6aa;
 const FRAME = 0x4b2e1a;
 const SLEEP_PAUSE = 'dialog.sleep';
-/** Keys of the F3 menu items, in order (the hotbar keys). */
-const DEBUG_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
+/** Keys of the F3 menu items, in order: the hotbar keys, then Shift + the same keys. */
+const HOTBAR_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
+const DEBUG_KEYS = [...HOTBAR_KEYS, ...HOTBAR_KEYS.map((k) => `⇧${k}`)];
+/** Reasons for a rejected command that get a notice. */
+const REJECT_NOTICES: Record<string, I18nKey> = {
+  notEnoughMoney: 'notice.notEnoughMoney',
+  noRoom: 'notice.noRoom',
+};
 
 interface DebugItem {
   text: Phaser.GameObjects.Text;
@@ -44,6 +54,10 @@ export class UIScene extends Phaser.Scene {
   private sleeping = false;
   private passOutLoss = 0;
   private inventory!: InventoryView;
+  private shop!: ShopView;
+  private chest!: ChestView;
+  private moneyText!: Phaser.GameObjects.Text;
+  private targets = new Map<string, () => Rect | null>();
   private debugRect = { x: 0, y: 0, w: 0, h: 0 };
   private lastNoEnergy = -Infinity;
 
@@ -60,12 +74,16 @@ export class UIScene extends Phaser.Scene {
     this.buildDialog();
     this.buildDebugMenu();
     this.buildNotice();
-    this.inventory = new InventoryView(
-      { scene: this, text: (x, y, v, size, color) => this.text(x, y, v, size, color), panel: (x, y, w, h) => this.panel(x, y, w, h) },
-      this.sim,
-      this.i18n,
-      this.content,
-    );
+    const kit: UiKit = {
+      scene: this,
+      text: (x, y, v, size, color) => this.text(x, y, v, size, color),
+      panel: (x, y, w, h) => this.panel(x, y, w, h),
+      target: (name, rect) => this.targets.set(name, rect),
+    };
+    this.inventory = new InventoryView(kit, this.sim, this.i18n, this.content);
+    const hideHotbar = (open: boolean) => this.inventory.setHotbarHidden(open);
+    this.shop = new ShopView(kit, this.sim, this.i18n, this.content, hideHotbar);
+    this.chest = new ChestView(kit, this.sim, this.i18n, this.content, hideHotbar);
     followZoom(this, (zoom) => this.texts.forEach((t) => t.setResolution(zoom)));
 
     const kb = this.input.keyboard!;
@@ -74,43 +92,50 @@ export class UIScene extends Phaser.Scene {
     kb.addKey(K.ENTER).on('down', () => this.dialog.visible && this.confirmSleep());
     kb.addKey(K.Y).on('down', () => this.dialog.visible && this.confirmSleep());
     kb.addKey(K.ESC).on('down', () => {
-      if (this.inventory.isOpen) this.inventory.close();
+      const panel = this.openPanel();
+      if (panel) panel.close();
       else if (this.dialog.visible) this.closeDialog();
     });
     kb.addKey(K.N).on('down', () => this.dialog.visible && this.closeDialog());
     kb.addKey(K.E).on('down', () => {
-      if (!this.dialog.visible && !this.sleeping) this.inventory.toggle();
+      if (this.shop.isOpen || this.chest.isOpen) this.openPanel()?.close();
+      else if (!this.dialog.visible && !this.sleeping) this.inventory.toggle();
     });
     // 1-9, 0, -, = select hotbar slots; while the F3 menu is open the digits run its items.
     const slotKeys: number[][] = [[K.ONE], [K.TWO], [K.THREE], [K.FOUR], [K.FIVE], [K.SIX], [K.SEVEN], [K.EIGHT], [K.NINE], [K.ZERO], [K.MINUS, 173], [K.PLUS, 61]];
     slotKeys.forEach((codes, i) =>
       codes.forEach((code) =>
-        kb.addKey(code, false).on('down', () => {
-          if (this.debugMenu.visible && this.debugItems[i]) this.debugItems[i].run();
+        kb.addKey(code, false).on('down', (_key: Phaser.Input.Keyboard.Key, event?: KeyboardEvent) => {
+          const item = this.debugItems[i + (event?.shiftKey ? HOTBAR_KEYS.length : 0)];
+          if (this.debugMenu.visible && item) item.run();
           else if (!this.dialog.visible) this.inventory.select(i);
         }),
       ),
     );
     this.input.on('wheel', (_p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
-      if (!this.inventory.isOpen && !this.dialog.visible && dy !== 0) this.inventory.cycle(Math.sign(dy));
+      if (!this.openPanel() && !this.dialog.visible && dy !== 0) this.inventory.cycle(Math.sign(dy));
     });
+    // The open panel takes the pointer; with none open the inventory view handles hotbar clicks.
+    const panel = (): Panel => this.openPanel() ?? this.inventory;
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       const { x, y } = this.uiPoint(p);
       const shift = (p.event as MouseEvent | undefined)?.shiftKey ?? false;
-      this.inventory.pointerDown(x, y, p.rightButtonDown() ? 'right' : 'left', shift);
+      panel().pointerDown(x, y, p.rightButtonDown() ? 'right' : 'left', shift);
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       const { x, y } = this.uiPoint(p);
-      this.inventory.pointerMove(x, y);
+      panel().pointerMove(x, y);
     });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
       const { x, y } = this.uiPoint(p);
-      this.inventory.pointerUp(x, y);
+      panel().pointerUp(x, y);
     });
 
     const subs = [
       this.sim.events.on('doorInteracted', () => this.openDialog()),
       this.sim.events.on('commandRejected', (e) => {
+        const notice = REJECT_NOTICES[e.reason];
+        if (notice) this.showNotice(this.i18n.t(notice));
         if (e.reason !== 'noEnergy' || this.time.now - this.lastNoEnergy < 1500) return;
         this.lastNoEnergy = this.time.now;
         playSfx(this, 'sfx_no_energy');
@@ -118,6 +143,11 @@ export class UIScene extends Phaser.Scene {
       }),
       this.sim.events.on('itemDropped', () => this.showNotice(this.i18n.t('notice.inventoryFull'))),
       this.sim.events.on('wateringCanEmpty', () => this.showNotice(this.i18n.t('notice.canEmpty'))),
+      this.sim.events.on('shopClosedNotice', (e) =>
+        this.showNotice(this.i18n.t('notice.shopClosed', { open: formatClock(e.openMinute), close: formatClock(e.closeMinute) })),
+      ),
+      this.sim.events.on('treeNeedsSpace', () => this.showNotice(this.i18n.t('notice.treeNeedsSpace'))),
+      this.sim.events.on('chestNotEmpty', () => this.showNotice(this.i18n.t('notice.chestNotEmpty'))),
       this.sim.events.on('moneyChanged', (e) => {
         if (e.reason === 'passOut') this.passOutLoss = -e.delta;
       }),
@@ -137,6 +167,13 @@ export class UIScene extends Phaser.Scene {
       hud: () => ({ clock: this.clockText.text, day: this.dayText.text, weather: this.weatherName() }),
       dialogOpen: () => this.dialog.visible,
       inventoryOpen: () => this.inventory.isOpen,
+      shopOpen: () => this.shop.isOpen,
+      chestOpen: () => this.chest.isOpen,
+      money: () => this.moneyText.text,
+      uiTarget: (name) => {
+        const rect = this.targets.get(name)?.();
+        return rect ? centre(rect) : null;
+      },
       notice: () => (this.notice.visible ? this.noticeText.text : ''),
       slotCenter: (index) => this.inventory.slotCenter(index),
     });
@@ -147,10 +184,15 @@ export class UIScene extends Phaser.Scene {
     return this.cameras.main.getWorldPoint(p.x, p.y);
   }
 
+  /** The open menu panel (shop, chest or inventory), if any. */
+  private openPanel(): Panel | undefined {
+    return [this.shop, this.chest, this.inventory].find((p) => p.isOpen);
+  }
+
   /** True if the pointer is over UI that takes the click (the world then ignores it). */
   pointerOverUi(p: Phaser.Input.Pointer): boolean {
     const { x, y } = this.uiPoint(p);
-    if (this.dialog.visible || this.inventory.isOpen) return true;
+    if (this.dialog.visible || this.openPanel()) return true;
     const d = this.debugRect;
     if (this.debugMenu.visible && x >= d.x && y >= d.y && x < d.x + d.w && y < d.y + d.h) return true;
     return this.inventory.covers(x, y);
@@ -183,6 +225,11 @@ export class UIScene extends Phaser.Scene {
     this.energyLabel = this.text(x + 5, y + 26, this.i18n.t('hud.energy'), 6);
     this.energyBar = this.add.graphics();
     this.weatherIcon = this.add.graphics();
+    // Money, under the clock.
+    const my = y + 38 + 3;
+    this.panel(x, my, w, 15);
+    this.add.image(x + 6, my + 7, textureKey.ui('coin')).setOrigin(0, 0.5);
+    this.moneyText = this.text(x + w - 6, my + 7, '', 8).setOrigin(1, 0.5);
     this.refreshHud();
   }
 
@@ -210,6 +257,8 @@ export class UIScene extends Phaser.Scene {
 
   private refreshHud(): void {
     const s = this.sim.state;
+    const money = String(s.economy.money);
+    if (this.moneyText.text !== money) this.moneyText.setText(money);
     const clock = formatClock(s.time.minute);
     if (this.clockText.text !== clock) this.clockText.setText(clock);
     const cal = calendarOf(s.time.day, this.content.balance.time);
@@ -339,10 +388,20 @@ export class UIScene extends Phaser.Scene {
       { label: () => this.i18n.t('debug.rain'), run: () => this.sim.dispatch({ type: 'debugSetWeather', weather: 'rain' }) },
       { label: () => this.i18n.t('debug.sun'), run: () => this.sim.dispatch({ type: 'debugSetWeather', weather: 'sunny' }) },
       { label: () => this.i18n.t('debug.growCrops'), run: () => this.sim.dispatch({ type: 'debugGrowCrops' }) },
+      { label: () => this.i18n.t('debug.addMoney', { amount: this.content.balance.debug.money }), run: () => this.sim.dispatch({ type: 'debugAddMoney' }) },
+      {
+        label: () => this.i18n.t('debug.addSaplings'),
+        run: () => this.sim.dispatch({ type: 'debugGiveItems', items: this.content.balance.debug.saplingKit }),
+      },
+      {
+        label: () => this.i18n.t('debug.addPlaceables'),
+        run: () => this.sim.dispatch({ type: 'debugGiveItems', items: this.content.balance.debug.placeableKit }),
+      },
+      { label: () => this.i18n.t('debug.growTrees'), run: () => this.sim.dispatch({ type: 'debugGrowTrees' }) },
     ];
     const x = 6;
     const y = 6;
-    const w = 150;
+    const w = 170;
     const h = 20 + items.length * 13;
     this.debugRect = { x, y, w, h };
     const bg = this.panel(x, y, w, h);

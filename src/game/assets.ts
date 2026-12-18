@@ -14,6 +14,8 @@ export const assetPath = {
   crop: (name: string) => `${ASSET_ROOT}crops/${name}.png`,
   /** 16x16 inventory icon named by content ID. */
   item: (id: string) => `${ASSET_ROOT}items/${id}.png`,
+  /** HUD and menu pieces. */
+  ui: (name: string) => `${ASSET_ROOT}ui/${name}.png`,
 };
 
 const available = new Set(manifest);
@@ -40,7 +42,15 @@ export const textureKey = {
   character: (name: string) => `char:${name}`,
   item: (id: string) => `item:${id}`,
   crop: (name: string) => `crop:${name}`,
+  ui: (name: string) => `ui:${name}`,
+  /** Placed path tile drawn as an image when the tileset has no tile for it. */
+  floor: (tile: string) => `floor:${tile}`,
 };
+
+/** Fruit overlay sprites of a fruit plant's grown sprite: `<sprite>-fruit-1` .. `-<max>`. */
+export function fruitOverlaySprites(sprite: string, max: number): string[] {
+  return Array.from({ length: max }, (_, i) => `${sprite}-fruit-${i + 1}`);
+}
 
 /** Sibling JSON of a character sheet (docs/ASSETS.md "Animations"). */
 export const CharacterSheetSchema = z.object({

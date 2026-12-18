@@ -1,47 +1,46 @@
 import type Phaser from 'phaser';
-import { isEdible, type Content } from '../../content';
+import { isEdible, type Content, type RecipeDef } from '../../content';
 import type { I18n, I18nKey } from '../../i18n';
-import { toolCharge, type Simulation } from '../../sim';
+import { countOf, craftProblem, isPlaceable, toolCharge, treeForSeed, type Simulation } from '../../sim';
 import { playSfx } from '../audio';
 import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import {
+  BAD_INK,
+  centre,
+  COLS,
+  FONT_INK,
+  GAP,
+  gridSize,
+  HIGHLIGHT,
+  inside,
+  makeGrid,
+  makeSlot,
+  makeTab,
+  S,
+  showStack,
+  slotAt,
+  SLOT_EDGE,
+  SLOT_FILL,
+  type Panel,
+  type Rect,
+  type SlotView,
+  type UiKit,
+} from './slotGrid';
 
-/** What the view needs from the UI scene: its paper-style text and panel helpers. */
-export interface UiKit {
-  scene: Phaser.Scene;
-  text(x: number, y: number, value: string, size: number, color?: string): Phaser.GameObjects.Text;
-  panel(x: number, y: number, w: number, h: number): Phaser.GameObjects.Graphics;
-}
-
-interface SlotView {
-  index: number;
-  x: number;
-  y: number;
-  icon: Phaser.GameObjects.Image;
-  count: Phaser.GameObjects.Text;
-  /** Water left in a watering can. */
-  bar: Phaser.GameObjects.Graphics;
-}
-
-interface Rect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-const S = 18; // slot size
-const GAP = 1;
-const COLS = 12;
 const INVENTORY_PAUSE = 'menu.inventory';
-const SLOT_FILL = 0xd9d1bf;
-const SLOT_EDGE = 0x8a7a64;
-const HIGHLIGHT = 0xe09a40;
+type Tab = 'items' | 'crafting';
 
-const inside = (r: Rect, x: number, y: number) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
+interface RecipeCard {
+  recipe: RecipeDef;
+  rect: Rect;
+  bg: Phaser.GameObjects.Graphics;
+  icon: Phaser.GameObjects.Image;
+  inputs: Phaser.GameObjects.Text[];
+}
 
-/** Hotbar (always visible) and the inventory panel (E): selection, drag and drop, shift-click, trash, eating. */
-export class InventoryView {
+/** Hotbar (always visible) and the inventory panel (E): items tab (drag and drop, shift-click, trash, eating) and crafting tab. */
+export class InventoryView implements Panel {
   private readonly scene: Phaser.Scene;
   private hotbar!: Phaser.GameObjects.Container;
   private hotbarSlots: SlotView[] = [];
@@ -49,11 +48,18 @@ export class InventoryView {
   private selection!: Phaser.GameObjects.Graphics;
   private panel!: Phaser.GameObjects.Container;
   private panelRect!: Rect;
+  private itemsLayer!: Phaser.GameObjects.Container;
+  private craftLayer!: Phaser.GameObjects.Container;
   private panelSlots: SlotView[] = [];
   private trashRect!: Rect;
   private trashGfx!: Phaser.GameObjects.Graphics;
   private tooltip!: Phaser.GameObjects.Text;
+  private tabs!: Record<Tab, { rect: Rect; draw: (active: boolean) => void }>;
+  private tab: Tab = 'items';
+  private cards: RecipeCard[] = [];
+  private hoverCard: RecipeCard | null = null;
   private drag: { from: number; icon: Phaser.GameObjects.Image } | null = null;
+  private hotbarHidden = false;
 
   constructor(
     private readonly kit: UiKit,
@@ -83,20 +89,6 @@ export class InventoryView {
 
   // ------------------------------------------------------------------ building
 
-  private slotView(container: Phaser.GameObjects.Container, g: Phaser.GameObjects.Graphics, index: number, x: number, y: number): SlotView {
-    g.fillStyle(SLOT_EDGE, 1).fillRect(x, y, S, S);
-    g.fillStyle(SLOT_FILL, 1).fillRect(x + 1, y + 1, S - 2, S - 2);
-    g.fillStyle(0xc6bca8, 1).fillRect(x + 1, y + 1, S - 2, 1).fillRect(x + 1, y + 1, 1, S - 2);
-    const icon = this.scene.add.image(x + S / 2, y + S / 2, '__DEFAULT').setVisible(false);
-    const count = this.kit
-      .text(x + S, y + S + 1, '', 7, '#faf8f0')
-      .setOrigin(1, 1)
-      .setStroke('#20150d', 2);
-    const bar = this.scene.add.graphics();
-    container.add([icon, bar, count]);
-    return { index, x, y, icon, count, bar };
-  }
-
   private buildHotbar(): void {
     const w = COLS * S + (COLS - 1) * GAP + 6;
     const h = S + 6;
@@ -106,38 +98,99 @@ export class InventoryView {
     const bg = this.kit.panel(x, y, w, h);
     const slotsGfx = this.scene.add.graphics();
     this.hotbar = this.scene.add.container(0, 0, [bg, slotsGfx]).setDepth(50);
-    for (let i = 0; i < this.hotbarCount; i++) this.hotbarSlots.push(this.slotView(this.hotbar, slotsGfx, i, x + 3 + i * (S + GAP), y + 3));
+    for (let i = 0; i < this.hotbarCount; i++) this.hotbarSlots.push(makeSlot(this.kit, this.hotbar, slotsGfx, i, x + 3 + i * (S + GAP), y + 3));
     this.selection = this.scene.add.graphics();
     this.hotbar.add(this.selection);
+    this.hotbarSlots.forEach((v) => this.kit.target(`hotbar.${v.index}`, () => (this.hotbar.visible ? { x: v.x, y: v.y, w: S, h: S } : null)));
   }
 
   private buildPanel(): void {
     const total = this.content.balance.inventory.slots;
-    const rows = Math.ceil(total / COLS);
-    const gridW = COLS * S + (COLS - 1) * GAP;
-    const gridH = rows * S + (rows - 1) * GAP + 4; // 4 px between hotbar row and backpack
-    const w = gridW + S + 6 + 16;
-    const h = 18 + gridH + 20;
+    const grid = gridSize(total, 4); // 4 px between hotbar row and backpack
+    const w = grid.w + S + 6 + 16;
+    const h = 18 + grid.h + 20;
     const x = Math.floor((GAME_WIDTH - w) / 2);
     const y = Math.floor((GAME_HEIGHT - h) / 2) - 10;
     this.panelRect = { x, y, w, h };
     const bg = this.kit.panel(x, y, w, h);
     const title = this.kit.text(x + 8, y + 4, this.i18n.t('inventory.title'), 9);
-    const g = this.scene.add.graphics();
-    this.panel = this.scene.add.container(0, 0, [bg, title, g]).setDepth(60).setVisible(false);
+    this.itemsLayer = this.scene.add.container(0, 0);
+    this.craftLayer = this.scene.add.container(0, 0).setVisible(false);
+    this.panel = this.scene.add.container(0, 0, [bg, title, this.itemsLayer, this.craftLayer]).setDepth(60).setVisible(false);
+
+    const tabW = 50;
+    const tabRect = (i: number): Rect => ({ x: x + w - 8 - (2 - i) * (tabW + 2) + 2, y: y + 4, w: tabW, h: 11 });
+    this.tabs = {
+      items: { rect: tabRect(0), draw: makeTab(this.kit, this.panel, tabRect(0), this.i18n.t('inventory.tab.items')) },
+      crafting: { rect: tabRect(1), draw: makeTab(this.kit, this.panel, tabRect(1), this.i18n.t('inventory.tab.crafting')) },
+    };
+    for (const t of ['items', 'crafting'] as const) this.kit.target(`inventory.tab.${t}`, () => (this.isOpen ? this.tabs[t].rect : null));
+
     const gx = x + 8;
     const gy = y + 18;
-    for (let i = 0; i < total; i++) {
-      const row = Math.floor(i / COLS);
-      const col = i % COLS;
-      this.panelSlots.push(this.slotView(this.panel, g, i, gx + col * (S + GAP), gy + row * (S + GAP) + (row > 0 ? 4 : 0)));
-    }
-    this.trashRect = { x: gx + gridW + 6, y: gy + gridH - S, w: S, h: S };
+    this.panelSlots = makeGrid(this.kit, this.itemsLayer, total, gx, gy, 4);
+    this.panelSlots.forEach((v) => this.kit.target(`inventory.${v.index}`, () => (this.isOpen && this.tab === 'items' ? { x: v.x, y: v.y, w: S, h: S } : null)));
+    this.trashRect = { x: gx + grid.w + 6, y: gy + grid.h - S, w: S, h: S };
     this.trashGfx = this.scene.add.graphics();
-    this.panel.add(this.trashGfx);
+    this.itemsLayer.add(this.trashGfx);
     this.drawTrash(false);
     this.tooltip = this.kit.text(x + 8, y + h - 15, '', 7);
     this.panel.add(this.tooltip);
+    this.buildCrafting(gx, gy, w - 16, grid.h);
+    this.showTab('items');
+  }
+
+  /** Recipe cards, two columns. */
+  private buildCrafting(x: number, y: number, w: number, h: number): void {
+    const recipes = [...this.content.recipes.values()];
+    const rows = Math.ceil(recipes.length / 2);
+    const cw = Math.floor((w - 3) / 2);
+    const ch = Math.floor((h - (rows - 1) * 2) / rows);
+    this.cards = recipes.map((recipe, i) => {
+      const rect = { x: x + (i % 2) * (cw + 3), y: y + Math.floor(i / 2) * (ch + 2), w: cw, h: ch };
+      const bg = this.scene.add.graphics();
+      const icon = this.scene.add.image(rect.x + 10, rect.y + ch / 2, textureKey.item(recipe.output.item));
+      const name = this.kit.text(rect.x + 20, rect.y + 1, this.itemName(recipe.output.item), 7);
+      this.craftLayer.add([bg, icon, name]);
+      const inputs = recipe.inputs.map((input, j) => {
+        const ix = rect.x + 20 + j * 34;
+        const small = this.scene.add.image(ix + 4, rect.y + ch - 5, textureKey.item(input.item)).setScale(0.5);
+        const t = this.kit.text(ix + 10, rect.y + ch - 5, '', 6).setOrigin(0, 0.5);
+        this.craftLayer.add([small, t]);
+        return t;
+      });
+      this.kit.target(`craft.${recipe.id}`, () => (this.isOpen && this.tab === 'crafting' ? rect : null));
+      return { recipe, rect, bg, icon, inputs };
+    });
+  }
+
+  private drawCards(): void {
+    const slots = this.sim.state.inventory.slots;
+    for (const card of this.cards) {
+      const ok = craftProblem(this.content, slots, card.recipe) === null;
+      const { x, y, w, h } = card.rect;
+      const hover = this.hoverCard === card;
+      card.bg.clear();
+      card.bg.fillStyle(hover && ok ? 0xe8d8b8 : SLOT_FILL, 1).fillRect(x, y, w, h);
+      card.bg.lineStyle(1, hover ? HIGHLIGHT : SLOT_EDGE, 1).strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      card.icon.setAlpha(ok ? 1 : 0.45);
+      card.recipe.inputs.forEach((input, j) => {
+        const have = countOf(slots, input.item);
+        card.inputs[j]!.setText(`${Math.min(have, 999)}/${input.count}`).setColor(have >= input.count ? FONT_INK : BAD_INK);
+      });
+    }
+  }
+
+  private showTab(tab: Tab): void {
+    this.tab = tab;
+    this.cancelDrag();
+    this.itemsLayer.setVisible(tab === 'items');
+    this.craftLayer.setVisible(tab === 'crafting');
+    this.tabs.items.draw(tab === 'items');
+    this.tabs.crafting.draw(tab === 'crafting');
+    this.tooltip.setText('');
+    this.hoverCard = null;
+    this.refresh();
   }
 
   private drawTrash(hot: boolean): void {
@@ -156,21 +209,7 @@ export class InventoryView {
 
   refresh(): void {
     const inv = this.sim.state.inventory;
-    const show = (view: SlotView) => {
-      const stack = inv.slots[view.index] ?? null;
-      const dragged = this.drag?.from === view.index;
-      if (stack && !dragged) view.icon.setTexture(textureKey.item(stack.item)).setVisible(true);
-      else view.icon.setVisible(false);
-      view.count.setText(stack && stack.count > 1 && !dragged ? String(stack.count) : '');
-      view.bar.clear();
-      const charge = dragged ? null : toolCharge(this.content, stack);
-      if (charge) {
-        const w = S - 6;
-        const fill = Math.round(w * (charge.left / charge.capacity));
-        view.bar.fillStyle(0x20150d, 0.85).fillRect(view.x + 2, view.y + S - 5, w + 2, 4);
-        if (fill > 0) view.bar.fillStyle(0x76a0c4, 1).fillRect(view.x + 3, view.y + S - 4, fill, 2);
-      }
-    };
+    const show = (view: SlotView) => showStack(this.content, view, inv.slots[view.index], this.drag?.from === view.index);
     this.hotbarSlots.forEach(show);
     this.panelSlots.forEach(show);
     const sel = this.hotbarSlots[inv.selected];
@@ -179,6 +218,7 @@ export class InventoryView {
       this.selection.lineStyle(2, HIGHLIGHT, 1).strokeRect(sel.x - 0.5, sel.y - 0.5, S + 1, S + 1);
       this.selection.lineStyle(1, 0x20150d, 0.8).strokeRect(sel.x - 2, sel.y - 2, S + 4, S + 4);
     }
+    if (this.isOpen && this.tab === 'crafting') this.drawCards();
   }
 
   private itemName(item: string): string {
@@ -194,7 +234,17 @@ export class InventoryView {
     const name = this.itemName(stack.item);
     const charge = toolCharge(this.content, stack);
     if (charge) return `${name} — ${this.i18n.t('inventory.waterLeft', charge)}`;
+    if (isPlaceable(this.content, stack.item)) return `${name} — ${this.i18n.t('inventory.placeHint')}`;
+    if (treeForSeed(this.sim, stack.item)) return `${name} — ${this.i18n.t('inventory.plantHint')}`;
     return def?.energy ? `${name} — ${this.i18n.t('inventory.eatHint', { energy: def.energy })}` : name;
+  }
+
+  private describeCard(card: RecipeCard | null): string {
+    if (!card) return '';
+    const name = this.itemName(card.recipe.output.item);
+    const problem = craftProblem(this.content, this.sim.state.inventory.slots, card.recipe);
+    const hint = problem === 'missingInputs' ? 'craft.missing' : problem === 'noRoom' ? 'craft.noRoom' : 'craft.hint';
+    return `${name} — ${this.i18n.t(hint)}`;
   }
 
   // ------------------------------------------------------------------ input (UI coordinates)
@@ -202,7 +252,7 @@ export class InventoryView {
   /** Centre of a slot in UI pixels (panel slots when open, hotbar otherwise). */
   slotCenter(index: number): { x: number; y: number } | null {
     const v = (this.isOpen ? this.panelSlots : this.hotbarSlots)[index];
-    return v ? { x: v.x + S / 2, y: v.y + S / 2 } : null;
+    return v ? centre({ x: v.x, y: v.y, w: S, h: S }) : null;
   }
 
   /** True if the point is on the hotbar or the open panel (the world must ignore the click). */
@@ -213,15 +263,29 @@ export class InventoryView {
   /** Slot index under the point, -1 for the trash, null for nothing. */
   private hit(x: number, y: number): number | null {
     if (this.isOpen) {
+      if (this.tab !== 'items') return null;
       if (inside(this.trashRect, x, y)) return -1;
-      const s = this.panelSlots.find((v) => inside({ x: v.x, y: v.y, w: S, h: S }, x, y));
-      return s ? s.index : null;
+      return slotAt(this.panelSlots, x, y)?.index ?? null;
     }
-    const s = this.hotbarSlots.find((v) => inside({ x: v.x, y: v.y, w: S, h: S }, x, y));
-    return s ? s.index : null;
+    if (!this.hotbar.visible) return null;
+    return slotAt(this.hotbarSlots, x, y)?.index ?? null;
   }
 
   pointerDown(x: number, y: number, button: 'left' | 'right', shift: boolean): void {
+    if (this.isOpen && button === 'left') {
+      const tab = (['items', 'crafting'] as const).find((t) => inside(this.tabs[t].rect, x, y));
+      if (tab) {
+        if (tab !== this.tab) playSfx(this.scene, 'sfx_click', 0.3);
+        this.showTab(tab);
+        return;
+      }
+      if (this.tab === 'crafting') {
+        const card = this.cards.find((c) => inside(c.rect, x, y));
+        if (card && this.sim.dispatch({ type: 'craft', recipe: card.recipe.id }).ok) playSfx(this.scene, 'sfx_click', 0.4);
+        if (card) this.tooltip.setText(this.describeCard(card));
+        return;
+      }
+    }
     const index = this.hit(x, y);
     if (index === null || index < 0) return;
     if (!this.isOpen) {
@@ -245,6 +309,15 @@ export class InventoryView {
 
   pointerMove(x: number, y: number): void {
     if (!this.isOpen) return;
+    if (this.tab === 'crafting') {
+      const card = this.cards.find((c) => inside(c.rect, x, y)) ?? null;
+      if (card !== this.hoverCard) {
+        this.hoverCard = card;
+        this.drawCards();
+        this.tooltip.setText(this.describeCard(card));
+      }
+      return;
+    }
     const index = this.hit(x, y);
     this.drawTrash(!!this.drag && index === -1);
     if (this.drag) this.drag.icon.setPosition(Math.round(x), Math.round(y));
@@ -281,13 +354,18 @@ export class InventoryView {
     this.select((((this.sim.state.inventory.selected + step) % n) + n) % n);
   }
 
+  /** Other panels (shop, chest) hide the hotbar while they show the inventory themselves. */
+  setHotbarHidden(hidden: boolean): void {
+    this.hotbarHidden = hidden;
+    this.hotbar.setVisible(!hidden && !this.isOpen);
+  }
+
   open(): void {
     if (this.isOpen) return;
     this.sim.dispatch({ type: 'pause', reason: INVENTORY_PAUSE });
     this.panel.setVisible(true);
     this.hotbar.setVisible(false);
-    this.tooltip.setText('');
-    this.refresh();
+    this.showTab(this.tab);
     playSfx(this.scene, 'sfx_click', 0.3);
   }
 
@@ -295,7 +373,7 @@ export class InventoryView {
     if (!this.isOpen) return;
     this.cancelDrag();
     this.panel.setVisible(false);
-    this.hotbar.setVisible(true);
+    this.hotbar.setVisible(!this.hotbarHidden);
     this.sim.dispatch({ type: 'resume', reason: INVENTORY_PAUSE });
   }
 

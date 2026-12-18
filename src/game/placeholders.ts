@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { Content } from '../content';
-import { textureKey } from './assets';
+import { fruitOverlaySprites, textureKey } from './assets';
 
 // Runtime placeholders for art that is not in public/assets yet. Each one is a
 // simple shape of the documented size with a 1 px magenta marker in the top-left
@@ -118,6 +118,118 @@ const SPRITES: Record<string, Draw> = {
   },
 };
 
+/** A small sapling (16x16) or a young plant (16x32) with the given leaf colours. */
+function seedling(leaf: number, light: number): Draw {
+  return (g) => {
+    g.fillStyle(C.soil).fillEllipse(8, 14, 10, 4);
+    g.lineStyle(1, C.wood[2]!, 1).lineBetween(8, 13, 8, 7);
+    g.fillStyle(leaf).fillEllipse(6, 8, 5, 3);
+    g.fillStyle(light).fillEllipse(10, 6, 5, 3);
+  };
+}
+function youngPlant(leaf: number, light: number, berry?: number): Draw {
+  return (g) => {
+    g.fillStyle(C.wood[1]!).fillRect(7, 18, 2, 14);
+    g.fillStyle(leaf).fillEllipse(8, 20, 14, 10);
+    g.fillStyle(light).fillEllipse(7, 17, 9, 6);
+    if (berry !== undefined) g.fillStyle(berry).fillRect(4, 22, 2, 2).fillRect(11, 20, 2, 2);
+  };
+}
+SPRITES['tree-apple-stage-0'] = seedling(C.leaf[1]!, C.leaf[2]!);
+SPRITES['tree-apple-stage-1'] = (g) => {
+  g.fillStyle(C.wood[1]!).fillRect(7, 14, 2, 18);
+  g.fillStyle(C.leaf[1]!).fillEllipse(8, 13, 12, 10);
+  g.fillStyle(C.leaf[2]!).fillEllipse(7, 11, 7, 5);
+};
+SPRITES['tree-apple-stage-2'] = (g) => {
+  g.fillStyle(C.wood[1]!).fillRect(14, 28, 4, 20);
+  g.fillStyle(C.leaf[0]!).fillCircle(16, 20, 12);
+  g.fillStyle(C.leaf[2]!).fillCircle(14, 17, 8);
+  g.fillStyle(C.red[2]!).fillRect(10, 22, 1, 1).fillRect(20, 16, 1, 1);
+};
+SPRITES['bush-blackberry-stage-0'] = seedling(C.leaf[0]!, C.leaf[1]!);
+SPRITES['bush-blackberry-stage-1'] = youngPlant(C.leaf[0]!, C.leaf[1]!);
+
+/** Sheets with several frames, drawn frame by frame into cells of the object's size. */
+const SHEETS: Record<string, (g: G, x0: number, frame: number) => void> = {
+  // Wattle fence: frame = mask of connected neighbours (N=1 E=2 S=4 W=8).
+  'fence-wattle-auto': (g, x0, mask) => {
+    const cx = x0 + 8;
+    g.fillStyle(C.wood[1]!).fillRect(cx - 1, 14, 3, 18);
+    g.fillStyle(C.wood[3]!).fillRect(cx - 1, 14, 1, 18);
+    const rail = (x1: number, x2: number) => {
+      g.fillStyle(C.wood[2]!).fillRect(x1, 19, x2 - x1, 3).fillRect(x1, 25, x2 - x1, 3);
+      g.fillStyle(C.wood[4]!).fillRect(x1, 19, x2 - x1, 1).fillRect(x1, 25, x2 - x1, 1);
+    };
+    if (mask & 2) rail(cx + 2, x0 + 16);
+    if (mask & 8) rail(x0, cx - 1);
+    if (mask & 1) g.fillStyle(C.wood[2]!).fillRect(cx - 1, 6, 3, 8);
+    if (mask & 4) g.fillStyle(C.wood[2]!).fillRect(cx - 2, 28, 5, 4);
+  },
+  // Gate: horizontal closed, horizontal open, vertical closed, vertical open.
+  gate: (g, x0, frame) => {
+    const vertical = frame >= 2;
+    const open = frame % 2 === 1;
+    g.fillStyle(C.wood[0]!);
+    if (vertical) g.fillRect(x0 + 6, 8, 4, 4).fillRect(x0 + 6, 28, 4, 4);
+    else g.fillRect(x0, 14, 2, 18).fillRect(x0 + 14, 14, 2, 18);
+    g.fillStyle(open ? C.wood[1]! : C.wood[3]!);
+    if (open) {
+      if (vertical) g.fillRect(x0 + 2, 10, 3, 14);
+      else g.fillRect(x0 + 2, 16, 3, 14);
+    } else if (vertical) g.fillRect(x0 + 7, 12, 2, 16);
+    else {
+      g.fillRect(x0 + 2, 18, 12, 3).fillRect(x0 + 2, 25, 12, 3);
+      g.fillStyle(C.wood[4]!).fillRect(x0 + 7, 17, 2, 12);
+    }
+  },
+  // Chest: closed, open.
+  chest: (g, x0, frame) => {
+    g.fillStyle(C.wood[1]!).fillRect(x0 + 2, 6, 12, 9);
+    g.fillStyle(C.wood[3]!).fillRect(x0 + 2, 6, 12, 2);
+    g.fillStyle(C.gold[1]!).fillRect(x0 + 7, 8, 2, 3);
+    if (frame === 1) {
+      g.fillStyle(C.outline).fillRect(x0 + 3, 4, 10, 3);
+      g.fillStyle(C.wood[2]!).fillRect(x0 + 2, 1, 12, 3);
+    } else g.fillStyle(C.wood[2]!).fillRect(x0 + 2, 4, 12, 3);
+  },
+};
+
+/** Fruit positions (fraction of the sprite size) for overlays. */
+const FRUIT_SPOTS = [
+  [0.38, 0.32],
+  [0.62, 0.42],
+  [0.45, 0.55],
+] as const;
+function fruitOverlay(count: number, w: number, h: number, color: number, light: number): Draw {
+  return (g) => {
+    for (const [fx, fy] of FRUIT_SPOTS.slice(0, count)) {
+      const x = Math.round(fx * w);
+      const y = Math.round(fy * h);
+      g.fillStyle(color).fillCircle(x, y, w > 32 ? 2.5 : 1.5);
+      g.fillStyle(light).fillRect(x - 1, y - 1, 1, 1);
+    }
+  };
+}
+
+/** Placed path tiles: straw, wood, stone. */
+const FLOORS: Record<string, Draw> = {
+  'path-straw': (g) => {
+    g.fillStyle(C.gold[1]!).fillRect(0, 0, 16, 16);
+    g.lineStyle(1, C.gold[2]!, 1).lineBetween(1, 3, 9, 2).lineBetween(5, 8, 15, 7).lineBetween(2, 13, 11, 12);
+    g.lineStyle(1, C.gold[0]!, 1).lineBetween(8, 5, 14, 4).lineBetween(1, 10, 6, 10);
+  },
+  'path-wood': (g) => {
+    g.fillStyle(C.wood[2]!).fillRect(0, 0, 16, 16);
+    g.fillStyle(C.wood[1]!).fillRect(0, 5, 16, 1).fillRect(0, 10, 16, 1).fillRect(0, 15, 16, 1);
+    g.fillStyle(C.wood[3]!).fillRect(0, 0, 16, 1).fillRect(0, 6, 16, 1).fillRect(0, 11, 16, 1);
+  },
+  'path-stone': (g) => {
+    g.fillStyle(C.stone[1]!).fillRect(0, 0, 16, 16);
+    g.fillStyle(C.stone[3]!).fillRoundedRect(1, 1, 6, 6, 1).fillRoundedRect(9, 1, 6, 5, 1).fillRoundedRect(1, 9, 5, 6, 1).fillRoundedRect(8, 8, 7, 7, 1);
+  },
+};
+
 /** Inventory icons (16x16) by item ID. */
 const ITEMS: Record<string, Draw> = {
   'item.wood': (g) => {
@@ -181,6 +293,35 @@ const ITEMS: Record<string, Draw> = {
     g.lineStyle(1, C.gold[2]!, 1).lineBetween(4, 8, 12, 7).lineBetween(5, 11, 11, 10);
     g.fillStyle(C.wood[1]!).fillRect(7, 5, 2, 9);
   },
+  'sapling.apple': (g) => {
+    seedling(C.leaf[1]!, C.leaf[2]!)(g);
+    g.fillStyle(C.red[1]!).fillRect(11, 9, 2, 2);
+  },
+  'sapling.blackberry': (g) => {
+    seedling(C.leaf[0]!, C.leaf[1]!)(g);
+    g.fillStyle(C.berry[1]!).fillRect(11, 9, 2, 2);
+  },
+  'place.fence-wattle': (g) => {
+    g.fillStyle(C.wood[1]!).fillRect(3, 3, 2, 12).fillRect(11, 3, 2, 12);
+    g.fillStyle(C.wood[3]!).fillRect(1, 6, 14, 2).fillRect(1, 11, 14, 2);
+  },
+  'place.gate': (g) => {
+    g.fillStyle(C.wood[0]!).fillRect(1, 2, 2, 13).fillRect(13, 2, 2, 13);
+    g.fillStyle(C.wood[3]!).fillRect(3, 5, 10, 2).fillRect(3, 11, 10, 2).fillRect(7, 5, 2, 8);
+  },
+  'place.chest': (g) => SHEETS.chest!(g, 0, 0),
+  'place.path-straw': (g) => {
+    FLOORS['path-straw']!(g);
+    g.lineStyle(1, C.outline, 1).strokeRect(0.5, 0.5, 15, 15);
+  },
+  'place.path-wood': (g) => {
+    FLOORS['path-wood']!(g);
+    g.lineStyle(1, C.outline, 1).strokeRect(0.5, 0.5, 15, 15);
+  },
+  'place.path-stone': (g) => {
+    FLOORS['path-stone']!(g);
+    g.lineStyle(1, C.outline, 1).strokeRect(0.5, 0.5, 15, 15);
+  },
   'food.blackberry': (g) => {
     g.fillStyle(C.berry[1]!);
     for (const [x, y] of [[6, 8], [10, 8], [8, 10], [6, 12], [10, 12], [8, 14]] as const) g.fillCircle(x, y, 2);
@@ -207,8 +348,41 @@ export function ensurePlaceholderTextures(scene: Phaser.Scene, content: Content)
   for (const def of content.objects.values()) {
     const key = textureKey.sprite(def.sprite);
     if (scene.textures.exists(key)) continue;
-    generate(scene, key, def.size[0], def.size[1], SPRITES[def.sprite]);
+    const [w, h] = def.size;
+    if (def.frames) {
+      const n = def.frames;
+      const sheet = SHEETS[def.sprite];
+      generate(scene, key, w * n, h, sheet ? (g) => Array.from({ length: n }, (_, i) => sheet(g, i * w, i)) : undefined);
+      // Frames named 0..n-1, like a loaded spritesheet.
+      const texture = scene.textures.get(key);
+      for (let i = 0; i < n; i++) texture.add(i, 0, i * w, 0, w, h);
+    } else generate(scene, key, w, h, SPRITES[def.sprite]);
     made.push(key);
+  }
+  for (const tree of content.trees.values()) {
+    const grown = tree.fruit && content.objects.get(tree.stages[tree.stages.length - 1]!.object);
+    if (!grown || !tree.fruit) continue;
+    const berry = tree.fruit.item.includes('berry');
+    fruitOverlaySprites(grown.sprite, tree.fruit.max).forEach((name, i) => {
+      const key = textureKey.sprite(name);
+      if (scene.textures.exists(key)) return;
+      const [w, h] = grown.size;
+      generate(scene, key, w, h, fruitOverlay(i + 1, w, h, berry ? C.berry[1]! : C.red[1]!, berry ? C.berry[2]! : C.red[2]!));
+      made.push(key);
+    });
+  }
+  for (const p of content.building.paths) {
+    const key = textureKey.floor(p.tile);
+    if (!scene.textures.exists(key)) generate(scene, key, 16, 16, FLOORS[p.tile]);
+  }
+  const coin = textureKey.ui('coin');
+  if (!scene.textures.exists(coin)) {
+    generate(scene, coin, 12, 12, (g) => {
+      g.fillStyle(C.gold[0]!).fillCircle(6, 6, 5);
+      g.fillStyle(C.gold[2]!).fillCircle(5.5, 5.5, 4);
+      g.fillStyle(C.gold[1]!).fillRect(5, 3, 2, 6);
+    });
+    made.push(coin);
   }
   for (const item of content.items.values()) {
     const key = textureKey.item(item.id);

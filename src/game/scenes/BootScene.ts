@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { loadContent, type Content } from '../../content';
 import { browserLanguage, I18n } from '../../i18n';
 import { createSimulation, type MapSource } from '../../sim';
-import { assetPath, availableSounds, CharacterSheetSchema, hasAsset, resolveAssetPath, textureKey, type CharacterSheet } from '../assets';
+import { assetPath, availableSounds, CharacterSheetSchema, fruitOverlaySprites, hasAsset, resolveAssetPath, textureKey, type CharacterSheet } from '../assets';
 import { createCharacterAnimations } from '../characters';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
 import { ensurePlaceholderTextures } from '../placeholders';
@@ -52,9 +52,20 @@ export class BootScene extends Phaser.Scene {
     for (const def of this.content.objects.values()) {
       if (sprites.has(def.sprite)) continue;
       sprites.add(def.sprite);
-      if (hasAsset(assetPath.sprite(def.sprite))) this.load.image(textureKey.sprite(def.sprite), assetPath.sprite(def.sprite));
+      if (hasAsset(assetPath.sprite(def.sprite))) {
+        // Sheets (fence connections, gate states, chest lid): frames of `size`, left to right.
+        if (def.frames) this.load.spritesheet(textureKey.sprite(def.sprite), assetPath.sprite(def.sprite), { frameWidth: def.size[0], frameHeight: def.size[1] });
+        else this.load.image(textureKey.sprite(def.sprite), assetPath.sprite(def.sprite));
+      }
       if (def.light && hasAsset(assetPath.spriteLight(def.sprite))) this.load.image(textureKey.spriteLight(def.sprite), assetPath.spriteLight(def.sprite));
     }
+    for (const tree of this.content.trees.values()) {
+      const grown = tree.fruit && this.content.objects.get(tree.stages[tree.stages.length - 1]!.object);
+      if (!grown || !tree.fruit) continue;
+      for (const name of fruitOverlaySprites(grown.sprite, tree.fruit.max))
+        if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
+    }
+    if (hasAsset(assetPath.ui('coin'))) this.load.image(textureKey.ui('coin'), assetPath.ui('coin'));
     for (const item of this.content.items.values()) {
       if (hasAsset(assetPath.item(item.id))) this.load.image(textureKey.item(item.id), assetPath.item(item.id));
     }
