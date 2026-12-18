@@ -1,0 +1,92 @@
+# Development plan — v0.1
+
+Five stages. Each stage ends with a playable browser build that the owner tests and approves before the next one starts.
+One development agent works on one stage at a time, to keep usage low.
+
+Definition of done for every stage:
+- `npm run typecheck`, `lint`, `test`, `test:e2e` pass.
+- New systems have unit tests; the stage's main flow has a Playwright test.
+- `npm run build` produces a self-contained `dist/` that runs from a static host.
+- New text is in `src/i18n/ro.json` and `en.json`.
+- `docs/DECISIONS.md` lists any decision taken that the GDD did not cover.
+
+---
+
+## Stage 1 — World, movement, time
+
+Goal: the farmer walks around the farm; the clock runs; day turns to night; sleeping starts a new day.
+
+Setup
+- Vite + TypeScript (strict) + Phaser 3 project, ESLint, Vitest, Playwright, the folder layout from CLAUDE.md.
+- GitHub Actions workflow running typecheck, lint, unit and e2e tests on push.
+
+Simulation (`src/sim`)
+- Core: game state, command bus, event bus, seeded RNG (serializable), fixed-step clock.
+- Time: day from 6:00 to 2:00; 10 game minutes per tick; tick length from `balance.json` (default 7 real seconds, so a day lasts about 14 minutes). Day counter and weekday. Calendar built to accept 4 seasons of 28 days later (no seasons in v0.1).
+- Pausing: the clock stops while any menu is open (command `pause` / `resume`).
+- Sleep: command `sleep` (from the house door) ends the day, starts the next one at 6:00, restores energy, emits `dayStarted`.
+- Pass-out at 2:00: next day starts at home, the player loses 10% of money (max 1000) and starts with reduced energy (values in `balance.json`).
+- Map: load a Tiled JSON map with layers `ground`, `objects`, `collision`, `zones`. Map size 32×18 tiles of 16 px. Support several maps in the registry even though there is one.
+- Player: position in pixels, 8-direction movement, facing direction, axis-separated collision against the collision layer, speed bonus on path tiles (+25%, from `balance.json`).
+- Targeting: the target tile is the tile under the mouse if it is one of the 8 tiles around the player; otherwise the tile in front of the player. Space acts on the tile in front.
+
+Presentation (`src/game`)
+- Scenes: Boot (load + validate content), World (map, player), UI (HUD overlay).
+- Fixed 512×288 game resolution, integer scaling (×2, ×3, ...) to fit the window, letterboxed, pixel-perfect (no smoothing).
+- Rendering of map layers; y-sorted objects (player behind/in front of trees and the house).
+- Player sprite with walk animation in 4 directions (8-direction movement uses the nearest of the 4 facings).
+- Target tile highlight.
+- HUD: clock, day and weekday, energy bar (full for now).
+- Day/night: tint that darkens from about 18:00, full night about 21:00, dawn at 6:00; house windows lit at night if the asset provides a light layer.
+- House door interaction → sleep confirmation dialog → fade → new day.
+- Debug menu (F3): +1 hour, next day, time speed ×1/×5/×20, toggle grid and collision overlay.
+
+Map
+- `tools/` script or hand-edited Tiled JSON for the farm: house top-left, lake bottom-right, cart top-right, field area in the middle, wild areas (trees, rocks, grass) covering most of the map. Obstacles in stage 1 are only colliders; clearing comes in stage 2.
+
+Tests
+- Unit: clock ticks, day rollover, pause, sleep, pass-out penalty, collision (walls, corners, sliding), path speed bonus, targeting rule.
+- E2E: page loads, player moves with keys, F3 next day changes the day counter.
+
+---
+
+## Stage 2 — Clearing, tools, energy, inventory
+
+- Inventory system: 36 slots (12 hotbar + 24 backpack), stacks up to 99, tools do not stack, drag and drop, shift-click, trash can, full-inventory items drop on the ground and can be picked up.
+- Hotbar selection: keys 1–0, -, =, and mouse wheel. Inventory opens with E.
+- Tools: hoe, axe, watering can (start), pickaxe and scythe (bought in stage 4, available via debug now). Using a tool costs energy (`balance.json`).
+- Energy: visible bar; at zero the player walks slowly and cannot use tools. Eating (right-click on food) restores energy.
+- Obstacles as data: tree (10 hits, leaves a stump), stump (5), twig, stone, weed, tall grass. Drops per GDD: wood, stone, fiber, tree seed (chance).
+- Regrowth: each night, weeds, stones and twigs may appear on free tiles (not on paths, tilled soil or under objects).
+- Trees from seeds: 4 stages, about 12 days, no watering.
+- Feedback: tool animations, hit shake, particles, drop pop-up, sounds.
+- Tests: inventory rules, obstacle hits and drops, energy limits, regrowth placement rules.
+
+## Stage 3 — Farming and weather
+
+- Hoe tills grass into soil; untouched tilled soil reverts after a few days.
+- Planting seeds; watering can (40 uses, refill at the lake); wet soil dries overnight.
+- Growth on day change only if watered; unwatered crops pause, never die.
+- Harvest with right-click; single-harvest crops disappear; regrowing crops go back a stage; wheat also gives hay.
+- Crops v0.1: radish, wheat, potato, tomato (values in GDD / content).
+- Weather: sunny or rain decided at day start (~20% rain); rain waters all crops; rain visual and sound.
+- Tests: full crop lifecycle, watering rules, rain, reversion of tilled soil.
+
+## Stage 4 — Shop, money, fruit trees, building
+
+- Cart shop: open 9:00–17:00, fixed prices, unlimited stock; sell from inventory with instant payment; buy seeds, saplings, pickaxe, scythe. Start money 500.
+- Fruit trees and bushes: some placed on the map, others from saplings; trees need one free tile around; fruit every few days up to 3; axe can cut them (10 hits for a grown tree, gives wood).
+- Crafting tab in the inventory: all recipes known from the start.
+- Placement preview (green/red) and pick-up with pickaxe or axe (chest only when empty).
+- Paths (straw from hay, wood, stone): speed bonus, block weeds, cannot be tilled.
+- Wattle fence and gate (gate opens/closes with right-click), chest with 36 slots.
+- Tests: buying/selling, opening hours, placement rules, chest storage, fruit cycle.
+
+## Stage 5 — Saving, tasks, menus, polish
+
+- Save on sleep, one slot, in IndexedDB; export/import save as a file. Versioned with migrations (add a test that loads a v1 fixture).
+- Tasks: data-driven list of small optional goals with money rewards (see GDD).
+- Pause menu (Esc): continue, settings, quit. Settings: music and effects volume, fullscreen, language.
+- Full ro/en translation pass.
+- Audio integration: all sound effects, ambient night sounds, farm theme in a loop.
+- Polish pass from the owner's feedback.
