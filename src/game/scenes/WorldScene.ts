@@ -1,17 +1,37 @@
 import Phaser from 'phaser';
 import type { Content } from '../../content';
-import { frontTile, targetTile, type GameMap, type Simulation, type TilePos, type Vec2 } from '../../sim';
+import { frontTile, isSwinging, targetTile, type GameMap, type Simulation, type TilePos, type Vec2, type WorldObject } from '../../sim';
+import { playSfx } from '../audio';
 import { textureKey, type CharacterSheet } from '../assets';
 import { chooseAnim, firstFrameOf } from '../characters';
 import { DEPTH, GAME_HEIGHT, GAME_WIDTH, REG, TILE } from '../config';
 import { nightFactor } from '../dayNight';
 import { followZoom } from '../scaling';
+import type { UIScene } from './UIScene';
 
-interface LightSprite {
+interface ObjectView {
+  type: string;
   image: Phaser.GameObjects.Image;
+  shadow?: Phaser.GameObjects.Ellipse;
+  light?: Phaser.GameObjects.Image;
 }
 
-/** Renders the current map and the player from simulation state; turns input into commands. */
+interface GroundView {
+  image: Phaser.GameObjects.Image;
+  shadow: Phaser.GameObjects.Ellipse;
+  born: number;
+}
+
+interface Swing {
+  start: number;
+  tool: string;
+  /** The farmer sheet has a row for this tool; otherwise a placeholder swing is drawn. */
+  animated: boolean;
+}
+
+const FX_PIXEL = 'fx:px';
+
+/** Renders the current map, its objects and the player from simulation state; turns input into commands. */
 export class WorldScene extends Phaser.Scene {
   private sim!: Simulation;
   private content!: Content;
@@ -19,14 +39,20 @@ export class WorldScene extends Phaser.Scene {
   private map!: GameMap;
   private player!: Phaser.GameObjects.Sprite;
   private playerShadow!: Phaser.GameObjects.Ellipse;
+  private toolIcon!: Phaser.GameObjects.Image;
   private target!: Phaser.GameObjects.Graphics;
   private night!: Phaser.GameObjects.Rectangle;
-  private nightLights: LightSprite[] = [];
   private debug!: Phaser.GameObjects.Graphics;
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'space', Phaser.Input.Keyboard.Key>;
   private lastDir: Vec2 = { x: 0, y: 0 };
   private mouseTile: TilePos | null = null;
   private renderedMapId = '';
+  private renderedRev = -1;
+  private objectViews = new Map<number, ObjectView>();
+  private groundViews = new Map<number, GroundView>();
+  private swing: Swing | null = null;
+  private holdingUse = false;
+  private popups = 0;
 
   constructor() {
     super('World');
@@ -37,6 +63,12 @@ export class WorldScene extends Phaser.Scene {
     this.content = this.registry.get(REG.content) as Content;
     this.sheet = this.registry.get('sheet:farmer') as CharacterSheet;
     followZoom(this);
+    if (!this.textures.exists(FX_PIXEL)) {
+      const g = this.make.graphics({}, false);
+      g.fillStyle(0xffffff, 1).fillRect(0, 0, 2, 2);
+      g.generateTexture(FX_PIXEL, 2, 2);
+      g.destroy();
+    }
 
     const kb = this.input.keyboard!;
     const K = Phaser.Input.Keyboard.KeyCodes;
@@ -51,24 +83,60 @@ export class WorldScene extends Phaser.Scene {
       d: kb.addKey(K.D),
       space: kb.addKey(K.SPACE),
     };
-    this.keys.space.on('down', () => this.interact(this.frontTile()));
+    this.keys.space.on('down', () => this.actInFront());
     this.input.mouse?.disableContextMenu();
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.trackPointer(p));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.trackPointer(p);
-      if (p.rightButtonDown()) this.interact(this.currentTarget());
+      if (this.ui()?.pointerOverUi(p)) return;
+      if (p.rightButtonDown()) this.rightClick();
+      else if (p.leftButtonDown()) {
+        this.holdingUse = true;
+        this.useItem(this.currentTarget());
+      }
     });
-    this.input.on('gameout', () => (this.mouseTile = null));
+    this.input.on('pointerup', () => (this.holdingUse = false));
+    this.input.on('gameout', () => {
+      this.mouseTile = null;
+      this.holdingUse = false;
+    });
 
     this.buildMap();
-    const offDay = this.sim.events.on('dayStarted', () => this.syncPlayer(0));
-    this.events.once('shutdown', offDay);
+    const ev = this.sim.events;
+    const subs = [
+      ev.on('dayStarted', () => {
+        this.swing = null;
+        this.syncPlayer();
+      }),
+      ev.on('toolSwung', (e) => this.startSwing(e.tool)),
+      ev.on('toolUsed', (e) => playSfx(this, this.content.items.get(e.tool)?.tool?.sound)),
+      ev.on('obstacleHit', (e) => this.onHit(e.objectId, e.type, e.tile)),
+      ev.on('obstacleResisted', (e) => this.shake(e.objectId)),
+      ev.on('obstacleCleared', (e) => this.onCleared(e.type, e.tile, e.leaves !== null)),
+      ev.on('itemsGained', (e) => this.popup(e.item, `+${e.count}`)),
+      ev.on('itemPickedUp', () => playSfx(this, 'sfx_pickup')),
+      ev.on('itemEaten', (e) => {
+        playSfx(this, 'sfx_eat');
+        this.popup(e.item, `+${e.energy}`, '#f0bc60');
+      }),
+    ];
+    this.events.once('shutdown', () => subs.forEach((off) => off()));
+  }
+
+  private ui(): UIScene | undefined {
+    return this.scene.get('UI') as UIScene | undefined;
+  }
+
+  private zoom(): number {
+    return (this.registry.get(REG.zoom) as number | undefined) ?? 1;
   }
 
   /** (Re)builds every display object for the player's current map. */
   private buildMap(): void {
     this.children.removeAll(true);
-    this.nightLights = [];
+    this.objectViews.clear();
+    this.groundViews.clear();
+    this.renderedRev = -1;
     const p = this.sim.state.player;
     this.map = this.sim.maps.get(p.mapId);
     this.renderedMapId = p.mapId;
@@ -77,36 +145,178 @@ export class WorldScene extends Phaser.Scene {
     const tilesets = tm.tilesets.map((ts) => tm.addTilesetImage(ts.name, textureKey.tileset(ts.name))).filter((t): t is Phaser.Tilemaps.Tileset => !!t);
     tm.createLayer('ground', tilesets, 0, 0)?.setDepth(DEPTH.ground);
 
-    for (const obj of this.map.objects) {
-      const def = this.content.objects.get(obj.type);
-      if (!def) continue;
-      if (def.shadow) this.add.ellipse(obj.x, obj.y - 1, def.shadow[0], def.shadow[1], 0x20150d, 0.28).setDepth(DEPTH.shadows);
-      const key = textureKey.sprite(def.sprite);
-      if (this.textures.exists(key)) {
-        this.add.image(obj.x, obj.y, key).setOrigin(0.5, 1).setDepth(DEPTH.objects + obj.y);
-      } else {
-        // Missing art: clearly marked placeholder of the documented size.
-        this.add
-          .rectangle(obj.x, obj.y, def.size[0], def.size[1], 0xff00ff, 0.35)
-          .setOrigin(0.5, 1)
-          .setStrokeStyle(1, 0xff00ff)
-          .setDepth(DEPTH.objects + obj.y);
-      }
-      const lightKey = textureKey.spriteLight(def.sprite);
-      if (def.light && this.textures.exists(lightKey)) {
-        const image = this.add.image(obj.x, obj.y, lightKey).setOrigin(0.5, 1).setDepth(DEPTH.lights).setAlpha(0);
-        this.nightLights.push({ image });
-      }
-    }
-
     this.target = this.add.graphics().setDepth(DEPTH.target);
     this.playerShadow = this.add.ellipse(0, 0, 12, 4, 0x20150d, 0.3).setDepth(DEPTH.shadows);
     this.player = this.add.sprite(p.x, p.y, textureKey.character('farmer')).setOrigin(0.5, 1);
+    this.toolIcon = this.add.image(0, 0, '__DEFAULT').setVisible(false);
     const nightColor = Phaser.Display.Color.HexStringToColor(this.content.balance.dayNight.nightColor).color;
     this.night = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, nightColor, 0).setOrigin(0).setDepth(DEPTH.night);
     this.debug = this.add.graphics().setDepth(DEPTH.debug);
-    this.syncPlayer(0);
+    this.syncObjects();
+    this.syncPlayer();
   }
+
+  // ------------------------------------------------------------------ objects
+
+  /** Creates, replaces and removes object sprites to match the simulation (only when it changed). */
+  private syncObjects(): void {
+    const world = this.sim.state.world;
+    if (world.rev === this.renderedRev) return;
+    this.renderedRev = world.rev;
+    const seen = new Set<number>();
+    for (const o of world.maps[this.map.id]?.objects ?? []) {
+      seen.add(o.id);
+      const view = this.objectViews.get(o.id);
+      if (view && view.type === o.type) continue;
+      if (view) this.destroyView(view);
+      const created = this.createView(o);
+      if (created) this.objectViews.set(o.id, created);
+    }
+    for (const [id, view] of this.objectViews) {
+      if (seen.has(id)) continue;
+      this.destroyView(view);
+      this.objectViews.delete(id);
+    }
+  }
+
+  private createView(o: WorldObject): ObjectView | null {
+    const def = this.content.objects.get(o.type);
+    if (!def) return null;
+    const view: ObjectView = {
+      type: o.type,
+      image: this.add.image(o.x, o.y, textureKey.sprite(def.sprite)).setOrigin(0.5, 1).setDepth(DEPTH.objects + o.y),
+    };
+    if (def.shadow) view.shadow = this.add.ellipse(o.x, o.y - 1, def.shadow[0], def.shadow[1], 0x20150d, 0.28).setDepth(DEPTH.shadows);
+    const lightKey = textureKey.spriteLight(def.sprite);
+    if (def.light && this.textures.exists(lightKey)) view.light = this.add.image(o.x, o.y, lightKey).setOrigin(0.5, 1).setDepth(DEPTH.lights).setAlpha(0);
+    return view;
+  }
+
+  private destroyView(view: ObjectView): void {
+    this.tweens.killTweensOf(view.image);
+    view.image.destroy();
+    view.shadow?.destroy();
+    view.light?.destroy();
+  }
+
+  private syncGroundItems(time: number): void {
+    const seen = new Set<number>();
+    for (const g of this.sim.state.inventory.ground) {
+      if (g.mapId !== this.map.id) continue;
+      seen.add(g.id);
+      let view = this.groundViews.get(g.id);
+      if (!view) {
+        view = {
+          image: this.add.image(g.x, g.y, textureKey.item(g.item)).setOrigin(0.5, 1),
+          shadow: this.add.ellipse(g.x, g.y - 1, 8, 3, 0x20150d, 0.3).setDepth(DEPTH.shadows),
+          born: time,
+        };
+        this.groundViews.set(g.id, view);
+      }
+      const age = time - view.born;
+      // Pop out with a small hop, then bob gently.
+      const hop = age < 300 ? Math.sin((age / 300) * Math.PI) * 8 : 0;
+      const bob = Math.round(Math.sin(age / 280) * 1.2);
+      view.image.setPosition(g.x, Math.round(g.y - 1 - hop + bob)).setDepth(DEPTH.objects + g.y);
+    }
+    for (const [id, view] of this.groundViews) {
+      if (seen.has(id)) continue;
+      view.image.destroy();
+      view.shadow.destroy();
+      this.groundViews.delete(id);
+    }
+  }
+
+  // ------------------------------------------------------------------ feedback
+
+  private tileCentre(tile: TilePos): Vec2 {
+    return { x: tile.x * TILE + TILE / 2, y: tile.y * TILE + TILE / 2 };
+  }
+
+  private shake(objectId: number): void {
+    const view = this.objectViews.get(objectId);
+    if (!view) return;
+    const x = view.image.x;
+    this.tweens.killTweensOf(view.image);
+    view.image.x = x;
+    this.tweens.add({ targets: view.image, x: x + 1, duration: 45, yoyo: true, repeat: 1, onComplete: () => view.image.setX(x) });
+  }
+
+  private burst(at: Vec2, color: number, count: number): void {
+    const emitter = this.add
+      .particles(at.x, at.y, FX_PIXEL, {
+        speed: { min: 25, max: 75 },
+        angle: { min: 200, max: 340 },
+        gravityY: 260,
+        lifespan: { min: 250, max: 520 },
+        scale: { start: 1, end: 0.5 },
+        tint: color,
+        emitting: false,
+      })
+      .setDepth(DEPTH.objects + at.y + 9);
+    emitter.explode(count);
+    this.time.delayedCall(700, () => emitter.destroy());
+  }
+
+  private particleColor(type: string): number {
+    const hex = this.content.obstacles.get(type)?.particle ?? '#bdb6aa';
+    return Phaser.Display.Color.HexStringToColor(hex).color;
+  }
+
+  private onHit(objectId: number, type: string, tile: TilePos): void {
+    this.shake(objectId);
+    this.burst(this.tileCentre(tile), this.particleColor(type), 5);
+  }
+
+  private onCleared(type: string, tile: TilePos, leftSomething: boolean): void {
+    const at = this.tileCentre(tile);
+    this.burst(at, this.particleColor(type), 10);
+    const obstacle = this.content.obstacles.get(type);
+    const def = this.content.objects.get(type);
+    if (!leftSomething || !def || !obstacle?.fallSound) return;
+    // The tree falls away from the player.
+    playSfx(this, obstacle.fallSound);
+    const base = { x: tile.x * TILE + TILE / 2, y: (tile.y + 1) * TILE };
+    const falling = this.add.image(base.x, base.y, textureKey.sprite(def.sprite)).setOrigin(0.5, 1).setDepth(DEPTH.objects + base.y + 1);
+    const dir = this.sim.state.player.x <= base.x ? 1 : -1;
+    this.tweens.add({
+      targets: falling,
+      angle: 80 * dir,
+      alpha: 0,
+      duration: 750,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        falling.destroy();
+        this.burst({ x: base.x + dir * 30, y: base.y - 4 }, this.particleColor(type), 14);
+      },
+    });
+  }
+
+  /** Floating icon and text above the player ("+10" wood). */
+  private popup(item: string, label: string, color = '#faf8f0'): void {
+    const p = this.sim.state.player;
+    const slot = this.popups++;
+    const y = p.y - 36 - slot * 11;
+    const icon = this.add.image(-5, 0, textureKey.item(item)).setScale(0.75);
+    const text = this.add
+      .text(4, 0, label, { fontFamily: '"Trebuchet MS", Verdana, sans-serif', fontSize: '8px', color, stroke: '#20150d', strokeThickness: 2 })
+      .setOrigin(0, 0.5)
+      .setResolution(this.zoom());
+    const box = this.add.container(Math.round(p.x), Math.round(y), [icon, text]).setDepth(DEPTH.night - 1);
+    this.tweens.add({
+      targets: box,
+      y: y - 12,
+      alpha: { from: 1, to: 0 },
+      delay: 500,
+      duration: 800,
+      onComplete: () => {
+        box.destroy();
+        this.popups = Math.max(0, this.popups - 1);
+      },
+    });
+  }
+
+  // ------------------------------------------------------------------ input
 
   private trackPointer(p: Phaser.Input.Pointer): void {
     const world = this.cameras.main.getWorldPoint(p.x, p.y);
@@ -123,9 +333,36 @@ export class WorldScene extends Phaser.Scene {
     return targetTile(p, p.facing, this.map.tileSize, this.mouseTile);
   }
 
-  private interact(tile: TilePos): void {
+  private selectedCategory(): string | undefined {
+    const inv = this.sim.state.inventory;
+    const stack = inv.slots[inv.selected];
+    return stack ? this.content.items.get(stack.item)?.category : undefined;
+  }
+
+  private useItem(tile: TilePos): void {
     if (this.sim.paused) return;
-    this.sim.dispatch({ type: 'interact', tile });
+    this.sim.dispatch({ type: 'useItem', tile });
+  }
+
+  /** Space: interact with the tile in front (door), otherwise use the selected item on it. */
+  private actInFront(): void {
+    if (this.sim.paused) return;
+    const tile = this.frontTile();
+    if (!this.sim.dispatch({ type: 'interact', tile }).ok) this.useItem(tile);
+  }
+
+  /** Right click: interact with the target tile; with food selected and nothing to interact with, eat. */
+  private rightClick(): void {
+    if (this.sim.paused) return;
+    if (this.sim.dispatch({ type: 'interact', tile: this.currentTarget() }).ok) return;
+    if (this.selectedCategory() === 'food') this.sim.dispatch({ type: 'eat' });
+  }
+
+  /** Holding the mouse button or Space keeps swinging the selected tool. */
+  private repeatUse(): void {
+    if (this.sim.paused || isSwinging(this.sim) || this.selectedCategory() !== 'tool' || this.sim.state.energy.current <= 0) return;
+    if (this.holdingUse && this.input.activePointer.leftButtonDown()) this.useItem(this.currentTarget());
+    else if (this.keys.space.isDown) this.useItem(this.frontTile());
   }
 
   private readDirection(): Vec2 {
@@ -135,24 +372,71 @@ export class WorldScene extends Phaser.Scene {
     return { x, y };
   }
 
-  override update(_time: number, delta: number): void {
+  override update(time: number, delta: number): void {
     const dir = this.readDirection();
     if (dir.x !== this.lastDir.x || dir.y !== this.lastDir.y) {
       this.sim.dispatch({ type: 'move', dir });
       this.lastDir = dir;
     }
     this.sim.update(delta);
+    this.repeatUse();
     if (this.sim.state.player.mapId !== this.renderedMapId) this.buildMap();
-    this.syncPlayer(delta);
+    this.syncObjects();
+    this.syncGroundItems(time);
+    this.syncPlayer();
     this.drawTarget();
     this.drawNight();
     this.drawDebug();
   }
 
-  private syncPlayer(_delta: number): void {
+  // ------------------------------------------------------------------ player
+
+  private startSwing(tool: string): void {
+    const anim = this.content.items.get(tool)?.tool?.animation ?? '';
+    const choice = chooseAnim('farmer', this.sheet, anim, this.sim.state.player.facing);
+    this.swing = { start: this.time.now, tool, animated: !!choice };
+    if (choice) {
+      this.player.setFlipX(choice.flipX);
+      this.player.play(choice.key);
+    } else {
+      this.toolIcon.setTexture(textureKey.item(tool)).setVisible(true);
+    }
+  }
+
+  /** Placeholder swing for a missing tool row: idle frame, a small bob, and the tool icon arcing in front. */
+  private drawPlaceholderSwing(progress: number): number {
     const p = this.sim.state.player;
-    this.player.setPosition(Math.round(p.x), Math.round(p.y)).setDepth(DEPTH.objects + p.y);
+    const idle = chooseAnim('farmer', this.sheet, 'walk', p.facing);
+    if (idle) {
+      this.player.anims.stop();
+      this.player.setFlipX(idle.flipX).setFrame(firstFrameOf(this, 'farmer', this.sheet, idle.key.slice('farmer.'.length)));
+    }
+    const bob = -Math.round(Math.sin(progress * Math.PI) * 2);
+    const side = p.facing === 'left' ? -1 : 1;
+    const offsets = { right: [8, -14], left: [-8, -14], down: [4, -10], up: [-3, -20] } as const;
+    const [ox, oy] = offsets[p.facing];
+    this.toolIcon
+      .setPosition(Math.round(p.x + ox), Math.round(p.y + oy + bob + progress * 6))
+      .setAngle(side * (-70 + progress * 130))
+      .setFlipX(side < 0)
+      .setDepth(DEPTH.objects + p.y + (p.facing === 'up' ? -1 : 1));
+    return bob;
+  }
+
+  private syncPlayer(): void {
+    const p = this.sim.state.player;
+    let bob = 0;
+    if (this.swing) {
+      const ms = this.content.balance.tools.swingSeconds * 1000;
+      const progress = (this.time.now - this.swing.start) / ms;
+      if (progress >= 1 && !isSwinging(this.sim)) {
+        this.swing = null;
+        this.toolIcon.setVisible(false);
+      } else if (!this.swing.animated) bob = this.drawPlaceholderSwing(Math.min(1, progress));
+    }
+    this.player.setPosition(Math.round(p.x), Math.round(p.y) + bob).setDepth(DEPTH.objects + p.y);
     this.playerShadow.setPosition(Math.round(p.x), Math.round(p.y) - 1);
+    if (this.swing) return;
     const walking = p.moving && !this.sim.paused;
     const anim = chooseAnim('farmer', this.sheet, 'walk', p.facing);
     if (!anim) return;
@@ -178,7 +462,7 @@ export class WorldScene extends Phaser.Scene {
     const cfg = this.content.balance.dayNight;
     const f = nightFactor(this.sim.state.time.minute, cfg);
     this.night.setFillStyle(this.night.fillColor, f * cfg.nightMaxAlpha);
-    for (const l of this.nightLights) l.image.setAlpha(f);
+    for (const view of this.objectViews.values()) view.light?.setAlpha(f);
   }
 
   private drawDebug(): void {

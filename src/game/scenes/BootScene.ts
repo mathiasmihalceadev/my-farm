@@ -2,9 +2,10 @@ import Phaser from 'phaser';
 import { loadContent, type Content } from '../../content';
 import { browserLanguage, I18n } from '../../i18n';
 import { createSimulation, type MapSource } from '../../sim';
-import { assetPath, CharacterSheetSchema, resolveAssetPath, textureKey, type CharacterSheet } from '../assets';
+import { assetPath, availableSounds, CharacterSheetSchema, hasAsset, resolveAssetPath, textureKey, type CharacterSheet } from '../assets';
 import { createCharacterAnimations } from '../characters';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
+import { ensurePlaceholderTextures } from '../placeholders';
 import { followZoom } from '../scaling';
 
 interface TilesetRef {
@@ -46,13 +47,18 @@ export class BootScene extends Phaser.Scene {
     }
     for (const m of this.content.world.maps) this.load.json(`map:${m.id}`, assetPath.map(m.file));
     this.load.json('meta:farmer', assetPath.spriteMeta('farmer'));
+    // Optional art and sounds load only if present; missing ones get placeholders or stay silent.
     const sprites = new Set<string>();
     for (const def of this.content.objects.values()) {
       if (sprites.has(def.sprite)) continue;
       sprites.add(def.sprite);
-      this.load.image(textureKey.sprite(def.sprite), assetPath.sprite(def.sprite));
-      if (def.light) this.load.image(textureKey.spriteLight(def.sprite), assetPath.spriteLight(def.sprite));
+      if (hasAsset(assetPath.sprite(def.sprite))) this.load.image(textureKey.sprite(def.sprite), assetPath.sprite(def.sprite));
+      if (def.light && hasAsset(assetPath.spriteLight(def.sprite))) this.load.image(textureKey.spriteLight(def.sprite), assetPath.spriteLight(def.sprite));
     }
+    for (const item of this.content.items.values()) {
+      if (hasAsset(assetPath.item(item.id))) this.load.image(textureKey.item(item.id), assetPath.item(item.id));
+    }
+    for (const [key, path] of availableSounds()) this.load.audio(key, path);
   }
 
   create(): void {
@@ -112,7 +118,10 @@ export class BootScene extends Phaser.Scene {
         for (const [source, path] of m.tilesetPaths) external[source] = tilesets.get(path);
         return { id: m.id, map: m.json, tilesets: external };
       });
-      const sim = createSimulation(this.content, sources);
+      const seedParam = Number(new URLSearchParams(location.search).get('seed'));
+      const sim = createSimulation(this.content, sources, Number.isInteger(seedParam) && seedParam > 0 ? seedParam : undefined);
+      const placeholders = ensurePlaceholderTextures(this, this.content);
+      if (placeholders.length) console.info(`[my-farm] placeholder art for: ${placeholders.join(', ')}`);
 
       // Phaser only reads embedded tilesets: register a copy of each map with tilesets inlined.
       for (const m of maps) {

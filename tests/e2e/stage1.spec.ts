@@ -10,7 +10,8 @@ async function startGame(page: Page, errors: string[]): Promise<void> {
   });
   await page.goto('./?lang=en');
   await page.waitForFunction(() => window.__MY_FARM__?.ready === true);
-  await page.locator('canvas').click({ position: { x: 5, y: 5 } });
+  // Right click to focus: a left click would swing the selected tool.
+  await page.locator('canvas').click({ position: { x: 5, y: 5 }, button: 'right' });
 }
 
 const state = (page: Page) =>

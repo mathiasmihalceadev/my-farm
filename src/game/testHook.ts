@@ -6,6 +6,11 @@ export interface GameHook {
   sim: Simulation;
   hud: () => { clock: string; day: string };
   dialogOpen: () => boolean;
+  inventoryOpen: () => boolean;
+  /** Text of the visible notice, or ''. */
+  notice: () => string;
+  /** Centre of an inventory slot in game pixels (hotbar when closed, panel when open). */
+  slotCenter: (index: number) => { x: number; y: number } | null;
 }
 
 declare global {

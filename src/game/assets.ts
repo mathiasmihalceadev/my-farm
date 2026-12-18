@@ -1,3 +1,4 @@
+import manifest from 'virtual:asset-manifest';
 import { z } from 'zod';
 
 // Paths and metadata formats from docs/ASSETS.md. All paths are relative to the
@@ -9,13 +10,33 @@ export const assetPath = {
   spriteLight: (name: string) => `${ASSET_ROOT}sprites/${name}.light.png`,
   spriteMeta: (name: string) => `${ASSET_ROOT}sprites/${name}.json`,
   map: (file: string) => `${ASSET_ROOT}${file}`,
+  /** 16x16 inventory icon named by content ID. */
+  item: (id: string) => `${ASSET_ROOT}items/${id}.png`,
 };
+
+const available = new Set(manifest);
+
+/** True if the file exists in public/assets (path relative to it, e.g. `sprites/stump.png`). */
+export function hasAsset(path: string): boolean {
+  return available.has(path.startsWith(ASSET_ROOT) ? path.slice(ASSET_ROOT.length) : path);
+}
+
+/** Sound effects present in public/assets/audio: key (file name without extension) -> path. MP3 preferred over OGG. */
+export function availableSounds(prefix = 'sfx_'): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const f of [...manifest].sort((a, b) => (a.endsWith('.mp3') ? -1 : 1) - (b.endsWith('.mp3') ? -1 : 1))) {
+    const m = /^audio\/([a-z0-9_]+)\.(mp3|ogg)$/.exec(f);
+    if (m && m[1]!.startsWith(prefix) && !out.has(m[1]!)) out.set(m[1]!, `${ASSET_ROOT}${f}`);
+  }
+  return out;
+}
 
 export const textureKey = {
   sprite: (name: string) => `sprite:${name}`,
   spriteLight: (name: string) => `sprite:${name}.light`,
   tileset: (name: string) => `tileset:${name}`,
   character: (name: string) => `char:${name}`,
+  item: (id: string) => `item:${id}`,
 };
 
 /** Sibling JSON of a character sheet (docs/ASSETS.md "Animations"). */

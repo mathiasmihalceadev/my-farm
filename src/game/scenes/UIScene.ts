@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import type { Content } from '../../content';
 import type { I18n, I18nKey } from '../../i18n';
 import { calendarOf, formatClock, type Simulation } from '../../sim';
+import { playSfx } from '../audio';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
+import { InventoryView } from '../ui/inventoryView';
 import { followZoom } from '../scaling';
 import { exposeHook } from '../testHook';
 
@@ -37,6 +39,9 @@ export class UIScene extends Phaser.Scene {
   private noticeTimer?: Phaser.Time.TimerEvent;
   private sleeping = false;
   private passOutLoss = 0;
+  private inventory!: InventoryView;
+  private debugRect = { x: 0, y: 0, w: 0, h: 0 };
+  private lastNoEnergy = -Infinity;
 
   constructor() {
     super('UI');
@@ -51,6 +56,12 @@ export class UIScene extends Phaser.Scene {
     this.buildDialog();
     this.buildDebugMenu();
     this.buildNotice();
+    this.inventory = new InventoryView(
+      { scene: this, text: (x, y, v, size, color) => this.text(x, y, v, size, color), panel: (x, y, w, h) => this.panel(x, y, w, h) },
+      this.sim,
+      this.i18n,
+      this.content,
+    );
     followZoom(this, (zoom) => this.texts.forEach((t) => t.setResolution(zoom)));
 
     const kb = this.input.keyboard!;
@@ -58,16 +69,50 @@ export class UIScene extends Phaser.Scene {
     kb.addKey(K.F3).on('down', () => this.toggleDebug());
     kb.addKey(K.ENTER).on('down', () => this.dialog.visible && this.confirmSleep());
     kb.addKey(K.Y).on('down', () => this.dialog.visible && this.confirmSleep());
-    kb.addKey(K.ESC).on('down', () => this.dialog.visible && this.closeDialog());
+    kb.addKey(K.ESC).on('down', () => {
+      if (this.inventory.isOpen) this.inventory.close();
+      else if (this.dialog.visible) this.closeDialog();
+    });
     kb.addKey(K.N).on('down', () => this.dialog.visible && this.closeDialog());
-    [K.ONE, K.TWO, K.THREE, K.FOUR, K.FIVE].forEach((code, i) =>
-      kb.addKey(code, false).on('down', () => {
-        if (this.debugMenu.visible) this.debugItems[i]?.run();
-      }),
+    kb.addKey(K.E).on('down', () => {
+      if (!this.dialog.visible && !this.sleeping) this.inventory.toggle();
+    });
+    // 1-9, 0, -, = select hotbar slots; while the F3 menu is open the digits run its items.
+    const slotKeys: number[][] = [[K.ONE], [K.TWO], [K.THREE], [K.FOUR], [K.FIVE], [K.SIX], [K.SEVEN], [K.EIGHT], [K.NINE], [K.ZERO], [K.MINUS, 173], [K.PLUS, 61]];
+    slotKeys.forEach((codes, i) =>
+      codes.forEach((code) =>
+        kb.addKey(code, false).on('down', () => {
+          if (this.debugMenu.visible && this.debugItems[i]) this.debugItems[i].run();
+          else if (!this.dialog.visible) this.inventory.select(i);
+        }),
+      ),
     );
+    this.input.on('wheel', (_p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
+      if (!this.inventory.isOpen && !this.dialog.visible && dy !== 0) this.inventory.cycle(Math.sign(dy));
+    });
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      const { x, y } = this.uiPoint(p);
+      const shift = (p.event as MouseEvent | undefined)?.shiftKey ?? false;
+      this.inventory.pointerDown(x, y, p.rightButtonDown() ? 'right' : 'left', shift);
+    });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      const { x, y } = this.uiPoint(p);
+      this.inventory.pointerMove(x, y);
+    });
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      const { x, y } = this.uiPoint(p);
+      this.inventory.pointerUp(x, y);
+    });
 
     const subs = [
       this.sim.events.on('doorInteracted', () => this.openDialog()),
+      this.sim.events.on('commandRejected', (e) => {
+        if (e.reason !== 'noEnergy' || this.time.now - this.lastNoEnergy < 1500) return;
+        this.lastNoEnergy = this.time.now;
+        playSfx(this, 'sfx_no_energy');
+        this.showNotice(this.i18n.t('notice.noEnergy'));
+      }),
+      this.sim.events.on('itemDropped', () => this.showNotice(this.i18n.t('notice.inventoryFull'))),
       this.sim.events.on('moneyChanged', (e) => {
         if (e.reason === 'passOut') this.passOutLoss = -e.delta;
       }),
@@ -86,17 +131,34 @@ export class UIScene extends Phaser.Scene {
       sim: this.sim,
       hud: () => ({ clock: this.clockText.text, day: this.dayText.text }),
       dialogOpen: () => this.dialog.visible,
+      inventoryOpen: () => this.inventory.isOpen,
+      notice: () => (this.notice.visible ? this.noticeText.text : ''),
+      slotCenter: (index) => this.inventory.slotCenter(index),
     });
   }
 
-  private text(x: number, y: number, value: string, size: number, color = INK): Phaser.GameObjects.Text {
+  /** UI coordinates (0..512, 0..288) of a pointer. */
+  private uiPoint(p: Phaser.Input.Pointer): { x: number; y: number } {
+    return this.cameras.main.getWorldPoint(p.x, p.y);
+  }
+
+  /** True if the pointer is over UI that takes the click (the world then ignores it). */
+  pointerOverUi(p: Phaser.Input.Pointer): boolean {
+    const { x, y } = this.uiPoint(p);
+    if (this.dialog.visible || this.inventory.isOpen) return true;
+    const d = this.debugRect;
+    if (this.debugMenu.visible && x >= d.x && y >= d.y && x < d.x + d.w && y < d.y + d.h) return true;
+    return this.inventory.covers(x, y);
+  }
+
+  text(x: number, y: number, value: string, size: number, color = INK): Phaser.GameObjects.Text {
     const t = this.add.text(x, y, value, { fontFamily: FONT, fontSize: `${size}px`, color });
     t.setResolution((this.registry.get(REG.zoom) as number | undefined) ?? 1);
     this.texts.push(t);
     return t;
   }
 
-  private panel(x: number, y: number, w: number, h: number): Phaser.GameObjects.Graphics {
+  panel(x: number, y: number, w: number, h: number): Phaser.GameObjects.Graphics {
     const g = this.add.graphics();
     g.fillStyle(0x20150d, 0.35).fillRect(x + 1, y + 1, w, h);
     g.fillStyle(PAPER, 1).fillRect(x, y, w, h);
@@ -204,7 +266,7 @@ export class UIScene extends Phaser.Scene {
   private buildNotice(): void {
     const w = 300;
     const x = (GAME_WIDTH - w) / 2;
-    const y = GAME_HEIGHT - 44;
+    const y = GAME_HEIGHT - 70;
     const bg = this.panel(x, y, w, 34);
     this.noticeText = this.text(GAME_WIDTH / 2, y + 17, '', 7).setOrigin(0.5).setAlign('center').setWordWrapWidth(w - 16);
     this.notice = this.add.container(0, 0, [bg, this.noticeText]).setDepth(90).setVisible(false);
@@ -233,11 +295,20 @@ export class UIScene extends Phaser.Scene {
       },
       { label: () => this.i18n.t('debug.grid', { state: onOff(REG.showGrid) }), run: () => this.registry.toggle(REG.showGrid) },
       { label: () => this.i18n.t('debug.collision', { state: onOff(REG.showCollision) }), run: () => this.registry.toggle(REG.showCollision) },
+      { label: () => this.i18n.t('debug.addItems'), run: () => this.sim.dispatch({ type: 'debugGiveItems' }) },
+      {
+        label: () => this.i18n.t(this.sim.state.energy.current > 0 ? 'debug.energyEmpty' : 'debug.energyFull'),
+        run: () => {
+          const e = this.sim.state.energy;
+          this.sim.dispatch({ type: 'debugSetEnergy', value: e.current > 0 ? 0 : e.max });
+        },
+      },
     ];
     const x = 6;
     const y = 6;
     const w = 150;
     const h = 20 + items.length * 13;
+    this.debugRect = { x, y, w, h };
     const bg = this.panel(x, y, w, h);
     const title = this.text(x + 6, y + 4, this.i18n.t('debug.title'), 7);
     const children: Phaser.GameObjects.GameObject[] = [bg, title];
