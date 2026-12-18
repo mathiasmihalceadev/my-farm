@@ -2,21 +2,33 @@ import type { Simulation } from '../sim';
 
 /** Read-only window into the running game for debugging and browser tests. */
 export interface GameHook {
+  /** Which screen is showing. */
+  screen: 'title' | 'game';
+  /** True while a game is running (World and UI are up). */
   ready: boolean;
+  /** The running game (throws on the title screen). */
   sim: Simulation;
+  /** Current language. */
+  lang: () => string;
   hud: () => { clock: string; day: string; weather: string };
   dialogOpen: () => boolean;
   inventoryOpen: () => boolean;
   shopOpen: () => boolean;
   chestOpen: () => boolean;
+  pauseOpen: () => boolean;
+  tasksOpen: () => boolean;
   /** Money shown in the HUD. */
   money: () => string;
-  /** Centre (game pixels) of a named clickable UI area while it is visible: `shop.tab.sell`, `shop.buy.<item>`, `craft.<recipe>`, `chest.<i>`, ... */
+  /** Centre (game pixels) of a named clickable UI area while it is visible: `shop.tab.sell`, `title.new`, `settings.lang.en`, ... */
   uiTarget: (name: string) => { x: number; y: number } | null;
+  /** Label of a named button while it is visible. */
+  uiText: (name: string) => string | null;
   /** Text of the visible notice, or ''. */
   notice: () => string;
   /** Centre of an inventory slot in game pixels (hotbar when closed, panel when open). */
   slotCenter: (index: number) => { x: number; y: number } | null;
+  /** Day of the last save written in this session, or null. */
+  lastSavedDay: () => number | null;
 }
 
 declare global {

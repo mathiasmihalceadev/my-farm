@@ -22,10 +22,10 @@ describe('i18n', () => {
     expect(new I18n('ro').t('debug.speed', { scale: 5 })).toBe('Viteza timpului: ×5');
   });
 
-  it('detects the language from url, storage and browser', () => {
-    expect(detectLanguage('?lang=en', 'ro', 'ro-RO')).toBe('en');
-    expect(detectLanguage('', 'en', 'ro-RO')).toBe('en');
-    expect(detectLanguage('', null, 'en-US')).toBe('en');
-    expect(detectLanguage('', null, 'de-DE')).toBe('ro');
+  it('takes the language from the url, then the saved choice, else Romanian (never the browser locale)', () => {
+    expect(detectLanguage('?lang=en', 'ro')).toBe('en');
+    expect(detectLanguage('', 'en')).toBe('en');
+    expect(detectLanguage('', null)).toBe('ro');
+    expect(detectLanguage('?lang=de', undefined)).toBe('ro');
   });
 });

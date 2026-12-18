@@ -1,23 +1,23 @@
 import Phaser from 'phaser';
 import type { Content } from '../../content';
 import type { I18n, I18nKey } from '../../i18n';
-import { calendarOf, formatClock, type Simulation } from '../../sim';
+import { calendarOf, formatClock, taskProgress, type Simulation } from '../../sim';
 import { playSfx } from '../audio';
 import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
 import { ChestView } from '../ui/chestView';
 import { InventoryView } from '../ui/inventoryView';
+import { SettingsView } from '../ui/settingsView';
 import { ShopView } from '../ui/shopView';
 import { centre, type Panel, type Rect, type UiKit } from '../ui/slotGrid';
+import { ConfirmDialog, INK, Widgets } from '../ui/widgets';
 import { followZoom } from '../scaling';
+import { quitToTitle, saveGame, services, toggleFullscreen } from '../session';
 import { exposeHook } from '../testHook';
 
-const FONT = '"Trebuchet MS", Verdana, sans-serif';
-const INK = '#2b1a10';
-const PAPER = 0xece8dc;
-const PAPER_DARK = 0xbdb6aa;
-const FRAME = 0x4b2e1a;
 const SLEEP_PAUSE = 'dialog.sleep';
+/** Pause menu, its settings and the quit question all hold the game with this reason. */
+const MENU_PAUSE = 'menu.pause';
 /** Keys of the F3 menu items, in order: the hotbar keys, then Shift + the same keys. */
 const HOTBAR_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
 const DEBUG_KEYS = [...HOTBAR_KEYS, ...HOTBAR_KEYS.map((k) => `⇧${k}`)];
@@ -33,12 +33,12 @@ interface DebugItem {
   run: () => void;
 }
 
-/** HUD overlay, sleep dialog, notices and the F3 developer menu. */
+/** HUD overlay, sleep dialog, pause menu and settings, tasks panel, notices and the F3 developer menu. */
 export class UIScene extends Phaser.Scene {
   private sim!: Simulation;
   private i18n!: I18n;
   private content!: Content;
-  private texts: Phaser.GameObjects.Text[] = [];
+  private w!: Widgets;
   private clockText!: Phaser.GameObjects.Text;
   private dayText!: Phaser.GameObjects.Text;
   private energyLabel!: Phaser.GameObjects.Text;
@@ -50,7 +50,7 @@ export class UIScene extends Phaser.Scene {
   private debugItems: DebugItem[] = [];
   private notice!: Phaser.GameObjects.Container;
   private noticeText!: Phaser.GameObjects.Text;
-  private noticeTimer?: Phaser.Time.TimerEvent;
+  private noticeTimer: Phaser.Time.TimerEvent | undefined;
   private sleeping = false;
   private passOutLoss = 0;
   private inventory!: InventoryView;
@@ -60,20 +60,40 @@ export class UIScene extends Phaser.Scene {
   private targets = new Map<string, () => Rect | null>();
   private debugRect = { x: 0, y: 0, w: 0, h: 0 };
   private lastNoEnergy = -Infinity;
+  private pauseMenu!: Phaser.GameObjects.Container;
+  private settingsView!: SettingsView;
+  private quitConfirm!: ConfirmDialog;
+  private tasksPanel!: Phaser.GameObjects.Container;
+  private taskRows: { id: string; check: Phaser.GameObjects.Graphics; name: Phaser.GameObjects.Text; progress: Phaser.GameObjects.Text; reward: Phaser.GameObjects.Text }[] = [];
+  private tasksDirty = true;
+  private savedToast!: Phaser.GameObjects.Text;
+  private tasksRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
 
   constructor() {
     super('UI');
   }
 
-  create(): void {
+  create(data: { newGame?: boolean; reopen?: 'settings' } = {}): void {
     this.sim = this.registry.get(REG.sim) as Simulation;
     this.i18n = this.registry.get(REG.i18n) as I18n;
     this.content = this.registry.get(REG.content) as Content;
+    // The scene object is reused when it restarts (language change, next game): reset its fields.
+    this.w = new Widgets(this);
+    this.targets = this.w.targets;
+    this.debugItems = [];
+    this.taskRows = [];
+    this.tasksDirty = true;
+    this.sleeping = false;
+    this.passOutLoss = 0;
+    this.lastNoEnergy = -Infinity;
+    this.noticeTimer = undefined;
 
     this.buildHud();
     this.buildDialog();
     this.buildDebugMenu();
     this.buildNotice();
+    this.buildTasksPanel();
+    this.buildPauseMenu();
     const kit: UiKit = {
       scene: this,
       text: (x, y, v, size, color) => this.text(x, y, v, size, color),
@@ -84,22 +104,25 @@ export class UIScene extends Phaser.Scene {
     const hideHotbar = (open: boolean) => this.inventory.setHotbarHidden(open);
     this.shop = new ShopView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.chest = new ChestView(kit, this.sim, this.i18n, this.content, hideHotbar);
-    followZoom(this, (zoom) => this.texts.forEach((t) => t.setResolution(zoom)));
+    followZoom(this, (zoom) => this.w.setResolution(zoom));
 
     const kb = this.input.keyboard!;
     const K = Phaser.Input.Keyboard.KeyCodes;
     kb.addKey(K.F3).on('down', () => this.toggleDebug());
-    kb.addKey(K.ENTER).on('down', () => this.dialog.visible && this.confirmSleep());
-    kb.addKey(K.Y).on('down', () => this.dialog.visible && this.confirmSleep());
-    kb.addKey(K.ESC).on('down', () => {
-      const panel = this.openPanel();
-      if (panel) panel.close();
-      else if (this.dialog.visible) this.closeDialog();
+    kb.addKey(K.ENTER).on('down', () => {
+      if (this.quitConfirm.isOpen) this.quitConfirm.answer(true);
+      else if (this.dialog.visible) this.confirmSleep();
     });
+    kb.addKey(K.Y).on('down', () => this.dialog.visible && this.confirmSleep());
+    kb.addKey(K.ESC).on('down', () => this.onEscape());
     kb.addKey(K.N).on('down', () => this.dialog.visible && this.closeDialog());
     kb.addKey(K.E).on('down', () => {
+      if (this.menuOpen) return;
       if (this.shop.isOpen || this.chest.isOpen) this.openPanel()?.close();
       else if (!this.dialog.visible && !this.sleeping) this.inventory.toggle();
+    });
+    kb.addKey(K.T).on('down', () => {
+      if (!this.menuOpen) this.toggleTasks();
     });
     // 1-9, 0, -, = select hotbar slots; while the F3 menu is open the digits run its items.
     const slotKeys: number[][] = [[K.ONE], [K.TWO], [K.THREE], [K.FOUR], [K.FIVE], [K.SIX], [K.SEVEN], [K.EIGHT], [K.NINE], [K.ZERO], [K.MINUS, 173], [K.PLUS, 61]];
@@ -108,16 +131,17 @@ export class UIScene extends Phaser.Scene {
         kb.addKey(code, false).on('down', (_key: Phaser.Input.Keyboard.Key, event?: KeyboardEvent) => {
           const item = this.debugItems[i + (event?.shiftKey ? HOTBAR_KEYS.length : 0)];
           if (this.debugMenu.visible && item) item.run();
-          else if (!this.dialog.visible) this.inventory.select(i);
+          else if (!this.dialog.visible && !this.menuOpen) this.inventory.select(i);
         }),
       ),
     );
     this.input.on('wheel', (_p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
-      if (!this.openPanel() && !this.dialog.visible && dy !== 0) this.inventory.cycle(Math.sign(dy));
+      if (!this.openPanel() && !this.dialog.visible && !this.menuOpen && dy !== 0) this.inventory.cycle(Math.sign(dy));
     });
     // The open panel takes the pointer; with none open the inventory view handles hotbar clicks.
     const panel = (): Panel => this.openPanel() ?? this.inventory;
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (this.menuOpen) return;
       const { x, y } = this.uiPoint(p);
       const shift = (p.event as MouseEvent | undefined)?.shiftKey ?? false;
       panel().pointerDown(x, y, p.rightButtonDown() ? 'right' : 'left', shift);
@@ -158,25 +182,66 @@ export class UIScene extends Phaser.Scene {
         }
         if (e.cause !== 'sleep') this.scene.get('World').cameras.main.fadeIn(500);
       }),
+      this.sim.events.on('taskProgressed', () => (this.tasksDirty = true)),
+      this.sim.events.on('taskCompleted', (e) => {
+        this.tasksDirty = true;
+        playSfx(this, 'sfx_task', 0.6);
+        this.showNotice(this.i18n.t('notice.taskDone', { task: this.i18n.t(`tasks.${e.task}` as I18nKey), reward: e.reward }));
+      }),
     ];
+    const onSaved = (_parent: unknown, key: string, value: unknown) => {
+      if (key === REG.lastSavedDay && value !== null) this.flashSaved();
+    };
+    this.registry.events.on('changedata', onSaved);
+    this.registry.events.on('setdata', onSaved);
+    this.events.once('shutdown', () => {
+      this.registry.events.off('changedata', onSaved);
+      this.registry.events.off('setdata', onSaved);
+    });
     this.events.once('shutdown', () => subs.forEach((off) => off()));
 
     exposeHook({
+      screen: 'game',
       ready: true,
       sim: this.sim,
+      lang: () => this.i18n.lang,
       hud: () => ({ clock: this.clockText.text, day: this.dayText.text, weather: this.weatherName() }),
-      dialogOpen: () => this.dialog.visible,
+      dialogOpen: () => this.dialog.visible || this.quitConfirm.isOpen,
       inventoryOpen: () => this.inventory.isOpen,
       shopOpen: () => this.shop.isOpen,
       chestOpen: () => this.chest.isOpen,
+      pauseOpen: () => this.menuOpen,
+      tasksOpen: () => this.tasksPanel.visible,
       money: () => this.moneyText.text,
       uiTarget: (name) => {
         const rect = this.targets.get(name)?.();
         return rect ? centre(rect) : null;
       },
+      uiText: (name) => this.w.labels.get(name)?.() ?? null,
       notice: () => (this.notice.visible ? this.noticeText.text : ''),
       slotCenter: (index) => this.inventory.slotCenter(index),
+      lastSavedDay: () => (this.registry.get(REG.lastSavedDay) as number | null | undefined) ?? null,
     });
+
+    if (data.reopen === 'settings') {
+      this.openPauseMenu();
+      this.openSettings();
+    } else if (data.newGame) this.time.delayedCall(1200, () => this.showNotice(this.i18n.t('notice.tasksHint')));
+  }
+
+  /** Pause menu, its settings or the quit question is showing. */
+  get menuOpen(): boolean {
+    return this.pauseMenu.visible || this.settingsView.isOpen || this.quitConfirm.isOpen;
+  }
+
+  /** Esc closes the innermost thing open; with nothing open it pauses. */
+  private onEscape(): void {
+    if (this.quitConfirm.isOpen) this.quitConfirm.answer(false);
+    else if (this.settingsView.isOpen) this.closeSettings();
+    else if (this.pauseMenu.visible) this.closePauseMenu();
+    else if (this.openPanel()) this.openPanel()!.close();
+    else if (this.dialog.visible) this.closeDialog();
+    else if (!this.sleeping) this.openPauseMenu();
   }
 
   /** UI coordinates (0..512, 0..288) of a pointer. */
@@ -192,26 +257,20 @@ export class UIScene extends Phaser.Scene {
   /** True if the pointer is over UI that takes the click (the world then ignores it). */
   pointerOverUi(p: Phaser.Input.Pointer): boolean {
     const { x, y } = this.uiPoint(p);
-    if (this.dialog.visible || this.openPanel()) return true;
+    if (this.dialog.visible || this.openPanel() || this.menuOpen) return true;
+    const r = this.tasksRect;
+    if (this.tasksPanel.visible && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return true;
     const d = this.debugRect;
     if (this.debugMenu.visible && x >= d.x && y >= d.y && x < d.x + d.w && y < d.y + d.h) return true;
     return this.inventory.covers(x, y);
   }
 
   text(x: number, y: number, value: string, size: number, color = INK): Phaser.GameObjects.Text {
-    const t = this.add.text(x, y, value, { fontFamily: FONT, fontSize: `${size}px`, color });
-    t.setResolution((this.registry.get(REG.zoom) as number | undefined) ?? 1);
-    this.texts.push(t);
-    return t;
+    return this.w.text(x, y, value, size, color);
   }
 
   panel(x: number, y: number, w: number, h: number): Phaser.GameObjects.Graphics {
-    const g = this.add.graphics();
-    g.fillStyle(0x20150d, 0.35).fillRect(x + 1, y + 1, w, h);
-    g.fillStyle(PAPER, 1).fillRect(x, y, w, h);
-    g.fillStyle(PAPER_DARK, 1).fillRect(x, y + h - 2, w, 2).fillRect(x + w - 2, y, 2, h);
-    g.lineStyle(1, FRAME, 1).strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-    return g;
+    return this.w.panel(x, y, w, h);
   }
 
   // ------------------------------------------------------------------ HUD
@@ -230,6 +289,7 @@ export class UIScene extends Phaser.Scene {
     this.panel(x, my, w, 15);
     this.add.image(x + 6, my + 7, textureKey.ui('coin')).setOrigin(0, 0.5);
     this.moneyText = this.text(x + w - 6, my + 7, '', 8).setOrigin(1, 0.5);
+    this.savedToast = this.text(x + w - 2, my + 18, this.i18n.t('hud.saved'), 7, '#faf3dc').setOrigin(1, 0).setStroke('#3a2414', 3).setVisible(false);
     this.refreshHud();
   }
 
@@ -289,34 +349,13 @@ export class UIScene extends Phaser.Scene {
     const bg = this.panel(x, y, w, h);
     const title = this.text(GAME_WIDTH / 2, y + 8, this.i18n.t('dialog.sleep.title'), 11).setOrigin(0.5, 0);
     const body = this.text(GAME_WIDTH / 2, y + 28, this.i18n.t('dialog.sleep.body'), 7).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(w - 24);
-    const yes = this.button(GAME_WIDTH / 2 - 36, y + h - 20, this.i18n.t('dialog.yes'), () => this.confirmSleep());
-    const no = this.button(GAME_WIDTH / 2 + 36, y + h - 20, this.i18n.t('dialog.no'), () => this.closeDialog());
-    this.dialog = this.add.container(0, 0, [bg, title, body, ...yes, ...no]).setDepth(100).setVisible(false);
-  }
-
-  private button(cx: number, cy: number, label: string, onClick: () => void): Phaser.GameObjects.GameObject[] {
-    const w = 56;
-    const h = 15;
-    const g = this.add.graphics();
-    const draw = (hover: boolean) => {
-      g.clear();
-      g.fillStyle(hover ? 0xd29f6a : 0xb47b48, 1).fillRect(cx - w / 2, cy - h / 2, w, h);
-      g.fillStyle(0x6e4526, 1).fillRect(cx - w / 2, cy + h / 2 - 2, w, 2);
-      g.lineStyle(1, 0x20150d, 1).strokeRect(cx - w / 2 + 0.5, cy - h / 2 + 0.5, w - 1, h - 1);
-    };
-    draw(false);
-    const t = this.text(cx, cy - 1, label, 8, '#faf8f0').setOrigin(0.5);
-    const zone = this.add.zone(cx, cy, w, h).setInteractive({ useHandCursor: true });
-    zone.on('pointerover', () => draw(true));
-    zone.on('pointerout', () => draw(false));
-    zone.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.leftButtonDown()) onClick();
-    });
-    return [g, t, zone];
+    const yes = this.w.button(GAME_WIDTH / 2 - 36, y + h - 20, this.i18n.t('dialog.yes'), () => this.confirmSleep(), { name: 'sleep.yes' });
+    const no = this.w.button(GAME_WIDTH / 2 + 36, y + h - 20, this.i18n.t('dialog.no'), () => this.closeDialog(), { name: 'sleep.no' });
+    this.dialog = this.add.container(0, 0, [bg, title, body, ...yes.objects, ...no.objects]).setDepth(100).setVisible(false);
   }
 
   private openDialog(): void {
-    if (this.dialog.visible || this.sleeping) return;
+    if (this.dialog.visible || this.sleeping || this.menuOpen) return;
     this.sim.dispatch({ type: 'pause', reason: SLEEP_PAUSE });
     this.dialog.setVisible(true);
   }
@@ -341,6 +380,130 @@ export class UIScene extends Phaser.Scene {
         this.sleeping = false;
       });
     });
+  }
+
+  // ------------------------------------------------------------------ tasks panel (T)
+  private buildTasksPanel(): void {
+    const tasks = [...this.content.tasks.values()];
+    const x = 4;
+    const y = 4;
+    const w = 168;
+    const h = 22 + tasks.length * 12 + 10;
+    this.tasksRect = { x, y, w, h };
+    const children: Phaser.GameObjects.GameObject[] = [this.panel(x, y, w, h), this.text(x + 6, y + 4, this.i18n.t('tasks.title'), 9)];
+    children.push(this.text(x + w - 6, y + 6, this.i18n.t('tasks.hint'), 6, '#6e5a44').setOrigin(1, 0));
+    tasks.forEach((task, i) => {
+      const ry = y + 22 + i * 12;
+      const check = this.add.graphics();
+      const name = this.text(x + 16, ry, this.i18n.t(`tasks.${task.id}` as I18nKey), 7);
+      const progress = this.text(x + w - 34, ry, '', 6, '#6e5a44').setOrigin(1, 0);
+      const reward = this.text(x + w - 6, ry, this.i18n.t('tasks.reward', { amount: task.reward }), 6, '#8a6a20').setOrigin(1, 0);
+      children.push(check, name, progress, reward);
+      this.taskRows.push({ id: task.id, check, name, progress, reward });
+    });
+    this.tasksPanel = this.add.container(0, 0, children).setDepth(70).setVisible(false);
+    this.refreshTasks();
+  }
+
+  private toggleTasks(): void {
+    this.tasksPanel.setVisible(!this.tasksPanel.visible);
+    if (this.tasksPanel.visible) this.debugMenu.setVisible(false);
+    playSfx(this, 'sfx_click', 0.3);
+    this.refreshTasks();
+  }
+
+  private refreshTasks(): void {
+    this.tasksDirty = false;
+    for (const row of this.taskRows) {
+      const p = taskProgress(this.sim, row.id);
+      const bx = this.tasksRect.x + 6;
+      const by = row.name.y + 1;
+      row.check.clear();
+      row.check.lineStyle(1, 0x4b2e1a, 1).strokeRect(bx + 0.5, by + 0.5, 7, 7);
+      if (p.done) row.check.fillStyle(0x7c8a3c, 1).fillRect(bx + 2, by + 2, 4, 4);
+      row.name.setAlpha(p.done ? 0.55 : 1);
+      row.progress.setText(this.i18n.t('tasks.progress', { progress: p.progress, goal: p.goal }));
+    }
+  }
+
+  // ------------------------------------------------------------------ pause menu (Esc) and settings
+  private buildPauseMenu(): void {
+    const w = 150;
+    const h = 112;
+    const x = (GAME_WIDTH - w) / 2;
+    const y = (GAME_HEIGHT - h) / 2;
+    const cx = GAME_WIDTH / 2;
+    const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x10080a, 0.35).setOrigin(0);
+    const bg = this.panel(x, y, w, h);
+    const title = this.text(cx, y + 7, this.i18n.t('pause.title'), 11).setOrigin(0.5, 0);
+    const opts = { w: 110, h: 16, size: 8 };
+    const resume = this.w.button(cx, y + 38, this.i18n.t('pause.continue'), () => this.closePauseMenu(), { ...opts, name: 'pause.continue' });
+    const settings = this.w.button(cx, y + 58, this.i18n.t('pause.settings'), () => this.openSettings(), { ...opts, name: 'pause.settings' });
+    const quit = this.w.button(cx, y + 78, this.i18n.t('pause.quit'), () => this.askQuit(), { ...opts, name: 'pause.quit' });
+    const hint = this.text(cx, y + h - 13, this.i18n.t('pause.saveHint'), 6, '#6e5a44').setOrigin(0.5, 0);
+    this.pauseMenu = this.add
+      .container(0, 0, [shade, bg, title, ...resume.objects, ...settings.objects, ...quit.objects, hint])
+      .setDepth(105)
+      .setVisible(false);
+    this.quitConfirm = new ConfirmDialog(this.w, 'quit', this.i18n.t('dialog.yes'), this.i18n.t('dialog.no'), 120);
+    this.settingsView = new SettingsView(this.w, this.i18n, services(this).settings, {
+      onClose: () => this.closeSettings(),
+      onLanguage: (lang) => {
+        this.i18n.lang = lang;
+        document.documentElement.lang = lang;
+        document.title = this.i18n.t('app.title');
+        // Every text is rebuilt in the new language; the menu reopens where it was.
+        this.scene.restart({ reopen: 'settings' });
+      },
+      toggleFullscreen: () => toggleFullscreen(this),
+    });
+    const onFullscreen = () => this.settingsView.setFullscreenState(this.scale.isFullscreen);
+    this.scale.on(Phaser.Scale.Events.ENTER_FULLSCREEN, onFullscreen);
+    this.scale.on(Phaser.Scale.Events.LEAVE_FULLSCREEN, onFullscreen);
+    this.events.once('shutdown', () => {
+      this.scale.off(Phaser.Scale.Events.ENTER_FULLSCREEN, onFullscreen);
+      this.scale.off(Phaser.Scale.Events.LEAVE_FULLSCREEN, onFullscreen);
+    });
+  }
+
+  private openPauseMenu(): void {
+    this.openPanel()?.close();
+    this.sim.dispatch({ type: 'pause', reason: MENU_PAUSE });
+    this.pauseMenu.setVisible(true);
+    this.debugMenu.setVisible(false);
+  }
+
+  private closePauseMenu(): void {
+    this.settingsView.close();
+    this.pauseMenu.setVisible(false);
+    if (!this.quitConfirm.isOpen) this.sim.dispatch({ type: 'resume', reason: MENU_PAUSE });
+  }
+
+  private openSettings(): void {
+    this.pauseMenu.setVisible(false);
+    this.settingsView.open();
+  }
+
+  private closeSettings(): void {
+    this.settingsView.close();
+    this.pauseMenu.setVisible(true);
+  }
+
+  private askQuit(): void {
+    this.pauseMenu.setVisible(false);
+    this.quitConfirm.ask(
+      this.i18n.t('pause.quit.title'),
+      this.i18n.t('pause.quit.body'),
+      () => quitToTitle(this),
+      () => this.pauseMenu.setVisible(true),
+    );
+  }
+
+  /** A small "Saved" note after an autosave. */
+  private flashSaved(): void {
+    this.savedToast.setAlpha(1).setVisible(true);
+    this.tweens.killTweensOf(this.savedToast);
+    this.tweens.add({ targets: this.savedToast, alpha: 0, delay: 1800, duration: 600, onComplete: () => this.savedToast.setVisible(false) });
   }
 
   // ------------------------------------------------------------------ notices
@@ -398,6 +561,21 @@ export class UIScene extends Phaser.Scene {
         run: () => this.sim.dispatch({ type: 'debugGiveItems', items: this.content.balance.debug.placeableKit }),
       },
       { label: () => this.i18n.t('debug.growTrees'), run: () => this.sim.dispatch({ type: 'debugGrowTrees' }) },
+      {
+        label: () => this.i18n.t('debug.saveNow'),
+        run: () => void saveGame(this, this.sim).catch(() => this.showNotice(this.i18n.t('notice.saveFailed'))),
+      },
+      {
+        label: () => this.i18n.t('debug.resetSave'),
+        run: () => void services(this).saves.clear().then(() => this.showNotice(this.i18n.t('notice.saveDeleted'))),
+      },
+      {
+        label: () => this.i18n.t('debug.completeTask'),
+        run: () => {
+          const next = [...this.content.tasks.keys()].find((id) => !this.sim.state.tasks.done.includes(id));
+          if (next) this.sim.dispatch({ type: 'debugCompleteTask', task: next });
+        },
+      },
     ];
     const x = 6;
     const y = 6;
@@ -431,10 +609,12 @@ export class UIScene extends Phaser.Scene {
 
   private toggleDebug(): void {
     this.debugMenu.setVisible(!this.debugMenu.visible);
+    if (this.debugMenu.visible) this.tasksPanel.setVisible(false);
     this.refreshDebug();
   }
 
   override update(): void {
     this.refreshHud();
+    if (this.tasksDirty && this.tasksPanel.visible) this.refreshTasks();
   }
 }

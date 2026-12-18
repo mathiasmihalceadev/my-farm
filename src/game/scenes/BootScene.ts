@@ -1,12 +1,16 @@
 import Phaser from 'phaser';
 import { loadContent, type Content } from '../../content';
-import { browserLanguage, I18n } from '../../i18n';
+import { detectLanguage, I18n } from '../../i18n';
 import { createSimulation, type MapSource } from '../../sim';
 import { assetPath, availableSounds, CharacterSheetSchema, fruitOverlaySprites, hasAsset, resolveAssetPath, textureKey, type CharacterSheet } from '../assets';
 import { createCharacterAnimations } from '../characters';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
 import { ensurePlaceholderTextures } from '../placeholders';
 import { followZoom } from '../scaling';
+import { AudioDirector, setEffectsVolume } from '../audio';
+import { createBrowserSaveStore } from '../saveStore';
+import { installFullscreenPreference, startNewGame } from '../session';
+import { browserStorage, loadSettings, SettingsStore } from '../settings';
 
 interface TilesetRef {
   firstgid: number;
@@ -19,10 +23,14 @@ interface LoadedMap {
   tilesetPaths: Map<string, string>;
 }
 
-/** Loads and validates content and assets, builds the simulation, then starts World and UI. */
+/**
+ * Loads and validates content and assets, sets up the shared services (settings, audio,
+ * save storage), then shows the title screen (or starts a new game with `?start=new`).
+ */
 export class BootScene extends Phaser.Scene {
   private content!: Content;
   private i18n!: I18n;
+  private settings!: SettingsStore;
   private status!: Phaser.GameObjects.Text;
   private failed = false;
 
@@ -32,7 +40,9 @@ export class BootScene extends Phaser.Scene {
 
   preload(): void {
     followZoom(this);
-    this.i18n = new I18n(browserLanguage());
+    const storage = browserStorage();
+    this.settings = new SettingsStore(loadSettings(storage), storage);
+    this.i18n = new I18n(detectLanguage(location.search, this.settings.value.lang));
     document.title = this.i18n.t('app.title');
     document.documentElement.lang = this.i18n.lang;
     this.status = this.add
@@ -65,14 +75,15 @@ export class BootScene extends Phaser.Scene {
       for (const name of fruitOverlaySprites(grown.sprite, tree.fruit.max))
         if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
     }
-    if (hasAsset(assetPath.ui('coin'))) this.load.image(textureKey.ui('coin'), assetPath.ui('coin'));
+    for (const name of ['coin', 'title', 'logo']) if (hasAsset(assetPath.ui(name))) this.load.image(textureKey.ui(name), assetPath.ui(name));
     for (const item of this.content.items.values()) {
       if (hasAsset(assetPath.item(item.id))) this.load.image(textureKey.item(item.id), assetPath.item(item.id));
     }
     for (const crop of this.content.crops.values()) {
       if (hasAsset(assetPath.crop(crop.sprite))) this.load.spritesheet(textureKey.crop(crop.sprite), assetPath.crop(crop.sprite), { frameWidth: 16, frameHeight: 16 });
     }
-    for (const [key, path] of availableSounds()) this.load.audio(key, path);
+    // Effects (sfx_), music (music_) and ambience (amb_).
+    for (const [key, path] of availableSounds('')) this.load.audio(key, path);
   }
 
   create(): void {
@@ -132,8 +143,8 @@ export class BootScene extends Phaser.Scene {
         for (const [source, path] of m.tilesetPaths) external[source] = tilesets.get(path);
         return { id: m.id, map: m.json, tilesets: external };
       });
-      const seedParam = Number(new URLSearchParams(location.search).get('seed'));
-      const sim = createSimulation(this.content, sources, Number.isInteger(seedParam) && seedParam > 0 ? seedParam : undefined);
+      // Fail at boot, not at "New game", if a map does not fit the content.
+      createSimulation(this.content, sources, 1);
       const placeholders = ensurePlaceholderTextures(this, this.content);
       if (placeholders.length) console.info(`[my-farm] placeholder art for: ${placeholders.join(', ')}`);
 
@@ -147,14 +158,28 @@ export class BootScene extends Phaser.Scene {
       }
       createCharacterAnimations(this, 'farmer', sheet);
 
+      const audio = new AudioDirector(this.game);
+      const applyVolumes = () => {
+        setEffectsVolume(this.settings.value.sfx);
+        audio.setMusicVolume(this.settings.value.music);
+        audio.apply();
+      };
+      applyVolumes();
+      this.settings.onChange(applyVolumes);
+      installFullscreenPreference(this.game, this.settings);
+
       this.registry.set(REG.content, this.content);
       this.registry.set(REG.i18n, this.i18n);
-      this.registry.set(REG.sim, sim);
+      this.registry.set(REG.mapSources, sources);
+      this.registry.set(REG.settings, this.settings);
+      this.registry.set(REG.audio, audio);
+      this.registry.set(REG.saves, createBrowserSaveStore());
+      this.registry.set(REG.lastSavedDay, null);
       this.registry.set('sheet:farmer', sheet);
       this.registry.set(REG.showGrid, false);
       this.registry.set(REG.showCollision, false);
-      this.scene.start('World');
-      this.scene.launch('UI');
+      if (new URLSearchParams(location.search).get('start') === 'new') startNewGame(this);
+      else this.scene.start('Title');
     } catch (e) {
       this.fail(e);
     }

@@ -24,7 +24,7 @@ import {
   type Vec2,
   type WorldObject,
 } from '../../sim';
-import { playSfx } from '../audio';
+import { effectsVolume, playSfx, setLoopVolume, type AudioDirector } from '../audio';
 import { textureKey, type CharacterSheet } from '../assets';
 import { chooseAnim, firstFrameOf } from '../characters';
 import { DEPTH, GAME_HEIGHT, GAME_WIDTH, REG, TILE } from '../config';
@@ -64,6 +64,7 @@ const FX_PIXEL = 'fx:px';
 /** Tint of wet soil when the tileset has no `soil-wet-<mask>` tile. */
 const WET_TINT = 0x8a7468;
 const RAIN_SOUND = 'sfx_rain';
+const RAIN_VOLUME = 0.3;
 
 interface CropView {
   key: string;
@@ -122,6 +123,12 @@ export class WorldScene extends Phaser.Scene {
     this.sim = this.registry.get(REG.sim) as Simulation;
     this.content = this.registry.get(REG.content) as Content;
     this.sheet = this.registry.get('sheet:farmer') as CharacterSheet;
+    // The scene object is reused for the next game: forget the previous one.
+    this.lastDir = { x: 0, y: 0 };
+    this.swing = null;
+    this.holdingUse = false;
+    this.mouseTile = null;
+    this.rainSound = null;
     followZoom(this);
     if (!this.textures.exists(FX_PIXEL)) {
       const g = this.make.graphics({}, false);
@@ -436,7 +443,7 @@ export class WorldScene extends Phaser.Scene {
   private startRainSound(): void {
     if (this.rainSound || !this.cache.audio.exists(RAIN_SOUND)) return;
     try {
-      this.rainSound = this.sound.add(RAIN_SOUND, { loop: true, volume: 0.3 });
+      this.rainSound = this.sound.add(RAIN_SOUND, { loop: true, volume: RAIN_VOLUME * effectsVolume() });
       this.rainSound.play();
     } catch {
       this.rainSound = null;
@@ -830,6 +837,9 @@ export class WorldScene extends Phaser.Scene {
     const f = nightFactor(this.sim.state.time.minute, cfg);
     this.night.setFillStyle(this.night.fillColor, f * cfg.nightMaxAlpha);
     for (const view of this.objectViews.values()) view.light?.setAlpha(f);
+    // Music fades and birds give way to crickets with the same curve as the tint.
+    (this.registry.get(REG.audio) as AudioDirector | undefined)?.setNight(f);
+    setLoopVolume(this.rainSound, RAIN_VOLUME * effectsVolume());
   }
 
   private drawDebug(): void {

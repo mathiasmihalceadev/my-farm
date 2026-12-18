@@ -9,6 +9,13 @@ export const REG = {
   i18n: 'i18n',
   content: 'content',
   zoom: 'zoom',
+  /** Map files with their tilesets, to build a new simulation (new game, continue). */
+  mapSources: 'mapSources',
+  settings: 'settings',
+  audio: 'audio',
+  saves: 'saves',
+  /** Day of the last save written in this session (null before the first). */
+  lastSavedDay: 'save.lastDay',
   showGrid: 'debug.grid',
   showCollision: 'debug.collision',
 } as const;
