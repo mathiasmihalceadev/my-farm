@@ -1,0 +1,5 @@
+{
+  "maps": [{ "id": "map.farm", "file": "maps/farm.json" }],
+  "startMap": "map.farm",
+  "homeMap": "map.farm"
+}

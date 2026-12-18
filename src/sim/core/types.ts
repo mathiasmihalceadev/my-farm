@@ -1,0 +1,52 @@
+// Core types shared by every system. Systems extend CommandMap, EventMap and
+// GameState through declaration merging (`declare module '../../core/types'`),
+// so a new system never has to edit this file or another system.
+
+export interface Vec2 {
+  x: number;
+  y: number;
+}
+
+/** Integer tile coordinates. */
+export interface TilePos {
+  x: number;
+  y: number;
+}
+
+export type Facing = 'down' | 'up' | 'left' | 'right';
+
+/** Serializable RNG state (saved with the game). */
+export interface RngState {
+  s: number;
+}
+
+export interface GameState {
+  /** Save format version; bump with a migration when the shape changes. */
+  version: number;
+  seed: number;
+  rng: RngState;
+  /** Reasons the simulation is paused (menu ids). Empty = running. */
+  pause: string[];
+}
+
+export interface CommandMap {
+  pause: { reason: string };
+  resume: { reason: string };
+}
+
+export interface EventMap {
+  paused: { reasons: string[] };
+  resumed: Record<string, never>;
+  commandRejected: { command: string; reason: string };
+}
+
+export type CommandType = keyof CommandMap;
+export type CommandOf<K extends CommandType> = { type: K } & CommandMap[K];
+export type Command = { [K in CommandType]: CommandOf<K> }[CommandType];
+
+export type CommandResult = { ok: true } | { ok: false; reason: string };
+
+export const OK: CommandResult = Object.freeze({ ok: true });
+export function reject(reason: string): CommandResult {
+  return { ok: false, reason };
+}

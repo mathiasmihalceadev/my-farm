@@ -1,0 +1,32 @@
+{
+  "time": {
+    "dayStartMinute": 360,
+    "dayEndMinute": 1560,
+    "minutesPerTick": 10,
+    "secondsPerTick": 7,
+    "weekdays": 7,
+    "seasons": 4,
+    "daysPerSeason": 28,
+    "debugTimeScales": [1, 5, 20]
+  },
+  "player": {
+    "speed": 72,
+    "pathSpeedMultiplier": 1.25,
+    "collider": { "w": 10, "h": 6 }
+  },
+  "energy": {
+    "max": 150,
+    "passOutEnergyFraction": 0.5
+  },
+  "economy": {
+    "startMoney": 500,
+    "passOutMoneyLossFraction": 0.1,
+    "passOutMoneyLossMax": 1000
+  },
+  "dayNight": {
+    "duskStartMinute": 1080,
+    "nightFullMinute": 1260,
+    "nightMaxAlpha": 0.62,
+    "nightColor": "#141634"
+  }
+}

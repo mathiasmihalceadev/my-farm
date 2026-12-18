@@ -1,0 +1,85 @@
+{
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "name": "ground",
+  "image": "ground.png",
+  "imagewidth": 128,
+  "imageheight": 32,
+  "tilewidth": 16,
+  "tileheight": 16,
+  "margin": 0,
+  "spacing": 0,
+  "columns": 8,
+  "tilecount": 16,
+  "tiles": [
+    {
+      "id": 0,
+      "type": "grass",
+      "properties": []
+    },
+    {
+      "id": 1,
+      "type": "grass-2",
+      "properties": []
+    },
+    {
+      "id": 2,
+      "type": "grass-flowers",
+      "properties": []
+    },
+    {
+      "id": 3,
+      "type": "grass-dark",
+      "properties": []
+    },
+    {
+      "id": 4,
+      "type": "path-dirt",
+      "properties": [
+        {
+          "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "water",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "shore",
+      "properties": []
+    },
+    {
+      "id": 7,
+      "type": "collision",
+      "properties": [
+        {
+          "name": "collision",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "soil-tilled",
+      "properties": []
+    },
+    {
+      "id": 9,
+      "type": "grass-field",
+      "properties": []
+    }
+  ]
+}

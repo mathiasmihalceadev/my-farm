@@ -1,0 +1,16 @@
+{
+  "frame": [
+    16,
+    32
+  ],
+  "fps": {
+    "walk": 8,
+    "tool": 12
+  },
+  "mirrorLeft": true,
+  "rows": [
+    "walk-down",
+    "walk-up",
+    "walk-right"
+  ]
+}
