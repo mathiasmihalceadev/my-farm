@@ -1,0 +1,18 @@
+{
+  "crops": [
+    { "id": "crop.radish", "seed": "seed.radish", "sprite": "radish", "days": 4, "stageStarts": [0, 1, 2], "harvest": [{ "item": "crop.radish", "count": 1 }] },
+    {
+      "id": "crop.wheat",
+      "seed": "seed.wheat",
+      "sprite": "wheat",
+      "days": 4,
+      "stageStarts": [0, 1, 2],
+      "harvest": [
+        { "item": "crop.wheat", "count": 1 },
+        { "item": "item.hay", "count": 1 }
+      ]
+    },
+    { "id": "crop.potato", "seed": "seed.potato", "sprite": "potato", "days": 6, "stageStarts": [0, 2, 4], "harvest": [{ "item": "crop.potato", "count": 1 }] },
+    { "id": "crop.tomato", "seed": "seed.tomato", "sprite": "tomato", "days": 11, "regrowDays": 4, "stageStarts": [0, 3, 6], "harvest": [{ "item": "crop.tomato", "count": 1 }] }
+  ]
+}

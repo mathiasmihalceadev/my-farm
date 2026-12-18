@@ -63,7 +63,7 @@ export function createEnergySystem(): System {
         const stack = inv.slots[i];
         if (!stack) return reject('noItem');
         const def = ctx.content.items.get(stack.item);
-        if (def?.category !== 'food' || !def.energy) return reject('notFood');
+        if (!def?.energy) return reject('notFood');
         if (!takeFromSlot(ctx, i, 1)) return reject('noItem');
         ctx.events.emit('itemEaten', { item: def.id, energy: def.energy });
         set(ctx.state.energy.current + def.energy);

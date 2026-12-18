@@ -127,6 +127,31 @@
         "item": "item.fiber",
         "count": 10
       }
+    ],
+    "seedKit": [
+      {
+        "item": "seed.radish",
+        "count": 10
+      },
+      {
+        "item": "seed.wheat",
+        "count": 10
+      },
+      {
+        "item": "seed.potato",
+        "count": 10
+      },
+      {
+        "item": "seed.tomato",
+        "count": 10
+      }
     ]
+  },
+  "farming": {
+    "soilRevertDays": 3
+  },
+  "weather": {
+    "rainChance": 0.2,
+    "firstDayWeather": "sunny"
   }
 }

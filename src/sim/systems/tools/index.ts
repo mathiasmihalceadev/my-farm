@@ -15,6 +15,8 @@ export interface ActionOutcome {
 /** A tool swing in progress. */
 export interface ToolAction {
   tool: string;
+  /** Inventory slot the tool was used from. */
+  slot: number;
   tile: TilePos;
   mapId: string;
   elapsed: number;
@@ -37,7 +39,7 @@ declare module '../../core/types' {
     /** A swing starts (animation, facing). */
     toolSwung: { tool: string; tile: TilePos; mapId: string };
     /** The moment of impact. Listeners apply the tool's effect; energy is spent. */
-    toolUsed: { tool: string; tile: TilePos; mapId: string; energyCost: number; outcome: ActionOutcome };
+    toolUsed: { tool: string; slot: number; tile: TilePos; mapId: string; energyCost: number; outcome: ActionOutcome };
     /** A non-tool item is used on a tile (seeds; later placeables). */
     itemUsed: { item: string; slot: number; tile: TilePos; mapId: string; outcome: ActionOutcome };
   }
@@ -73,7 +75,7 @@ export function createToolsSystem(): System {
 
         if (def.category === 'tool') {
           if (ctx.state.energy.current <= 0) return reject('noEnergy');
-          ctx.state.tools.action = { tool: stack.item, tile: { x: tile.x, y: tile.y }, mapId: p.mapId, elapsed: 0, impacted: false };
+          ctx.state.tools.action = { tool: stack.item, slot: ctx.state.inventory.selected, tile: { x: tile.x, y: tile.y }, mapId: p.mapId, elapsed: 0, impacted: false };
           ctx.events.emit('toolSwung', { tool: stack.item, tile: { x: tile.x, y: tile.y }, mapId: p.mapId });
           return OK;
         }
@@ -93,7 +95,7 @@ export function createToolsSystem(): System {
       if (!a.impacted && a.elapsed >= cfg().impactSeconds - 1e-9) {
         a.impacted = true;
         const energyCost = cfg().energyCost[a.tool] ?? 0;
-        c.events.emit('toolUsed', { tool: a.tool, tile: a.tile, mapId: a.mapId, energyCost, outcome: { handled: false } });
+        c.events.emit('toolUsed', { tool: a.tool, slot: a.slot, tile: a.tile, mapId: a.mapId, energyCost, outcome: { handled: false } });
       }
       if (a.elapsed >= cfg().swingSeconds - 1e-9) c.state.tools.action = null;
     },

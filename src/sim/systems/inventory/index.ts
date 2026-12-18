@@ -6,6 +6,11 @@ export interface ItemStack {
   /** Item content ID (item.wood, tool.axe, food.apple, ...). */
   item: string;
   count: number;
+  /**
+   * Per-instance values of a non-stacking item (the watering can's water). Plain data,
+   * owned by the system that uses the item; it moves with the stack.
+   */
+  data?: Record<string, number>;
 }
 
 /** An item lying on a map, waiting to be picked up. */
@@ -130,7 +135,7 @@ export function moveIntoRange(content: Content, slots: (ItemStack | null)[], fro
   }
   for (let i = start; i < end && a.count > 0; i++) {
     if (i === from || slots[i]) continue;
-    slots[i] = { item: a.item, count: a.count };
+    slots[i] = { ...a };
     a.count = 0;
   }
   if (a.count === 0) slots[from] = null;

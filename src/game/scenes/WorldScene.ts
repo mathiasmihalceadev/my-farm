@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { Content } from '../../content';
+import { isEdible, type Content } from '../../content';
 import { frontTile, isSwinging, targetTile, type GameMap, type Simulation, type TilePos, type Vec2, type WorldObject } from '../../sim';
 import { playSfx } from '../audio';
 import { textureKey, type CharacterSheet } from '../assets';
@@ -351,11 +351,13 @@ export class WorldScene extends Phaser.Scene {
     if (!this.sim.dispatch({ type: 'interact', tile }).ok) this.useItem(tile);
   }
 
-  /** Right click: interact with the target tile; with food selected and nothing to interact with, eat. */
+  /** Right click: interact with the target tile (door, harvest); with something edible selected and nothing to interact with, eat. */
   private rightClick(): void {
     if (this.sim.paused) return;
     if (this.sim.dispatch({ type: 'interact', tile: this.currentTarget() }).ok) return;
-    if (this.selectedCategory() === 'food') this.sim.dispatch({ type: 'eat' });
+    const inv = this.sim.state.inventory;
+    const stack = inv.slots[inv.selected];
+    if (stack && isEdible(this.content, stack.item)) this.sim.dispatch({ type: 'eat' });
   }
 
   /** Holding the mouse button or Space keeps swinging the selected tool. */

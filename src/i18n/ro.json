@@ -43,5 +43,22 @@
   "items.tool.pickaxe": "Târnăcop",
   "items.tool.scythe": "Coasă",
   "items.food.apple": "Măr",
-  "items.food.blackberry": "Mure"
+  "items.food.blackberry": "Mure",
+  "items.item.hay": "Fân",
+  "items.seed.radish": "Semințe de ridiche",
+  "items.seed.wheat": "Semințe de grâu",
+  "items.seed.potato": "Cartofi de sămânță",
+  "items.seed.tomato": "Semințe de roșii",
+  "items.crop.radish": "Ridiche",
+  "items.crop.wheat": "Grâu",
+  "items.crop.potato": "Cartof",
+  "items.crop.tomato": "Roșie",
+  "weather.sunny": "Însorit",
+  "weather.rain": "Ploaie",
+  "notice.canEmpty": "Stropitoarea e goală. Umple-o la lac.",
+  "inventory.waterLeft": "apă: {left}/{capacity}",
+  "debug.addSeeds": "Adaugă semințe",
+  "debug.rain": "Vremea: ploaie",
+  "debug.sun": "Vremea: senin",
+  "debug.growCrops": "Culturile cresc o zi"
 }

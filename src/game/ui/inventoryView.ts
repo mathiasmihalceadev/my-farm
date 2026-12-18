@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import type { Content } from '../../content';
+import { isEdible, type Content } from '../../content';
 import type { I18n, I18nKey } from '../../i18n';
 import type { Simulation } from '../../sim';
 import { playSfx } from '../audio';
@@ -177,7 +177,7 @@ export class InventoryView {
     if (!stack) return '';
     const def = this.content.items.get(stack.item);
     const name = this.itemName(stack.item);
-    return def?.category === 'food' && def.energy ? `${name} — ${this.i18n.t('inventory.eatHint', { energy: def.energy })}` : name;
+    return def?.energy ? `${name} — ${this.i18n.t('inventory.eatHint', { energy: def.energy })}` : name;
   }
 
   // ------------------------------------------------------------------ input (UI coordinates)
@@ -214,7 +214,7 @@ export class InventoryView {
     const stack = this.sim.state.inventory.slots[index];
     if (!stack) return;
     if (button === 'right') {
-      if (this.content.items.get(stack.item)?.category === 'food') this.sim.dispatch({ type: 'eat', slot: index });
+      if (isEdible(this.content, stack.item)) this.sim.dispatch({ type: 'eat', slot: index });
       return;
     }
     if (shift) {

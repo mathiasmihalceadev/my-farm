@@ -27,6 +27,11 @@ declare module '../../core/types' {
   }
   interface EventMap {
     doorInteracted: { mapId: string; zone: string };
+    /**
+     * Right click on a tile that is not a door. The first system that acts (harvest,
+     * later gates and chests) sets `outcome.handled`; otherwise the command is rejected.
+     */
+    tileInteracted: { mapId: string; tile: TilePos; outcome: { handled: boolean } };
     playerTeleported: { mapId: string; x: number; y: number };
   }
 }
@@ -85,7 +90,9 @@ export function createPlayerSystem(): System {
           ctx.events.emit('doorInteracted', { mapId: map.id, zone: zone.name });
           return OK;
         }
-        return reject('nothingToInteract');
+        const outcome = { handled: false };
+        ctx.events.emit('tileInteracted', { mapId: map.id, tile: { x: tile.x, y: tile.y }, outcome });
+        return outcome.handled ? OK : reject('nothingToInteract');
       });
 
       ctx.commands.register('debugTeleport', ({ x, y }) => {

@@ -40,6 +40,12 @@ export interface GameMap {
   blocked: Uint8Array;
   /** World object ID covering each tile (0 = none). Derived data, kept current by the world system. */
   occupant: Int32Array;
+  /**
+   * Tiles covered by a dynamic ground feature (tilled soil; later placed paths): not free
+   * ground for placement, planting or regrowth. Derived data, kept by the system that owns
+   * the feature; each system sets and clears only its own tiles.
+   */
+  cover: Uint8Array;
   path: Uint8Array;
   water: Uint8Array;
   /** Objects as authored in the map file. The live objects are in GameState (world system). */
@@ -160,7 +166,8 @@ export function parseTiledMap(source: MapSource, objectDefs: ReadonlyMap<string,
     height: o.height,
   }));
 
-  return { id: source.id, width, height, tileSize, ground, baseBlocked, blocked, occupant, path, water, objects, zones };
+  const cover = new Uint8Array(n);
+  return { id: source.id, width, height, tileSize, ground, baseBlocked, blocked, occupant, cover, path, water, objects, zones };
 }
 
 /**

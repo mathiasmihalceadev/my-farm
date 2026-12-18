@@ -4,10 +4,11 @@ import itemsJson from './items.json';
 import objectsJson from './objects.json';
 import obstaclesJson from './obstacles.json';
 import treesJson from './trees.json';
+import cropsJson from './crops.json';
 import worldJson from './world.json';
-import { BalanceSchema, ItemsSchema, ObjectsSchema, ObstaclesSchema, TreesSchema, WorldSchema, type Content } from './schema';
+import { BalanceSchema, CropsSchema, ItemsSchema, ObjectsSchema, ObstaclesSchema, TreesSchema, WorldSchema, type Content } from './schema';
 
-export type { Balance, Content, ItemDef, ObjectDef, ObstacleDef, TreeDef, World } from './schema';
+export type { Balance, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -16,6 +17,7 @@ export interface RawContent {
   items: unknown;
   obstacles: unknown;
   trees: unknown;
+  crops: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -25,6 +27,7 @@ export const bundledContent: RawContent = {
   items: itemsJson,
   obstacles: obstaclesJson,
   trees: treesJson,
+  crops: cropsJson,
 };
 
 export class ContentError extends Error {}
@@ -53,6 +56,7 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   const items = byKey('items.json', parse('items.json', ItemsSchema, raw.items).items, (i) => i.id);
   const obstacles = byKey('obstacles.json', parse('obstacles.json', ObstaclesSchema, raw.obstacles).obstacles, (o) => o.object);
   const trees = byKey('trees.json', parse('trees.json', TreesSchema, raw.trees).trees, (t) => t.id);
+  const crops = byKey('crops.json', parse('crops.json', CropsSchema, raw.crops).crops, (c) => c.id);
 
   const mapIds = new Set(world.maps.map((m) => m.id));
   if (mapIds.size !== world.maps.length) throw new ContentError('world.json: duplicate map id');
@@ -73,12 +77,14 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   };
   for (const item of items.values()) {
     if ((item.category === 'tool') !== !!item.tool) throw new ContentError(`items.json: ${item.id} must have "tool" exactly when its category is tool`);
-    if ((item.category === 'food') !== !!item.energy) throw new ContentError(`items.json: ${item.id} must have "energy" exactly when its category is food`);
+    if (item.category === 'food' && !item.energy) throw new ContentError(`items.json: food ${item.id} needs "energy"`);
+    if (item.energy && item.category !== 'food' && item.category !== 'crop') throw new ContentError(`items.json: only food and crops can have "energy" (${item.id})`);
+    if (item.tool?.action === 'water' && !item.tool.capacity) throw new ContentError(`items.json: watering tool ${item.id} needs "capacity"`);
     if (item.category === 'tool' && (item.maxStack ?? 1) !== 1) throw new ContentError(`items.json: tool ${item.id} cannot stack`);
   }
   const inv = balance.inventory;
   if (inv.hotbarSlots > inv.slots) throw new ContentError('balance.json: inventory.hotbarSlots must not exceed slots');
-  for (const s of [...inv.start, ...balance.debug.itemKit]) needItem('balance.json', s.item);
+  for (const s of [...inv.start, ...balance.debug.itemKit, ...balance.debug.seedKit]) needItem('balance.json', s.item);
   for (const toolId of Object.keys(balance.tools.energyCost)) {
     needItem('balance.json', toolId);
     if (items.get(toolId)?.category !== 'tool') throw new ContentError(`balance.json: ${toolId} in tools.energyCost is not a tool`);
@@ -103,7 +109,21 @@ export function loadContent(raw: RawContent = bundledContent): Content {
       if (i < tree.stages.length - 1 && !s.days) throw new ContentError(`trees.json: ${tree.id} stage ${i} needs "days"`);
     });
   }
-  return { balance, objects, world, items, obstacles, trees };
+  const seeds = new Set<string>();
+  for (const crop of crops.values()) {
+    needItem('crops.json', crop.seed);
+    if (items.get(crop.seed)?.category !== 'seed') throw new ContentError(`crops.json: ${crop.id} seed ${crop.seed} is not a seed item`);
+    if (seeds.has(crop.seed)) throw new ContentError(`crops.json: seed ${crop.seed} is used by two crops`);
+    seeds.add(crop.seed);
+    for (const h of crop.harvest) needItem('crops.json', h.item);
+    const st = crop.stageStarts;
+    if (st[0] !== 0 || st.some((d, i) => i > 0 && d <= st[i - 1]!) || st[st.length - 1]! >= crop.days)
+      throw new ContentError(`crops.json: ${crop.id} stageStarts must start at 0, ascend and stay below days`);
+    // After a harvest a regrowing crop goes back to the stage before ready.
+    if (crop.regrowDays !== undefined && crop.days - crop.regrowDays < st[st.length - 1]!)
+      throw new ContentError(`crops.json: ${crop.id} regrowDays must leave the crop in its last stage before ready`);
+  }
+  return { balance, objects, world, items, obstacles, trees, crops };
 }
 
 /** Stack limit of an item: tools never stack. */
@@ -112,4 +132,9 @@ export function maxStackOf(content: Content, itemId: string): number {
   if (!def) return 0;
   if (def.category === 'tool') return 1;
   return def.maxStack ?? content.balance.inventory.maxStack;
+}
+
+/** True if the item can be eaten (food, edible crops). */
+export function isEdible(content: Content, itemId: string): boolean {
+  return (content.items.get(itemId)?.energy ?? 0) > 0;
 }

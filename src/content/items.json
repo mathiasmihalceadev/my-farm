@@ -4,12 +4,21 @@
     { "id": "item.stone", "category": "material", "sellPrice": 2 },
     { "id": "item.fiber", "category": "material", "sellPrice": 1 },
     { "id": "item.tree-seed", "category": "seed", "sellPrice": 5 },
-    { "id": "tool.hoe", "category": "tool", "tool": { "animation": "hoe", "sound": "sfx_hoe" } },
+    { "id": "tool.hoe", "category": "tool", "tool": { "animation": "hoe", "sound": "sfx_hoe", "action": "till" } },
     { "id": "tool.axe", "category": "tool", "tool": { "animation": "axe", "sound": "sfx_axe" } },
-    { "id": "tool.watering-can", "category": "tool", "tool": { "animation": "water", "sound": "sfx_water" } },
+    { "id": "tool.watering-can", "category": "tool", "tool": { "animation": "water", "sound": "sfx_water", "action": "water", "capacity": 40 } },
     { "id": "tool.pickaxe", "category": "tool", "tool": { "animation": "pickaxe", "sound": "sfx_pickaxe" } },
     { "id": "tool.scythe", "category": "tool", "tool": { "animation": "scythe", "sound": "sfx_scythe" } },
     { "id": "food.apple", "category": "food", "sellPrice": 50, "energy": 30 },
-    { "id": "food.blackberry", "category": "food", "sellPrice": 20, "energy": 15 }
+    { "id": "food.blackberry", "category": "food", "sellPrice": 20, "energy": 15 },
+    { "id": "item.hay", "category": "material", "sellPrice": 1 },
+    { "id": "seed.radish", "category": "seed", "buyPrice": 20 },
+    { "id": "seed.wheat", "category": "seed", "buyPrice": 10 },
+    { "id": "seed.potato", "category": "seed", "buyPrice": 50 },
+    { "id": "seed.tomato", "category": "seed", "buyPrice": 50 },
+    { "id": "crop.radish", "category": "crop", "sellPrice": 35, "energy": 15 },
+    { "id": "crop.wheat", "category": "crop", "sellPrice": 25 },
+    { "id": "crop.potato", "category": "crop", "sellPrice": 80, "energy": 20 },
+    { "id": "crop.tomato", "category": "crop", "sellPrice": 60, "energy": 15 }
   ]
 }

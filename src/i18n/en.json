@@ -43,5 +43,22 @@
   "items.tool.pickaxe": "Pickaxe",
   "items.tool.scythe": "Scythe",
   "items.food.apple": "Apple",
-  "items.food.blackberry": "Blackberries"
+  "items.food.blackberry": "Blackberries",
+  "items.item.hay": "Hay",
+  "items.seed.radish": "Radish seeds",
+  "items.seed.wheat": "Wheat seeds",
+  "items.seed.potato": "Potato seeds",
+  "items.seed.tomato": "Tomato seeds",
+  "items.crop.radish": "Radish",
+  "items.crop.wheat": "Wheat",
+  "items.crop.potato": "Potato",
+  "items.crop.tomato": "Tomato",
+  "weather.sunny": "Sunny",
+  "weather.rain": "Rain",
+  "notice.canEmpty": "The watering can is empty. Fill it at the lake.",
+  "inventory.waterLeft": "water: {left}/{capacity}",
+  "debug.addSeeds": "Add seeds",
+  "debug.rain": "Weather: rain",
+  "debug.sun": "Weather: sunny",
+  "debug.growCrops": "Crops grow one day"
 }

@@ -59,7 +59,17 @@ export const BalanceSchema = z.object({
     playerClearance: z.number().int().min(0),
     objects: z.array(z.object({ object: objectId, weight: z.number().positive() })).min(1),
   }),
-  debug: z.object({ itemKit: z.array(itemCount) }),
+  farming: z.object({
+    /** Nights a tilled tile with no crop stays tilled before it turns back into grass. */
+    soilRevertDays: z.number().int().positive(),
+  }),
+  weather: z.object({
+    /** Chance of rain, rolled with the seeded RNG at the start of each day. */
+    rainChance: z.number().min(0).max(1),
+    /** Weather of day 1 (a new game). */
+    firstDayWeather: z.enum(['sunny', 'rain']),
+  }),
+  debug: z.object({ itemKit: z.array(itemCount), seedKit: z.array(itemCount) }),
   economy: z.object({
     startMoney: z.number().int().min(0),
     passOutMoneyLossFraction: z.number().min(0).max(1),
@@ -93,13 +103,24 @@ export const ObjectsSchema = z.object({ objects: z.array(ObjectDefSchema) });
 
 export const ItemDefSchema = z.object({
   id: itemId,
-  category: z.enum(['material', 'seed', 'tool', 'food']),
+  category: z.enum(['material', 'seed', 'tool', 'food', 'crop']),
   /** Defaults to balance.inventory.maxStack; tools never stack. */
   maxStack: z.number().int().positive().optional(),
   sellPrice: z.number().int().min(0).optional(),
-  /** Energy restored when eaten (food only). */
+  /** Price at the cart, for items the cart may sell (the shop's stock list decides what it sells). */
+  buyPrice: z.number().int().min(0).optional(),
+  /** Energy restored when eaten. Food always has it; crops have it when edible. */
   energy: z.number().int().positive().optional(),
-  tool: z.object({ animation: z.string().regex(/^[a-z]+$/), sound: soundKey.optional() }).optional(),
+  tool: z
+    .object({
+      animation: z.string().regex(/^[a-z]+$/),
+      sound: soundKey.optional(),
+      /** What the tool does to the ground, besides hitting obstacles (obstacles.json lists tools by ID). */
+      action: z.enum(['till', 'water']).optional(),
+      /** Uses before a refill (watering can). */
+      capacity: z.number().int().positive().optional(),
+    })
+    .optional(),
 });
 export const ItemsSchema = z.object({ items: z.array(ItemDefSchema) });
 
@@ -127,6 +148,25 @@ export const TreeDefSchema = z.object({
 });
 export const TreesSchema = z.object({ trees: z.array(TreeDefSchema) });
 
+export const CropDefSchema = z.object({
+  /** Same ID as the item it yields (crop.radish). */
+  id: id('crop'),
+  seed: itemId,
+  /** Sheet `crops/<sprite>.png`: 16x16 frames left to right, one per visual stage. */
+  sprite: z.string().regex(/^[a-z0-9-]+$/),
+  /** Watered days from planting to harvest. */
+  days: z.number().int().positive(),
+  /** Regrowing crops: days from one harvest to the next. Absent = the plant goes away when harvested. */
+  regrowDays: z.number().int().positive().optional(),
+  /**
+   * Growth day at which each visual stage but the last starts (first is 0, ascending).
+   * The last frame (ready to harvest) shows once the crop reaches `days`.
+   */
+  stageStarts: z.array(z.number().int().min(0)).min(1),
+  harvest: z.array(itemCount).min(1),
+});
+export const CropsSchema = z.object({ crops: z.array(CropDefSchema) });
+
 export const WorldSchema = z.object({
   maps: z.array(z.object({ id: id('map'), file: z.string().min(1) })).min(1),
   startMap: id('map'),
@@ -139,6 +179,7 @@ export type World = z.infer<typeof WorldSchema>;
 export type ItemDef = z.infer<typeof ItemDefSchema>;
 export type ObstacleDef = z.infer<typeof ObstacleDefSchema>;
 export type TreeDef = z.infer<typeof TreeDefSchema>;
+export type CropDef = z.infer<typeof CropDefSchema>;
 
 export interface Content {
   balance: Balance;
@@ -148,4 +189,5 @@ export interface Content {
   /** Keyed by object ID. */
   obstacles: ReadonlyMap<string, ObstacleDef>;
   trees: ReadonlyMap<string, TreeDef>;
+  crops: ReadonlyMap<string, CropDef>;
 }

@@ -66,7 +66,8 @@ export function objectTile(ctx: SimContext, mapId: string, object: WorldObject):
 
 /**
  * True if the tile is open natural ground: inside the map, walkable ground (not
- * water, path or collision), no object on it and not in a zone that must stay clear.
+ * water, path or collision), no object or ground cover (tilled soil) on it and not
+ * in a zone that must stay clear.
  * Placement, planting and regrowth all start from this rule.
  */
 export function isFreeGround(ctx: SimContext, mapId: string, tile: TilePos): boolean {
@@ -74,7 +75,7 @@ export function isFreeGround(ctx: SimContext, mapId: string, tile: TilePos): boo
   const { x, y } = tile;
   if (!inBounds(map, x, y)) return false;
   const i = y * map.width + x;
-  if (map.baseBlocked[i] || map.blocked[i] || map.occupant[i]) return false;
+  if (map.baseBlocked[i] || map.blocked[i] || map.occupant[i] || map.cover[i]) return false;
   if (isWater(map, x, y) || isPath(map, x, y)) return false;
   return !zonesAt(map, tile).some((z) => KEEP_CLEAR_ZONES.has(z.type));
 }
