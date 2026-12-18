@@ -1,7 +1,8 @@
 """Ground tileset for My Farm (public/assets/tilesets/ground.png + ground.json).
 
 Tiles 0-9 keep the ids the game already uses. Tiles 10-25 are water edges,
-26-41 path edges, 42-57 tilled soil and 58-73 wet soil, each chosen by a 4-bit
+26-41 path edges, 42-57 tilled soil, 58-73 wet soil and 74-121 placed paths
+(straw, wood, stone), each chosen by a 4-bit
 mask of the neighbours that are NOT the same terrain: N=1, E=2, S=4, W=8.
 Water and path are picked by tools/build-farm-map.mjs; soil by the game at runtime.
 
@@ -13,7 +14,7 @@ from PIL import Image
 from art_lib import rc, hx, BAYER
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "public", "assets", "tilesets")
-T, COLS, ROWS = 16, 8, 10
+T, COLS, ROWS = 16, 8, 16
 
 def blank():
     return np.zeros((T, T, 4), dtype=np.uint8)
@@ -190,6 +191,41 @@ def soil(mask, seed, wet=False):
             put(t, 0, y, rc("grass", 2))
     return t
 
+def placed_path(kind, mask, seed):
+    """Player-made paths: straw (from hay), wooden planks, cobblestones."""
+    r = random.Random(seed)
+    under = grass(seed + 400, base=2, blades=40)
+    t = blank()
+    for y in range(T):
+        for x in range(T):
+            d = edge_dist(x, y, mask, rad=3)
+            if d < .6:
+                t[y, x] = under[y, x]
+                continue
+            if kind == "straw":
+                i = 3 + ((x * 5 + y * 3 + (x * y) % 7) % 3 == 0) - ((x + 2 * y) % 5 == 0)
+                c = rc("straw", i)
+            elif kind == "wood":
+                row = y // 4
+                gap = (x + row * 9) % 15 == 0
+                i = 1 if (y % 4 == 3 or gap) else (4 if y % 4 == 0 else 3)
+                if (x * 7 + y * 3) % 13 == 0 and i > 1: i -= 1
+                c = rc("wood", i)
+            else:
+                row = y // 6
+                off = 3 if row % 2 else 0
+                cx = ((x + off) // 6) * 6 + 3 - off
+                cy = row * 6 + 3
+                dx_, dy_ = (x + .5 - cx) / 2.9, (y + .5 - cy) / 2.6
+                dd = dx_ * dx_ + dy_ * dy_
+                if dd > 1: c = rc("soil", 2)
+                else:
+                    lit = -(dx_ * .6 + dy_ * .8)
+                    c = rc("stone", 5 if lit > .45 else (4 if lit > 0 else (3 if dd < .7 else 2)))
+            if d < 1.4: c = c * .78
+            put(t, x, y, c)
+    return t
+
 def main():
     tiles = [
         ("grass", grass(1), []),
@@ -211,6 +247,9 @@ def main():
         tiles.append((f"soil-tilled-{m}", soil(m, 60 + m), []))
     for m in range(16):
         tiles.append((f"soil-wet-{m}", soil(m, 60 + m, wet=True), []))
+    for kind in ("straw", "wood", "stone"):
+        for m in range(16):
+            tiles.append((f"path-{kind}-{m}", placed_path(kind, m, 80 + m), [("path", True)]))
     sheet = np.zeros((ROWS * T, COLS * T, 4), dtype=np.uint8)
     for i, (_, img, _) in enumerate(tiles):
         r, c = divmod(i, COLS)
@@ -226,6 +265,21 @@ def main():
                   for i, (name, _, props) in enumerate(tiles)],
     }
     json.dump(meta, open(os.path.join(ROOT, "ground.json"), "w"), indent=2)
+    # item icons for the placeable paths: an isolated tile (mask 15) with a dark rim
+    items = os.path.join(ROOT, "..", "items")
+    os.makedirs(items, exist_ok=True)
+    for kind in ("straw", "wood", "stone"):
+        t = next(img for name, img, _ in tiles if name == f"path-{kind}-15").copy()
+        t[:, :, 3] = np.where(t[:, :, 3] > 0, 255, 0)
+        icon = blank()
+        icon[1:15, 1:15] = t[1:15, 1:15]
+        grassy = np.abs(icon[:, :, 1].astype(int) - icon[:, :, 0].astype(int)) > 25
+        icon[grassy & (icon[:, :, 1] > icon[:, :, 0])] = 0
+        m = icon[:, :, 3] > 0
+        pm = np.pad(m, 1)
+        edge = (pm[2:, 1:-1] | pm[:-2, 1:-1] | pm[1:-1, 2:] | pm[1:-1, :-2]) & ~m
+        icon[edge, :3] = hx("#20150d"); icon[edge, 3] = 255
+        Image.fromarray(icon, "RGBA").save(os.path.join(items, f"place.path-{kind}.png"))
     print("tiles:", len(tiles))
 
 if __name__ == "__main__":

@@ -11,8 +11,8 @@
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "assets": "python3 tools/art/make_sprites.py && python3 tools/art/make_stage2.py && python3 tools/art/make_stage3.py && python3 tools/art/make_tileset.py && node tools/build-farm-map.mjs",
-    "assets:audio": "python3 tools/art/make_audio.py && python3 tools/art/make_audio_stage2.py && python3 tools/art/make_audio_stage3.py",
+    "assets": "python3 tools/art/make_sprites.py && python3 tools/art/make_stage2.py && python3 tools/art/make_stage3.py && python3 tools/art/make_stage4.py && python3 tools/art/make_tileset.py && node tools/build-farm-map.mjs",
+    "assets:audio": "python3 tools/art/make_audio.py && python3 tools/art/make_audio_stage2.py && python3 tools/art/make_audio_stage3.py && python3 tools/art/make_audio_stage4.py",
     "assets:placeholders": "node tools/gen-placeholders.mjs && node tools/build-farm-map.mjs"
   },
   "engines": {
