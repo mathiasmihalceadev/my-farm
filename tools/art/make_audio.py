@@ -222,9 +222,12 @@ def music():
 
 if __name__ == "__main__":
     import os
-    os.makedirs("out", exist_ok=True)
-    for name, fn in (("topor", sfx_axe), ("tarnacop", sfx_pickaxe), ("stropitoare", sfx_water),
-                     ("pasi_iarba", sfx_steps), ("monede", sfx_coins), ("click", sfx_click),
-                     ("culege", sfx_harvest), ("tema_ferma", music)):
-        save(name, fn())
+    OUTD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "public", "assets", "audio")
+    os.makedirs(OUTD, exist_ok=True)
+    for name, fn in (("sfx_axe", sfx_axe), ("sfx_pickaxe", sfx_pickaxe), ("sfx_water", sfx_water),
+                     ("sfx_steps_grass", sfx_steps), ("sfx_coins", sfx_coins), ("sfx_click", sfx_click),
+                     ("sfx_harvest", sfx_harvest), ("music_farm", music)):
+        wav = os.path.join(OUTD, name + ".wav")
+        wavfile.write(wav, SR, (np.clip(fn(), -1, 1) * 32767).astype(np.int16))
+        os.system(f"ffmpeg -hide_banner -loglevel error -y -i {wav} -codec:a libmp3lame -b:a 160k {os.path.join(OUTD, name + '.mp3')} && rm {wav}")
         print("saved", name)

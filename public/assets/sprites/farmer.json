@@ -11,6 +11,21 @@
   "rows": [
     "walk-down",
     "walk-up",
-    "walk-right"
+    "walk-right",
+    "hoe-down",
+    "hoe-up",
+    "hoe-right",
+    "axe-down",
+    "axe-up",
+    "axe-right",
+    "pickaxe-down",
+    "pickaxe-up",
+    "pickaxe-right",
+    "water-down",
+    "water-up",
+    "water-right",
+    "scythe-down",
+    "scythe-up",
+    "scythe-right"
   ]
 }
