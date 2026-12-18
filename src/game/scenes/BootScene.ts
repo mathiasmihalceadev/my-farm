@@ -27,12 +27,21 @@ interface LoadedMap {
  * Loads and validates content and assets, sets up the shared services (settings, audio,
  * save storage), then shows the title screen (or starts a new game with `?start=new`).
  */
+/** Every character sheet animals are drawn with (variants and their `bare` looks). */
+function animalSheets(content: Content): string[] {
+  const out = new Set<string>();
+  for (const a of content.animals.values()) for (const v of a.variants) for (const s of [v.sprite, v.bare]) if (s) out.add(s);
+  return [...out];
+}
+
 export class BootScene extends Phaser.Scene {
   private content!: Content;
   private i18n!: I18n;
   private settings!: SettingsStore;
   private status!: Phaser.GameObjects.Text;
   private failed = false;
+  /** Animal character sheets that loaded, by sprite path (animals/chicken). */
+  private animalSheets = new Map<string, CharacterSheet>();
 
   constructor() {
     super('Boot');
@@ -57,6 +66,7 @@ export class BootScene extends Phaser.Scene {
     }
     for (const m of this.content.world.maps) this.load.json(`map:${m.id}`, assetPath.map(m.file));
     this.load.json('meta:farmer', assetPath.spriteMeta('farmer'));
+    for (const name of animalSheets(this.content)) if (hasAsset(assetPath.spriteMeta(name))) this.load.json(`meta:${name}`, assetPath.spriteMeta(name));
     // Optional art and sounds load only if present; missing ones get placeholders or stay silent.
     const sprites = new Set<string>();
     for (const def of this.content.objects.values()) {
@@ -114,6 +124,13 @@ export class BootScene extends Phaser.Scene {
     try {
       const sheet = CharacterSheetSchema.parse(this.cache.json.get('meta:farmer'));
       this.load.spritesheet(textureKey.character('farmer'), assetPath.sprite('farmer'), { frameWidth: sheet.frame[0], frameHeight: sheet.frame[1] });
+      for (const name of animalSheets(this.content)) {
+        const meta = this.cache.json.get(`meta:${name}`) as unknown;
+        if (!meta || !hasAsset(assetPath.sprite(name))) continue;
+        const s = CharacterSheetSchema.parse(meta);
+        this.animalSheets.set(name, s);
+        this.load.spritesheet(textureKey.character(name), assetPath.sprite(name), { frameWidth: s.frame[0], frameHeight: s.frame[1] });
+      }
       const tilesets = this.tilesetsOf(maps);
       for (const [path, ts] of tilesets) this.load.image(textureKey.tileset(ts.name), resolveAssetPath(path, ts.image));
       this.load.once(Phaser.Loader.Events.COMPLETE, () => this.finish(maps, sheet));
@@ -157,6 +174,10 @@ export class BootScene extends Phaser.Scene {
         this.cache.tilemap.add(m.id, { format: Phaser.Tilemaps.Formats.TILED_JSON, data: embedded });
       }
       createCharacterAnimations(this, 'farmer', sheet);
+      for (const [name, s] of this.animalSheets) {
+        createCharacterAnimations(this, name, s, true);
+        this.registry.set(`sheet:${name}`, s);
+      }
 
       const audio = new AudioDirector(this.game);
       const applyVolumes = () => {

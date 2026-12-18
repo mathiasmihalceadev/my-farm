@@ -8,8 +8,8 @@ const objects = loadContent().objects;
 describe('map: farm.json', () => {
   const farm = parseTiledMap(farmSource(), objects);
 
-  it('is 64x44 tiles of 16 px', () => {
-    expect([farm.width, farm.height, farm.tileSize]).toEqual([64, 44, 16]);
+  it('is 64x48 tiles of 16 px', () => {
+    expect([farm.width, farm.height, farm.tileSize]).toEqual([64, 48, 16]);
   });
 
   it('has a blocked border and out-of-bounds counts as blocked', () => {

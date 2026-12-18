@@ -1,4 +1,4 @@
-// Builds public/assets/maps/farm.json (Tiled JSON, 64x44 tiles of 16 px).
+// Builds public/assets/maps/farm.json (Tiled JSON, 64x48 tiles of 16 px).
 // Layers: ground, objects, collision, zones. Deterministic (fixed seeds).
 // Objects are Tiled point objects placed at the sprite anchor (bottom-centre);
 // their "type" is the content ID from src/content/objects.json.
@@ -16,7 +16,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const T = 16;
 /** World size in tiles. */
 const WW = 64;
-const WH = 44;
+const WH = 48;
 /** Where the v0.1 farm sits in the world (tiles). Must match FARM_V1_OFFSET in src/sim/systems/save/migrations.ts. */
 const OX = 16;
 const OY = 12;

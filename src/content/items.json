@@ -80,7 +80,8 @@
     {
       "id": "item.hay",
       "category": "material",
-      "sellPrice": 1
+      "sellPrice": 1,
+      "buyPrice": 15
     },
     {
       "id": "seed.radish",
@@ -278,6 +279,89 @@
     {
       "id": "place.path-stone",
       "category": "placeable"
+    },
+    {
+      "id": "place.coop",
+      "category": "placeable",
+      "buyPrice": 1000,
+      "maxStack": 1
+    },
+    {
+      "id": "place.barn",
+      "category": "placeable",
+      "buyPrice": 2000,
+      "maxStack": 1
+    },
+    {
+      "id": "animal.chicken",
+      "category": "animal",
+      "buyPrice": 300,
+      "onBuy": "adoptAnimal"
+    },
+    {
+      "id": "animal.duck",
+      "category": "animal",
+      "buyPrice": 500,
+      "onBuy": "adoptAnimal"
+    },
+    {
+      "id": "animal.goat",
+      "category": "animal",
+      "buyPrice": 900,
+      "onBuy": "adoptAnimal"
+    },
+    {
+      "id": "animal.cow",
+      "category": "animal",
+      "buyPrice": 1200,
+      "onBuy": "adoptAnimal"
+    },
+    {
+      "id": "animal.sheep",
+      "category": "animal",
+      "buyPrice": 1400,
+      "onBuy": "adoptAnimal"
+    },
+    {
+      "id": "animal.pig",
+      "category": "animal",
+      "buyPrice": 1600,
+      "onBuy": "adoptAnimal"
+    },
+    {
+      "id": "product.egg",
+      "category": "product",
+      "sellPrice": 40
+    },
+    {
+      "id": "product.egg-brown",
+      "category": "product",
+      "sellPrice": 40
+    },
+    {
+      "id": "product.feather",
+      "category": "product",
+      "sellPrice": 90
+    },
+    {
+      "id": "product.milk",
+      "category": "product",
+      "sellPrice": 100
+    },
+    {
+      "id": "product.goat-milk",
+      "category": "product",
+      "sellPrice": 140
+    },
+    {
+      "id": "product.wool",
+      "category": "product",
+      "sellPrice": 240
+    },
+    {
+      "id": "product.truffle",
+      "category": "product",
+      "sellPrice": 200
     }
   ]
 }

@@ -3,6 +3,7 @@ import type { GameState, TilePos } from '../../core/types';
 import type { MapRegistry } from '../map/map';
 import type { SoilTile } from '../farming';
 import type { GroundItem } from '../inventory';
+import type { Animal } from '../animals';
 
 /** What the save code may read and write. */
 export interface SaveContext {
@@ -98,4 +99,32 @@ const groundLayer: MapLayer = {
 };
 
 /** Per-map layers in restore order. */
-export const MAP_LAYERS: readonly MapLayer[] = [soilLayer, pathsLayer, groundLayer];
+/** Animals (each in the chunk of its feet). */
+const animalsLayer: MapLayer = {
+  id: 'animals',
+  collect(ctx, mapId) {
+    const ts = ctx.maps.get(mapId).tileSize;
+    return (ctx.state.animals?.maps[mapId]?.animals ?? []).map((a) => ({
+      tile: { x: Math.floor(a.x / ts), y: Math.floor((a.y - 1) / ts) },
+      entry: structuredClone(a),
+    }));
+  },
+  restore(ctx, mapId, entries, warn) {
+    const animals: Animal[] = [];
+    for (const e of entries) {
+      if (!isRecord(e) || !isInt(e.id) || typeof e.type !== 'string' || typeof e.x !== 'number' || typeof e.y !== 'number') continue;
+      const def = ctx.content.animals.get(e.type);
+      if (!def) {
+        warn(`unknown animal ${e.type} removed`);
+        continue;
+      }
+      const a = e as unknown as Animal;
+      if (!def.variants[a.variant]) a.variant = 0;
+      animals.push(a);
+    }
+    animals.sort((a, b) => a.id - b.id);
+    (ctx.state.animals.maps[mapId] ??= { animals: [] }).animals = animals;
+  },
+};
+
+export const MAP_LAYERS: readonly MapLayer[] = [soilLayer, pathsLayer, groundLayer, animalsLayer];

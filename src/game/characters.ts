@@ -9,8 +9,11 @@ export interface AnimChoice {
 
 const animKey = (character: string, row: string) => `${character}.${row}`;
 
-/** Registers one Phaser animation per row of the sheet, as described in its sibling JSON. */
-export function createCharacterAnimations(scene: Phaser.Scene, character: string, sheet: CharacterSheet): void {
+/**
+ * Registers one Phaser animation per row of the sheet, as described in its sibling JSON.
+ * Walk rows loop; other rows play once, unless `loopAll` (animals: idle and eat loop too).
+ */
+export function createCharacterAnimations(scene: Phaser.Scene, character: string, sheet: CharacterSheet, loopAll = false): void {
   const texture = scene.textures.get(textureKey.character(character));
   const columns = Math.max(1, Math.floor(texture.getSourceImage().width / sheet.frame[0]));
   sheet.rows.forEach((row, r) => {
@@ -20,8 +23,8 @@ export function createCharacterAnimations(scene: Phaser.Scene, character: string
     scene.anims.create({
       key,
       frames: scene.anims.generateFrameNumbers(textureKey.character(character), { start: r * columns, end: r * columns + columns - 1 }),
-      frameRate: sheet.fps[kind] ?? (kind === 'walk' ? 8 : 12),
-      repeat: kind === 'walk' ? -1 : 0,
+      frameRate: sheet.fps[kind] ?? (kind === 'walk' ? 8 : loopAll ? 5 : 12),
+      repeat: kind === 'walk' || loopAll ? -1 : 0,
     });
   });
 }

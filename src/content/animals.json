@@ -1,0 +1,133 @@
+{
+  "homes": [
+    {
+      "object": "object.coop",
+      "kind": "coop",
+      "capacity": 6,
+      "hay": 30
+    },
+    {
+      "object": "object.barn",
+      "kind": "barn",
+      "capacity": 6,
+      "hay": 30
+    }
+  ],
+  "rules": {
+    "feed": "item.hay",
+    "outsideFromMinute": 420,
+    "homeAtMinute": 1110,
+    "wanderRadius": 5,
+    "petFriendship": 15,
+    "fedFriendship": 5,
+    "hungryFriendship": -20,
+    "maxFriendship": 1000
+  },
+  "animals": [
+    {
+      "id": "animal.chicken",
+      "home": "coop",
+      "everyDays": 1,
+      "speed": 18,
+      "collider": {
+        "w": 8,
+        "h": 5
+      },
+      "variants": [
+        {
+          "sprite": "animals/chicken",
+          "product": "product.egg"
+        },
+        {
+          "sprite": "animals/hen-brown",
+          "product": "product.egg-brown"
+        }
+      ]
+    },
+    {
+      "id": "animal.duck",
+      "home": "coop",
+      "everyDays": 2,
+      "speed": 16,
+      "collider": {
+        "w": 8,
+        "h": 5
+      },
+      "variants": [
+        {
+          "sprite": "animals/duck",
+          "product": "product.feather"
+        }
+      ]
+    },
+    {
+      "id": "animal.goat",
+      "home": "barn",
+      "everyDays": 2,
+      "speed": 14,
+      "collider": {
+        "w": 12,
+        "h": 6
+      },
+      "variants": [
+        {
+          "sprite": "animals/goat",
+          "product": "product.goat-milk"
+        }
+      ]
+    },
+    {
+      "id": "animal.cow",
+      "home": "barn",
+      "everyDays": 1,
+      "speed": 12,
+      "collider": {
+        "w": 16,
+        "h": 7
+      },
+      "variants": [
+        {
+          "sprite": "animals/cow",
+          "product": "product.milk"
+        },
+        {
+          "sprite": "animals/cow-brown",
+          "product": "product.milk"
+        }
+      ]
+    },
+    {
+      "id": "animal.sheep",
+      "home": "barn",
+      "everyDays": 3,
+      "speed": 13,
+      "collider": {
+        "w": 14,
+        "h": 6
+      },
+      "variants": [
+        {
+          "sprite": "animals/sheep",
+          "product": "product.wool",
+          "bare": "animals/sheep-shorn"
+        }
+      ]
+    },
+    {
+      "id": "animal.pig",
+      "home": "barn",
+      "everyDays": 2,
+      "speed": 12,
+      "collider": {
+        "w": 14,
+        "h": 6
+      },
+      "variants": [
+        {
+          "sprite": "animals/pig",
+          "product": "product.truffle"
+        }
+      ]
+    }
+  ]
+}

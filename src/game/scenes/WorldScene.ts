@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { isEdible, type Content } from '../../content';
 import {
+  anchorForTile,
   connectionMask,
   cropStage,
   frontTile,
@@ -13,6 +14,7 @@ import {
   isWet,
   objectTile,
   pathsOf,
+  placementFootprint,
   placementProblem,
   plantingProblem,
   soilOf,
@@ -30,6 +32,7 @@ import { chooseAnim, firstFrameOf } from '../characters';
 import { DEPTH, GAME_HEIGHT, GAME_WIDTH, REG, TILE } from '../config';
 import { nightFactor } from '../dayNight';
 import { cameraBounds, followZoom } from '../scaling';
+import { AnimalsView } from '../animalsView';
 import type { UIScene } from './UIScene';
 
 interface ObjectView {
@@ -108,6 +111,7 @@ export class WorldScene extends Phaser.Scene {
   private renderedFarmRev = -1;
   private rain!: Phaser.GameObjects.Particles.ParticleEmitter;
   private rainTint!: Phaser.GameObjects.Rectangle;
+  private animals: AnimalsView | null = null;
   /** Area the camera may show (the map, or a screen centred on a small map). */
   private view = { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
   private rainSound: Phaser.Sound.BaseSound | null = null;
@@ -248,6 +252,8 @@ export class WorldScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       subs.forEach((off) => off());
       this.stopRainSound();
+      this.animals?.destroy();
+      this.animals = null;
     });
   }
 
@@ -298,6 +304,8 @@ export class WorldScene extends Phaser.Scene {
     this.night = this.add.rectangle(this.view.x, this.view.y, this.view.width, this.view.height, nightColor, 0).setOrigin(0).setDepth(DEPTH.night);
     this.debug = this.add.graphics().setDepth(DEPTH.debug);
     this.buildRain();
+    this.animals?.destroy();
+    this.animals = new AnimalsView(this, this.sim, this.map.id);
     this.syncObjects();
     this.syncFarm();
     this.syncFloor();
@@ -738,6 +746,7 @@ export class WorldScene extends Phaser.Scene {
     this.syncFloor();
     this.syncWeather();
     this.syncGroundItems(time);
+    this.animals?.sync(time);
     this.syncPlayer();
     this.drawTarget();
     this.drawNight();
@@ -830,17 +839,21 @@ export class WorldScene extends Phaser.Scene {
       this.target.fillStyle(0xfaf8f0, 0.12).fillRect(t.x * TILE + 1, t.y * TILE + 1, TILE - 2, TILE - 2);
       return;
     }
-    // Placement preview: green where it fits, red where it does not.
+    // Placement preview: green where it fits, red where it does not; buildings show their whole footprint.
     const color = place.ok ? 0x93c04f : 0xd36a43;
-    this.target.fillStyle(color, 0.35).fillRect(t.x * TILE, t.y * TILE, TILE, TILE);
-    this.target.lineStyle(1, color, 1).strokeRect(t.x * TILE + 0.5, t.y * TILE + 0.5, TILE - 1, TILE - 1);
+    const item = this.sim.state.inventory.slots[this.sim.state.inventory.selected]?.item ?? '';
+    const foot = isPlaceable(this.content, item) ? placementFootprint(this.sim, item, t, TILE) : { topLeft: t, tiles: [t] };
+    for (const f of foot.tiles) this.target.fillStyle(color, 0.35).fillRect(f.x * TILE, f.y * TILE, TILE, TILE);
+    const fw = foot.tiles.length ? Math.max(...foot.tiles.map((f) => f.x)) - foot.topLeft.x + 1 : 1;
+    const fh = foot.tiles.length ? Math.max(...foot.tiles.map((f) => f.y)) - foot.topLeft.y + 1 : 1;
+    this.target.lineStyle(1, color, 1).strokeRect(foot.topLeft.x * TILE + 0.5, foot.topLeft.y * TILE + 0.5, fw * TILE - 1, fh * TILE - 1);
     const def = place.object ? this.content.objects.get(place.object) : undefined;
     if (place.ok && def) {
-      const y = (t.y + 1) * TILE;
+      const at = fw > 1 || fh > 1 ? anchorForTile(foot.topLeft, TILE, def) : { x: t.x * TILE + TILE / 2, y: (t.y + 1) * TILE };
       this.ghost
         .setTexture(textureKey.sprite(def.sprite), def.frames ? 0 : undefined)
-        .setPosition(t.x * TILE + TILE / 2, y)
-        .setDepth(DEPTH.objects + y)
+        .setPosition(at.x, at.y)
+        .setDepth(DEPTH.objects + at.y)
         .setVisible(true);
     }
   }

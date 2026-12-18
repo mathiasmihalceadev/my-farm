@@ -528,6 +528,44 @@
         "h": 16
       },
       "solid": false
+    },
+    {
+      "id": "object.coop",
+      "sprite": "coop",
+      "size": [
+        48,
+        64
+      ],
+      "collision": {
+        "x": -24,
+        "y": -32,
+        "w": 48,
+        "h": 32
+      },
+      "shadow": [
+        44,
+        8
+      ],
+      "item": "place.coop"
+    },
+    {
+      "id": "object.barn",
+      "sprite": "barn",
+      "size": [
+        96,
+        96
+      ],
+      "collision": {
+        "x": -40,
+        "y": -48,
+        "w": 80,
+        "h": 48
+      },
+      "shadow": [
+        88,
+        10
+      ],
+      "item": "place.barn"
     }
   ]
 }

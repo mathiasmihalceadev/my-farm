@@ -11,6 +11,14 @@
     {
       "item": "place.chest",
       "object": "object.chest"
+    },
+    {
+      "item": "place.coop",
+      "object": "object.coop"
+    },
+    {
+      "item": "place.barn",
+      "object": "object.barn"
     }
   ],
   "paths": [

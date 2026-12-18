@@ -11,6 +11,7 @@ import { createEnergySystem } from './systems/energy';
 import { createFarmingSystem } from './systems/farming';
 import { createInventorySystem } from './systems/inventory';
 import { createPlayerSystem } from './systems/player';
+import { createAnimalsSystem } from './systems/animals';
 import { createSaveSystem, loadGame, type LoadResult } from './systems/save';
 import { createShopSystem } from './systems/shop';
 import { createStorageSystem } from './systems/storage';
@@ -47,6 +48,18 @@ export { isWet, WEATHERS, type Weather, type WeatherState } from './systems/weat
 export { changeMoney, moneyOf } from './systems/economy';
 export { fruitPlantOf, plantingProblem, treeForSeed } from './systems/trees';
 export { buyPriceOf, isShopOpenAt, sellPriceOf, shopAt, type ShopState } from './systems/shop';
+export {
+  animalAt,
+  animalsOf,
+  homeDoor,
+  homeInfo,
+  productOf,
+  spriteOf,
+  type Animal,
+  type AnimalActivity,
+  type AnimalsState,
+  type HomeInfo,
+} from './systems/animals';
 export { craftProblem } from './systems/crafting';
 export { chestItems, chestSlotsOf, isChestEmpty, openChest, type SlotRef, type StorageState } from './systems/storage';
 export {
@@ -58,6 +71,7 @@ export {
   pathAt,
   pathDefOf,
   pathsOf,
+  placementFootprint,
   placementProblem,
   rebuildFloor,
   type BuildingState,
@@ -93,6 +107,8 @@ export function defaultSystems(): System[] {
     createToolsSystem(),
     createEnergySystem(),
     createEconomySystem(),
+    // Before clearing, trees, farming and building: an animal on a tile takes the click, a home with animals resists pick-up.
+    createAnimalsSystem(),
     createClearingSystem(),
     createTreesSystem(),
     createFarmingSystem(),

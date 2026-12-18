@@ -103,3 +103,12 @@ public/assets/
 - Files are found by prefix: `sfx_*` effects, `music_*` music, `amb_*` ambience loops. Loops start after the
   player's first click or key press (browser autoplay rules); levels are set by the game (music ≈45%,
   ambience ≈35% of the settings volume), so master them at full level.
+
+## Animals (v0.2)
+
+- `sprites/animals/<name>.png` + `<name>.json`: character sheets. JSON: `frame` [w, h] (24×24 small animals,
+  32×32 large), `mirrorLeft`, `rows` (`idle-down`, `idle-up`, `walk-right`, `eat-right`); 4 frames per row,
+  feet on the bottom edge. Every row loops in game. `animals.json` names the sheets per variant (and the
+  `bare` sheet of a shorn sheep).
+- `items/animal.<name>.png`, `items/place.coop.png`, `items/place.barn.png`: 16×16 icons made by
+  `tools/art/gemini/make_animal_icons.py` from the sprites.

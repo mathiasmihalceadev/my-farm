@@ -25,6 +25,10 @@ const DEBUG_KEYS = [...HOTBAR_KEYS, ...HOTBAR_KEYS.map((k) => `⇧${k}`)];
 const REJECT_NOTICES: Record<string, I18nKey> = {
   notEnoughMoney: 'notice.notEnoughMoney',
   noRoom: 'notice.noRoom',
+  'noHome.coop': 'notice.noHome.coop',
+  'noHome.barn': 'notice.noHome.barn',
+  'homeFull.coop': 'notice.homeFull.coop',
+  'homeFull.barn': 'notice.homeFull.barn',
 };
 
 interface DebugItem {
@@ -174,6 +178,11 @@ export class UIScene extends Phaser.Scene {
       ),
       this.sim.events.on('treeNeedsSpace', () => this.showNotice(this.i18n.t('notice.treeNeedsSpace'))),
       this.sim.events.on('chestNotEmpty', () => this.showNotice(this.i18n.t('notice.chestNotEmpty'))),
+      this.sim.events.on('homeInspected', (e) =>
+        this.showNotice(this.i18n.t(`notice.home.${e.kind}` as I18nKey, { animals: e.animals, capacity: e.capacity, hay: e.hay, maxHay: e.maxHay })),
+      ),
+      this.sim.events.on('homeFed', (e) => this.showNotice(this.i18n.t('notice.homeFed', { count: e.count, hay: e.hay }))),
+      this.sim.events.on('animalAdopted', (e) => this.showNotice(this.i18n.t('notice.animalAdopted', { name: this.i18n.t(`items.${e.type}` as I18nKey) }))),
       this.sim.events.on('moneyChanged', (e) => {
         if (e.reason === 'passOut') this.passOutLoss = -e.delta;
       }),
@@ -569,6 +578,7 @@ export class UIScene extends Phaser.Scene {
         run: () => this.sim.dispatch({ type: 'debugGiveItems', items: this.content.balance.debug.placeableKit }),
       },
       { label: () => this.i18n.t('debug.growTrees'), run: () => this.sim.dispatch({ type: 'debugGrowTrees' }) },
+      { label: () => this.i18n.t('debug.animalProducts'), run: () => this.sim.dispatch({ type: 'debugAnimalProducts' }) },
       {
         label: () => this.i18n.t('debug.saveNow'),
         run: () => void saveGame(this, this.sim).catch(() => this.showNotice(this.i18n.t('notice.saveFailed'))),

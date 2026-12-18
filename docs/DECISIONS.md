@@ -4,10 +4,16 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-19 | Animals are bought at the cart as items with `onBuy: "adoptAnimal"`: the cart dispatches that command instead of filling the inventory, and charges only if it succeeds | The shop stays ignorant of animals; any future "delivered" purchase (a pet, a building upgrade) reuses the same hook |
+| 2026-12-19 | Feeding is per home: hay put into a coop or barn feeds its animals one a day (hungry ones eat at once); a fed animal makes its product every `everyDays` fed days, collected with a right click on the animal | One action per day per building instead of per animal; products in a bubble are easy to see |
+| 2026-12-19 | No interiors yet: animals wander near their door by day and are hidden "inside" at night and on rainy days | Interiors need the map system's second map; the outside behaviour already reads well and keeps v0.2 small |
+| 2026-12-19 | Animals use their own seeded random stream (`animals.rng`) | Their wandering never changes crops, regrowth or weather for the same seed |
+| 2026-12-19 | Buildings are placed with the pointer on the middle of their bottom row; every footprint tile must be free | Feels like placing a fence; the same rule works for any building size |
+| 2026-12-19 | Farm map grew to 64×48 during v0.2 (pasture room); pre-release v0.2 saves may see a slightly different wild area | v0.2 is not released; v0.1 saves migrate exactly (the v0.1 farm and its IDs are unchanged) |
 | 2026-12-19 | Every crop uses a 5-stage sheet of 16×32 frames (`frame` in crops.json, default [16,32]); the 4 v0.1 crops switched to it too | One look for all 15 crops; tall plants (corn, sunflower) can rise into the tile above |
 | 2026-12-19 | One harvest must pay back its seed (unit test); regrowing crops give 2-3 items per harvest | Keeps new crops worth planting without a spreadsheet; regrowers stay ahead long-term, as in the GDD |
 | 2026-12-19 | The cart's buy list is paged (arrows, mouse wheel), with long names shortened and shown whole on hover | 19 items no longer fit one panel; paging scales to any stock without a bigger window |
-| 2026-12-19 | v0.2 farm is 64×44 tiles; the v0.1 farm is generated unchanged (same seed, same object IDs) and placed at (16,12); save migration 1 → 2 shifts `map.farm` by that offset | Old saves keep every crop, fence and cleared tile in place without a lookup table; the farmyard gets room on every side for the camera |
+| 2026-12-19 | v0.2 farm is 64×48 tiles; the v0.1 farm is generated unchanged (same seed, same object IDs) and placed at (16,12); save migration 1 → 2 shifts `map.farm` by that offset | Old saves keep every crop, fence and cleared tile in place without a lookup table; the farmyard gets room on every side for the camera |
 | 2026-12-19 | The camera follows the farmer's body with no lag, bounded by the map; a map smaller than the screen is centred | Hard follow keeps pixel art crisp (no sub-pixel drift between sprites and tiles); the centring rule is ready for interiors |
 | 2026-12-19 | Tests find the farm's places from its zones (`farmPlaces()`), not from fixed tile numbers | The farm will keep growing; tests should not break when it does |
 | 2026-12-19 | Two `exit` zones (east road, north trail) end at the blocked map edge | Ready-made connections for the v0.3 world without opening them yet |

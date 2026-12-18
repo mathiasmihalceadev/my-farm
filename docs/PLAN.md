@@ -99,7 +99,7 @@ Each step is merged to `main` after the owner approves its playable build. Every
 `typecheck`, `lint`, `test` and `test:e2e` green and adds a Playwright test of its main flow.
 
 ## Step 1 — Bigger farm, camera follows the farmer
-- Farm map 64×44 tiles (`tools/build-farm-map.mjs`). The v0.1 farm sits unchanged at (16,12) with the
+- Farm map 64×48 tiles (`tools/build-farm-map.mjs`). The v0.1 farm sits unchanged at (16,12) with the
   same object IDs; around it: forest edge, wild land with its own character per side (west woods and rocks,
   north meadow with flowers, east birches, south woods), a clear pasture south of the farmyard for animals,
   and two trails out of the farm (east road, north trail) marked by `exit` zones for v0.3.

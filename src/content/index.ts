@@ -10,7 +10,9 @@ import recipesJson from './recipes.json';
 import shopJson from './shop.json';
 import buildingJson from './building.json';
 import tasksJson from './tasks.json';
+import animalsJson from './animals.json';
 import {
+  AnimalsSchema,
   BalanceSchema,
   BuildingSchema,
   CropsSchema,
@@ -26,7 +28,7 @@ import {
   type Content,
 } from './schema';
 
-export type { Balance, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
+export type { AnimalDef, AnimalsDef, Balance, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -40,6 +42,7 @@ export interface RawContent {
   shop: unknown;
   building: unknown;
   tasks: unknown;
+  animals: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -54,6 +57,7 @@ export const bundledContent: RawContent = {
   shop: shopJson,
   building: buildingJson,
   tasks: tasksJson,
+  animals: animalsJson,
 };
 
 export class ContentError extends Error {}
@@ -87,6 +91,9 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   const shops = byKey('shop.json', parse('shop.json', ShopsSchema, raw.shop).shops, (s) => s.id);
   const building = parse('building.json', BuildingSchema, raw.building);
   const tasks = byKey('tasks.json', parse('tasks.json', TasksSchema, raw.tasks).tasks, (t) => t.id);
+  const animalsFile = parse('animals.json', AnimalsSchema, raw.animals);
+  const animals = byKey('animals.json', animalsFile.animals, (a) => a.id);
+  const animalHomes = byKey('animals.json', animalsFile.homes, (h) => h.object);
 
   const mapIds = new Set(world.maps.map((m) => m.id));
   if (mapIds.size !== world.maps.length) throw new ContentError('world.json: duplicate map id');
@@ -200,7 +207,19 @@ export function loadContent(raw: RawContent = bundledContent): Content {
       if (itemId.safeParse(value).success) needItem('tasks.json', value);
       else if (value.startsWith('object.')) needObject('tasks.json', value);
     }
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks };
+  // Animals: homes are objects, every animal has a home kind, an item sold at the cart and products that exist.
+  const kinds = new Set(animalHomes.size ? [...animalHomes.values()].map((h) => h.kind) : []);
+  for (const h of animalHomes.values()) needObject('animals.json', h.object);
+  needItem('animals.json', animalsFile.rules.feed);
+  for (const a of animals.values()) {
+    if (!kinds.has(a.home)) throw new ContentError(`animals.json: ${a.id} lives in "${a.home}", which no home provides`);
+    needItem('animals.json', a.id);
+    if (items.get(a.id)?.category !== 'animal') throw new ContentError(`animals.json: item ${a.id} must have category "animal"`);
+    for (const v of a.variants) needItem('animals.json', v.product);
+  }
+  for (const item of items.values())
+    if (item.category === 'animal' && !animals.has(item.id)) throw new ContentError(`items.json: animal item ${item.id} has no entry in animals.json`);
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules };
 }
 
 /** Stack limit of an item: tools never stack. */

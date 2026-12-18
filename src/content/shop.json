@@ -25,7 +25,16 @@
         "sapling.apple",
         "sapling.blackberry",
         "tool.pickaxe",
-        "tool.scythe"
+        "tool.scythe",
+        "item.hay",
+        "place.coop",
+        "place.barn",
+        "animal.chicken",
+        "animal.duck",
+        "animal.goat",
+        "animal.cow",
+        "animal.sheep",
+        "animal.pig"
       ]
     }
   ]

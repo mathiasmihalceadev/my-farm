@@ -65,7 +65,7 @@ imports one back. Code: `src/sim/systems/save` (format, migrations) and `src/gam
   in a chain up to the current version. A save newer than the game is refused. Each old version gets a
   fixture in `tests/fixtures/save-v<n>.json` (`WRITE_SAVE_FIXTURE=1 npx vitest run tests/unit/save.test.ts`
   writes the current one) and a test that loads it.
-- **History.** 1 → 2 (v0.2): the farm map grew from 32×18 to 64×44 tiles with the v0.1 farm placed at
+- **History.** 1 → 2 (v0.2): the farm map grew from 32×18 to 64×48 tiles with the v0.1 farm placed at
   `FARM_V1_OFFSET` (16,12); the migration moves the player and every entry of `map.farm` by that offset
   and re-chunks them. Authored object IDs of the v0.1 farm did not change, so `removed` lists still apply.
 - **Adding per-map state** (animals, machines): add a `MapLayer` to `MAP_LAYERS` in

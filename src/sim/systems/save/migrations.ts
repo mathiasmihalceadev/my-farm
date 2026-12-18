@@ -40,7 +40,7 @@ const rec = (v: unknown): v is Record<string, unknown> => v !== null && typeof v
 const xy = (v: unknown): v is Record<string, unknown> & XY => rec(v) && typeof v.x === 'number' && typeof v.y === 'number';
 const key = (tile: XY) => `${Math.floor(tile.x / CHUNK)},${Math.floor(tile.y / CHUNK)}`;
 
-/** 1 -> 2: the farm map grew to 64×44; shift the player and every per-tile entry of `map.farm`, re-chunked. */
+/** 1 -> 2: the farm map grew to 64×48; shift the player and every per-tile entry of `map.farm`, re-chunked. */
 function farmGrew(save: RawSave): RawSave {
   const dx = FARM_V1_OFFSET.x;
   const dy = FARM_V1_OFFSET.y;

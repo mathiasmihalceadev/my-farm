@@ -3,7 +3,7 @@ import { z } from 'zod';
 const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}\\.[a-z0-9-]+$`), `must look like ${prefix}.some-name`);
 const minute = z.number().int().min(0).max(48 * 60);
 /** Any inventory item: materials, seeds, tools, food (later crops, placeables). */
-export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
+export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
 const objectId = id('object');
 const soundKey = z.string().regex(/^[a-z0-9_]+$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -116,7 +116,12 @@ export const ObjectsSchema = z.object({ objects: z.array(ObjectDefSchema) });
 
 export const ItemDefSchema = z.object({
   id: itemId,
-  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable']),
+  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable', 'product', 'animal']),
+  /**
+   * Command the cart dispatches with `{ item }` instead of putting the bought item in the inventory
+   * (animals: `adoptAnimal`). The purchase only goes through if the command succeeds.
+   */
+  onBuy: z.string().regex(/^[a-z][a-zA-Z]*$/).optional(),
   /** Defaults to balance.inventory.maxStack; tools never stack. */
   maxStack: z.number().int().positive().optional(),
   sellPrice: z.number().int().min(0).optional(),
@@ -170,6 +175,44 @@ export const TreeDefSchema = z.object({
     .optional(),
 });
 export const TreesSchema = z.object({ trees: z.array(TreeDefSchema) });
+
+const spritePath = z.string().regex(/^[a-z0-9-]+(\/[a-z0-9-]+)*$/);
+
+export const AnimalDefSchema = z.object({
+  /** Same ID as the item sold at the cart (animal.chicken). */
+  id: id('animal'),
+  /** Kind of home it lives in (`homes[].kind`). */
+  home: z.string().regex(/^[a-z-]+$/),
+  /** Days between products, counted on fed days. */
+  everyDays: z.number().int().positive(),
+  /** Walking speed in px per second. */
+  speed: z.number().positive(),
+  /** Feet box in px, centred on the anchor (bottom-centre). */
+  collider: z.object({ w: z.number().positive(), h: z.number().positive() }),
+  /**
+   * Looks, picked at random on purchase. `sprite`: character sheet under public/assets/sprites with its JSON;
+   * `product`: what this look gives; `bare`: sheet shown while the product grows back (shorn sheep).
+   */
+  variants: z.array(z.object({ sprite: spritePath, product: itemId, bare: spritePath.optional() })).min(1),
+});
+export const AnimalsSchema = z.object({
+  /** Buildings animals live in; `hay` is the most feed the building holds. */
+  homes: z.array(z.object({ object: objectId, kind: z.string().regex(/^[a-z-]+$/), capacity: z.number().int().positive(), hay: z.number().int().positive() })),
+  rules: z.object({
+    /** Item eaten from the home, one per animal per day. */
+    feed: itemId,
+    /** Animals go out after this minute of the day and head home at `homeAtMinute`. */
+    outsideFromMinute: minute,
+    homeAtMinute: minute,
+    /** How far from its door (tiles) an animal wanders. */
+    wanderRadius: z.number().int().positive(),
+    petFriendship: z.number().int(),
+    fedFriendship: z.number().int(),
+    hungryFriendship: z.number().int(),
+    maxFriendship: z.number().int().positive(),
+  }),
+  animals: z.array(AnimalDefSchema),
+});
 
 export const CropDefSchema = z.object({
   /** Same ID as the item it yields (crop.radish). */
@@ -259,6 +302,8 @@ export type RecipeDef = z.infer<typeof RecipeDefSchema>;
 export type ShopDef = z.infer<typeof ShopDefSchema>;
 export type BuildingDef = z.infer<typeof BuildingSchema>;
 export type TaskDef = z.infer<typeof TaskDefSchema>;
+export type AnimalDef = z.infer<typeof AnimalDefSchema>;
+export type AnimalsDef = z.infer<typeof AnimalsSchema>;
 
 export interface Content {
   balance: Balance;
@@ -274,4 +319,8 @@ export interface Content {
   building: BuildingDef;
   /** In list order (the order shown to the player). */
   tasks: ReadonlyMap<string, TaskDef>;
+  animals: ReadonlyMap<string, AnimalDef>;
+  /** Animal homes by object ID, and the shared animal rules. */
+  animalHomes: ReadonlyMap<string, AnimalsDef['homes'][number]>;
+  animalRules: AnimalsDef['rules'];
 }

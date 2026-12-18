@@ -95,26 +95,44 @@ export function connectionMask(ctx: SimContext, mapId: string, tile: TilePos): n
 }
 
 /**
+ * Tiles an object placeable would cover when placed at `tile`, and the top-left one (what addObject takes).
+ * `tile` is the middle of the bottom row of the footprint, so a building stands on the tile under the
+ * pointer like a fence does. Paths and 1×1 objects cover just `tile`.
+ */
+export function placementFootprint(ctx: SimContext, item: string, tile: TilePos, tileSize = 16): { topLeft: TilePos; tiles: TilePos[] } {
+  const def = ctx.content.objects.get(placeableObjectOf(ctx.content, item) ?? '');
+  const fw = def ? Math.max(1, Math.round(def.collision.w / tileSize)) : 1;
+  const fh = def ? Math.max(1, Math.round(def.collision.h / tileSize)) : 1;
+  const topLeft = { x: tile.x - Math.floor((fw - 1) / 2), y: tile.y - (fh - 1) };
+  const tiles: TilePos[] = [];
+  for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) tiles.push({ x: topLeft.x + x, y: topLeft.y + y });
+  return { topLeft, tiles };
+}
+
+/**
  * Why the item cannot be placed on the tile, or null if it can.
- * Objects: open ground or a path, nothing on it, no tilled soil, not a zone that must stay
- * clear, and not under the player if the object is solid. Paths: open ground with no path,
- * object or tilled soil.
+ * Objects: every tile of the footprint is open ground or a path, with nothing on it, no tilled soil, not
+ * in a zone that must stay clear, and not under the player if the object is solid. Paths: open ground with
+ * no path, object or tilled soil.
  */
 export function placementProblem(ctx: SimContext, mapId: string, item: string, tile: TilePos): PlacementProblem | null {
   const map = ctx.maps.get(mapId);
   const objectType = placeableObjectOf(ctx.content, item);
   const path = pathDefOf(ctx.content, item);
   if (!objectType && !path) return 'notPlaceable';
-  if (!inBounds(map, tile.x, tile.y)) return 'outOfMap';
-  const i = tile.y * map.width + tile.x;
-  if (map.baseBlocked[i] || isWater(map, tile.x, tile.y)) return 'blocked';
-  if (map.occupant[i]) return 'occupied';
-  if (map.cover[i]) return 'soil';
-  if (path) return isPath(map, tile.x, tile.y) ? 'path' : null;
-  if (inKeepClearZone(map, tile)) return 'keepClear';
+  const tiles = path ? [tile] : placementFootprint(ctx, item, tile, map.tileSize).tiles;
   const p = ctx.state.player;
-  if (ctx.content.objects.get(objectType!)?.solid && p.mapId === mapId && colliderOverlapsTile(p, ctx.content.balance.player.collider, tile, map.tileSize))
-    return 'player';
+  const solid = !!objectType && !!ctx.content.objects.get(objectType)?.solid;
+  for (const t of tiles) {
+    if (!inBounds(map, t.x, t.y)) return 'outOfMap';
+    const i = t.y * map.width + t.x;
+    if (map.baseBlocked[i] || isWater(map, t.x, t.y)) return 'blocked';
+    if (map.occupant[i]) return 'occupied';
+    if (map.cover[i]) return 'soil';
+    if (path) return isPath(map, t.x, t.y) ? 'path' : null;
+    if (inKeepClearZone(map, t)) return 'keepClear';
+    if (solid && p.mapId === mapId && colliderOverlapsTile(p, ctx.content.balance.player.collider, t, map.tileSize)) return 'player';
+  }
   return null;
 }
 
@@ -136,7 +154,7 @@ export function createBuildingSystem(): System {
     const t = { x: tile.x, y: tile.y };
     const objectType = placeableObjectOf(ctx.content, item);
     if (objectType) {
-      const object = addObject(ctx, mapId, objectType, t);
+      const object = addObject(ctx, mapId, objectType, placementFootprint(ctx, item, t, ctx.maps.get(mapId).tileSize).topLeft);
       if (!object) return false;
       takeFromSlot(ctx, slot, 1);
       ctx.events.emit('objectPlaced', { mapId, item, objectId: object.id, tile: t });
