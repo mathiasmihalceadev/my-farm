@@ -68,6 +68,7 @@ export class UIScene extends Phaser.Scene {
   private tasksDirty = true;
   private savedToast!: Phaser.GameObjects.Text;
   private tasksRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private menuShade!: Phaser.GameObjects.Rectangle;
 
   constructor() {
     super('UI');
@@ -433,7 +434,7 @@ export class UIScene extends Phaser.Scene {
     const x = (GAME_WIDTH - w) / 2;
     const y = (GAME_HEIGHT - h) / 2;
     const cx = GAME_WIDTH / 2;
-    const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x10080a, 0.35).setOrigin(0);
+    this.menuShade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x10080a, 0.35).setOrigin(0).setDepth(104).setVisible(false);
     const bg = this.panel(x, y, w, h);
     const title = this.text(cx, y + 7, this.i18n.t('pause.title'), 11).setOrigin(0.5, 0);
     const opts = { w: 110, h: 16, size: 8 };
@@ -442,7 +443,7 @@ export class UIScene extends Phaser.Scene {
     const quit = this.w.button(cx, y + 78, this.i18n.t('pause.quit'), () => this.askQuit(), { ...opts, name: 'pause.quit' });
     const hint = this.text(cx, y + h - 13, this.i18n.t('pause.saveHint'), 6, '#6e5a44').setOrigin(0.5, 0);
     this.pauseMenu = this.add
-      .container(0, 0, [shade, bg, title, ...resume.objects, ...settings.objects, ...quit.objects, hint])
+      .container(0, 0, [bg, title, ...resume.objects, ...settings.objects, ...quit.objects, hint])
       .setDepth(105)
       .setVisible(false);
     this.quitConfirm = new ConfirmDialog(this.w, 'quit', this.i18n.t('dialog.yes'), this.i18n.t('dialog.no'), 120);
@@ -616,5 +617,6 @@ export class UIScene extends Phaser.Scene {
   override update(): void {
     this.refreshHud();
     if (this.tasksDirty && this.tasksPanel.visible) this.refreshTasks();
+    this.menuShade.setVisible(this.menuOpen);
   }
 }

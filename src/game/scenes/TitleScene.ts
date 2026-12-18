@@ -41,12 +41,12 @@ export class TitleScene extends Phaser.Scene {
 
     if (this.textures.exists(textureKey.ui('title'))) this.add.image(0, 0, textureKey.ui('title')).setOrigin(0).setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
     else this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, BG_COLOR).setOrigin(0);
-    if (this.textures.exists(textureKey.ui('logo'))) this.add.image(GAME_WIDTH / 2, 62, textureKey.ui('logo')).setOrigin(0.5);
-    else
-      this.w
-        .text(GAME_WIDTH / 2, 62, t('app.title'), 30, '#faf3dc')
-        .setOrigin(0.5)
-        .setStroke('#3a2414', 4);
+    const logo = this.textures.exists(textureKey.ui('logo'))
+      ? this.add.image(GAME_WIDTH / 2, 62, textureKey.ui('logo')).setOrigin(0.5)
+      : this.w
+          .text(GAME_WIDTH / 2, 62, t('app.title'), 30, '#faf3dc')
+          .setOrigin(0.5)
+          .setStroke('#3a2414', 4);
 
     const cx = GAME_WIDTH / 2;
     const bw = 104;
@@ -57,6 +57,7 @@ export class TitleScene extends Phaser.Scene {
     const importB = this.w.button(cx + 40, 214, t('title.import'), () => void this.onImport(), { w: 76, h: 13, size: 7, name: 'title.import' });
     const version = this.w.text(GAME_WIDTH - 6, GAME_HEIGHT - 4, t('title.version'), 6, '#f4ecd8').setOrigin(1, 1);
     this.menu = this.add.container(0, 0, [
+      logo,
       ...this.continueButton.objects,
       ...newGame.objects,
       ...settings.objects,

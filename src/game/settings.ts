@@ -32,7 +32,8 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>;
 /** Rounds to the volume step and clamps to 0..1; invalid values give the default. */
 export function clampVolume(v: number, fallback: number): number {
   if (!Number.isFinite(v) || v < 0) return fallback;
-  return Math.min(1, Math.round(v / VOLUME_STEP) * VOLUME_STEP);
+  const steps = Math.round(1 / VOLUME_STEP);
+  return Math.min(1, Math.round(v * steps) / steps);
 }
 
 /** Reads the settings; anything missing or broken falls back to the defaults (Romanian, whatever the browser locale). */
