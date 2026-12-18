@@ -11,8 +11,10 @@ import { createEnergySystem } from './systems/energy';
 import { createFarmingSystem } from './systems/farming';
 import { createInventorySystem } from './systems/inventory';
 import { createPlayerSystem } from './systems/player';
+import { createSaveSystem, loadGame, type LoadResult } from './systems/save';
 import { createShopSystem } from './systems/shop';
 import { createStorageSystem } from './systems/storage';
+import { createTasksSystem } from './systems/tasks';
 import { createTimeSystem } from './systems/time';
 import { createToolsSystem } from './systems/tools';
 import { createTreesSystem } from './systems/trees';
@@ -61,6 +63,24 @@ export {
   type BuildingState,
   type PlacementProblem,
 } from './systems/building';
+export { taskAmount, taskProgress, type TasksState } from './systems/tasks';
+export {
+  applySave,
+  CHUNK_SIZE,
+  chunkKey,
+  mapDiff,
+  MIGRATIONS,
+  migrateSave,
+  parseSave,
+  SAVE_FORMAT,
+  SaveError,
+  serializeGame,
+  type ChunkSave,
+  type LoadResult,
+  type MapSave,
+  type Migration,
+  type SaveData,
+} from './systems/save';
 
 /** The systems of the game, in step order. New systems are appended here. */
 export function defaultSystems(): System[] {
@@ -81,9 +101,17 @@ export function defaultSystems(): System[] {
     // Storage before building: a chest with items vetoes the pick-up.
     createStorageSystem(),
     createBuildingSystem(),
+    createTasksSystem(),
+    // Last: autosaveDue must come after every other system handled the new day.
+    createSaveSystem(),
   ];
 }
 
 export function createSimulation(content: Content, maps: readonly MapSource[], seed?: number): Simulation {
   return new Simulation({ content, maps, systems: defaultSystems(), ...(seed === undefined ? {} : { seed }) });
+}
+
+/** Rebuilds a game from a save (JSON text or object) with the default systems. Throws SaveError. */
+export function loadSavedGame(content: Content, maps: readonly MapSource[], save: unknown): LoadResult {
+  return loadGame(content, maps, defaultSystems(), save);
 }

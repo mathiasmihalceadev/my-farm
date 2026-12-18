@@ -11,6 +11,11 @@ export interface WorldObject {
   /** Anchor (bottom-centre of the sprite) in px. */
   x: number;
   y: number;
+  /**
+   * ID of the authored map object this object comes from (Tiled object ID), absent for
+   * objects added in play. The save stores only the differences from the authored map.
+   */
+  ref?: number;
   /** Damage taken so far (obstacles). */
   hits?: number;
   /** Days spent in the current growth stage (trees). */
@@ -165,9 +170,13 @@ export function createWorldSystem(): System {
       ctx.state.world = world;
       for (const mapId of ctx.maps.ids()) {
         const map = ctx.maps.get(mapId);
-        world.maps[mapId] = { objects: map.objects.map((o) => ({ id: world.nextObjectId++, type: o.type, x: o.x, y: o.y })) };
+        world.maps[mapId] = { objects: map.objects.map((o) => ({ id: world.nextObjectId++, type: o.type, x: o.x, y: o.y, ref: o.id })) };
         rebuildMap(ctx, mapId);
       }
+      ctx.events.on('stateLoaded', () => {
+        for (const mapId of ctx.maps.ids()) rebuildMap(ctx, mapId);
+        ctx.state.world.rev++;
+      });
     },
   };
 }

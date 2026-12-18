@@ -229,6 +229,23 @@ export const WorldSchema = z.object({
   homeMap: id('map'),
 });
 
+/**
+ * A task: a generic event counter, so tasks can become NPC quests later. The goal counts
+ * simulation events of one type whose payload matches `where` (dot paths allowed); each
+ * event adds 1, or the number in the payload field `sum` (coins of an itemSold).
+ */
+export const TaskDefSchema = z.object({
+  id: id('task'),
+  goal: z.object({
+    event: z.string().regex(/^[a-z][A-Za-z]+$/),
+    where: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+    sum: z.string().optional(),
+    count: z.number().int().positive(),
+  }),
+  reward: z.number().int().min(0),
+});
+export const TasksSchema = z.object({ tasks: z.array(TaskDefSchema) });
+
 export type Balance = z.infer<typeof BalanceSchema>;
 export type ObjectDef = z.infer<typeof ObjectDefSchema>;
 export type World = z.infer<typeof WorldSchema>;
@@ -239,6 +256,7 @@ export type CropDef = z.infer<typeof CropDefSchema>;
 export type RecipeDef = z.infer<typeof RecipeDefSchema>;
 export type ShopDef = z.infer<typeof ShopDefSchema>;
 export type BuildingDef = z.infer<typeof BuildingSchema>;
+export type TaskDef = z.infer<typeof TaskDefSchema>;
 
 export interface Content {
   balance: Balance;
@@ -252,4 +270,6 @@ export interface Content {
   recipes: ReadonlyMap<string, RecipeDef>;
   shops: ReadonlyMap<string, ShopDef>;
   building: BuildingDef;
+  /** In list order (the order shown to the player). */
+  tasks: ReadonlyMap<string, TaskDef>;
 }

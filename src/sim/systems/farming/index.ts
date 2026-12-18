@@ -189,6 +189,13 @@ export function createFarmingSystem(): System {
       ctx = c;
       ctx.state.farming = { maps: {}, rev: 0 };
       for (const mapId of ctx.maps.ids()) ctx.state.farming.maps[mapId] = { soil: {} };
+      ctx.events.on('stateLoaded', () => {
+        for (const mapId of ctx.maps.ids()) {
+          ctx.state.farming.maps[mapId] ??= { soil: {} };
+          rebuildSoil(ctx, mapId);
+        }
+        ctx.state.farming.rev++;
+      });
 
       ctx.events.on('toolUsed', ({ tool, slot, tile, mapId, outcome }) => {
         if (outcome.handled) return;

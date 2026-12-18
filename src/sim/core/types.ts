@@ -38,6 +38,11 @@ export interface EventMap {
   paused: { reasons: string[] };
   resumed: NoPayload;
   commandRejected: { command: string; reason: string };
+  /**
+   * The state was replaced by a loaded save. Systems that keep derived data (collision,
+   * occupancy, soil cover, placed paths) rebuild it from the state.
+   */
+  stateLoaded: NoPayload;
 }
 
 /** Payload of a command or event that carries no data. */

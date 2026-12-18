@@ -19,6 +19,8 @@ export interface GroundItem {
   mapId: string;
   item: string;
   count: number;
+  /** Per-instance values of a non-stacking item (the watering can's water); survive drop and pick-up. */
+  data?: Record<string, number>;
   /** Position in px. */
   x: number;
   y: number;
@@ -77,13 +79,14 @@ export function spaceFor(content: Content, slots: readonly (ItemStack | null)[],
  * Adds items: first tops up stacks of the same item, then fills empty slots,
  * both in slot order (hotbar first). Returns the count that did not fit.
  */
-export function addToSlots(content: Content, slots: (ItemStack | null)[], item: string, count: number): number {
+export function addToSlots(content: Content, slots: (ItemStack | null)[], item: string, count: number, data?: Record<string, number>): number {
   const max = maxStackOf(content, item);
   if (max <= 0) throw new Error(`unknown item ${item}`);
   let left = count;
   for (const s of slots) {
     if (left <= 0) break;
-    if (s && s.item === item && s.count < max) {
+    // Items with per-instance data never merge into another stack.
+    if (s && s.item === item && s.count < max && !data && !s.data) {
       const n = Math.min(max - s.count, left);
       s.count += n;
       left -= n;
@@ -92,7 +95,7 @@ export function addToSlots(content: Content, slots: (ItemStack | null)[], item: 
   for (let i = 0; i < slots.length && left > 0; i++) {
     if (slots[i]) continue;
     const n = Math.min(max, left);
-    slots[i] = { item, count: n };
+    slots[i] = data ? { item, count: n, data: { ...data } } : { item, count: n };
     left -= n;
   }
   return left;
@@ -234,16 +237,16 @@ export function giveItems(ctx: SimContext, items: readonly ItemStack[], dropAt?:
   const inv = ctx.state.inventory;
   let dropped = 0;
   let changed = false;
-  for (const { item, count } of items) {
+  for (const { item, count, data } of items) {
     if (count <= 0) continue;
-    const left = addToSlots(ctx.content, inv.slots, item, count);
+    const left = addToSlots(ctx.content, inv.slots, item, count, data);
     if (left < count) {
       changed = true;
       ctx.events.emit('itemsGained', { item, count: count - left });
     }
     if (left > 0) {
       dropped += left;
-      dropOnGround(ctx, item, left, dropAt);
+      dropOnGround(ctx, item, left, dropAt, data);
     }
   }
   if (changed) ctx.events.emit('inventoryChanged', {});
@@ -270,10 +273,11 @@ export function takeItems(ctx: SimContext, items: readonly { item: string; count
   return true;
 }
 
-export function dropOnGround(ctx: SimContext, item: string, count: number, at?: Vec2): GroundItem {
+export function dropOnGround(ctx: SimContext, item: string, count: number, at?: Vec2, data?: Record<string, number>): GroundItem {
   const inv = ctx.state.inventory;
   const p = ctx.state.player;
   const g: GroundItem = { id: inv.nextGroundId++, mapId: p.mapId, item, count, x: at?.x ?? p.x, y: at?.y ?? p.y - 2 };
+  if (data) g.data = { ...data };
   inv.ground.push(g);
   ctx.events.emit('itemDropped', { id: g.id, mapId: g.mapId, item, count, x: g.x, y: g.y });
   return g;
@@ -339,9 +343,9 @@ export function createInventorySystem(): System {
       const r2 = cfg().pickupRadius ** 2;
       for (const g of [...inv.ground]) {
         if (g.mapId !== p.mapId || (g.x - p.x) ** 2 + (g.y - p.y) ** 2 > r2) continue;
-        const fit = spaceFor(c.content, inv.slots, g.item, g.count);
+        const fit = g.data ? (inv.slots.includes(null) ? Math.min(g.count, maxStackOf(c.content, g.item)) : 0) : spaceFor(c.content, inv.slots, g.item, g.count);
         if (fit <= 0) continue;
-        addToSlots(c.content, inv.slots, g.item, fit);
+        addToSlots(c.content, inv.slots, g.item, fit, g.data);
         g.count -= fit;
         c.events.emit('itemPickedUp', { id: g.id, item: g.item, count: fit });
         c.events.emit('itemsGained', { item: g.item, count: fit });

@@ -192,6 +192,13 @@ export function createBuildingSystem(): System {
       ctx = c;
       ctx.state.building = { maps: {}, rev: 0 };
       for (const mapId of ctx.maps.ids()) ctx.state.building.maps[mapId] = { paths: {} };
+      ctx.events.on('stateLoaded', () => {
+        for (const mapId of ctx.maps.ids()) {
+          ctx.state.building.maps[mapId] ??= { paths: {} };
+          rebuildFloor(ctx, mapId);
+        }
+        ctx.state.building.rev++;
+      });
 
       ctx.events.on('itemUsed', (e) => {
         if (e.outcome.handled || !isPlaceable(ctx.content, e.item)) return;

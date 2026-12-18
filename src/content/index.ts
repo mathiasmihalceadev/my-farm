@@ -9,6 +9,7 @@ import worldJson from './world.json';
 import recipesJson from './recipes.json';
 import shopJson from './shop.json';
 import buildingJson from './building.json';
+import tasksJson from './tasks.json';
 import {
   BalanceSchema,
   BuildingSchema,
@@ -18,12 +19,14 @@ import {
   ObstaclesSchema,
   RecipesSchema,
   ShopsSchema,
+  TasksSchema,
   TreesSchema,
   WorldSchema,
+  itemId,
   type Content,
 } from './schema';
 
-export type { Balance, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TreeDef, World } from './schema';
+export type { Balance, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -36,6 +39,7 @@ export interface RawContent {
   recipes: unknown;
   shop: unknown;
   building: unknown;
+  tasks: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -49,6 +53,7 @@ export const bundledContent: RawContent = {
   recipes: recipesJson,
   shop: shopJson,
   building: buildingJson,
+  tasks: tasksJson,
 };
 
 export class ContentError extends Error {}
@@ -81,6 +86,7 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   const recipes = byKey('recipes.json', parse('recipes.json', RecipesSchema, raw.recipes).recipes, (r) => r.id);
   const shops = byKey('shop.json', parse('shop.json', ShopsSchema, raw.shop).shops, (s) => s.id);
   const building = parse('building.json', BuildingSchema, raw.building);
+  const tasks = byKey('tasks.json', parse('tasks.json', TasksSchema, raw.tasks).tasks, (t) => t.id);
 
   const mapIds = new Set(world.maps.map((m) => m.id));
   if (mapIds.size !== world.maps.length) throw new ContentError('world.json: duplicate map id');
@@ -187,7 +193,14 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     if (objects.get(g.open)?.solid) throw new ContentError(`building.json: open gate ${g.open} must not be solid`);
   }
   for (const c of building.chests) needObject('building.json', c.object);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building };
+  // Content IDs in task filters must exist (a typo would make a task impossible).
+  for (const task of tasks.values())
+    for (const value of Object.values(task.goal.where ?? {})) {
+      if (typeof value !== 'string') continue;
+      if (itemId.safeParse(value).success) needItem('tasks.json', value);
+      else if (value.startsWith('object.')) needObject('tasks.json', value);
+    }
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks };
 }
 
 /** Stack limit of an item: tools never stack. */

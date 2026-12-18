@@ -117,6 +117,26 @@ describe('inventory rules', () => {
     expect(inv.slots[7]).toEqual({ item: 'item.wood', count: 3 });
   });
 
+  it('a dropped watering can keeps its water when picked up again (item data survives the ground)', () => {
+    const sim = simOn(['S....', '.....']);
+    const inv = sim.state.inventory;
+    for (let i = 0; i < inv.slots.length; i++) inv.slots[i] = { item: 'item.stone', count: 99 };
+    giveItems(sim, [{ item: 'tool.watering-can', count: 1, data: { water: 5 } }]);
+    expect(inv.ground[0]).toMatchObject({ item: 'tool.watering-can', data: { water: 5 } });
+    sim.dispatch({ type: 'trashItem', slot: 4 });
+    runSeconds(sim, 0.1);
+    expect(inv.ground).toHaveLength(0);
+    expect(inv.slots[4]).toEqual({ item: 'tool.watering-can', count: 1, data: { water: 5 } });
+    // Stacks with data never merge with plain stacks.
+    const slots = empty(2);
+    addToSlots(content, slots, 'item.wood', 3, { charge: 1 });
+    addToSlots(content, slots, 'item.wood', 2);
+    expect(slots).toEqual([
+      { item: 'item.wood', count: 3, data: { charge: 1 } },
+      { item: 'item.wood', count: 2 },
+    ]);
+  });
+
   it('ground items far from the player stay on the ground', () => {
     const sim = simOn(['S....', '.....']);
     sim.state.inventory.ground.push({ id: 99, mapId: 'map.test', item: 'item.wood', count: 1, x: 70, y: 28 });

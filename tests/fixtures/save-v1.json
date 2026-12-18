@@ -1,0 +1,188 @@
+{
+ "format": "my-farm-save",
+ "version": 1,
+ "seed": 11,
+ "global": {
+  "rng": {
+   "s": 4231026110
+  },
+  "world": {
+   "nextObjectId": 108
+  },
+  "player": {
+   "mapId": "map.farm",
+   "x": 72,
+   "y": 108,
+   "facing": "down"
+  },
+  "time": {
+   "day": 4,
+   "minute": 360,
+   "tickProgress": 0
+  },
+  "inventory": {
+   "slots": [
+    {
+     "item": "tool.hoe",
+     "count": 1
+    },
+    {
+     "item": "tool.axe",
+     "count": 1
+    },
+    {
+     "item": "tool.watering-can",
+     "count": 1,
+     "data": {
+      "water": 38
+     }
+    },
+    {
+     "item": "tool.scythe",
+     "count": 1
+    },
+    {
+     "item": "seed.radish",
+     "count": 7
+    },
+    {
+     "item": "place.fence-wattle",
+     "count": 1
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "selected": 5,
+   "nextGroundId": 1
+  },
+  "energy": {
+   "current": 150,
+   "max": 150,
+   "restedTicks": 0
+  },
+  "economy": {
+   "money": 1500
+  },
+  "farming": {},
+  "weather": {
+   "today": "rain"
+  },
+  "building": {},
+  "tasks": {
+   "progress": {
+    "task.clear-weeds": 1,
+    "task.plant-seeds": 2,
+    "task.place-fences": 1
+   },
+   "done": []
+  }
+ },
+ "world": {
+  "map.farm": {
+   "chunks": {
+    "0,0": {
+     "objects": [
+      {
+       "id": 29,
+       "type": "object.tree-apple",
+       "x": 184,
+       "y": 80,
+       "ref": 8,
+       "age": 0,
+       "fruit": 1
+      },
+      {
+       "id": 30,
+       "type": "object.tree-apple",
+       "x": 248,
+       "y": 80,
+       "ref": 9,
+       "age": 0,
+       "fruit": 1
+      },
+      {
+       "id": 35,
+       "type": "object.bush-blackberry",
+       "x": 312,
+       "y": 96,
+       "ref": 10,
+       "age": 1,
+       "fruit": 1
+      },
+      {
+       "id": 36,
+       "type": "object.bush-blackberry",
+       "x": 344,
+       "y": 96,
+       "ref": 11,
+       "age": 1,
+       "fruit": 1
+      },
+      {
+       "id": 107,
+       "type": "object.fence-wattle",
+       "x": 184,
+       "y": 176
+      }
+     ],
+     "removed": [
+      35
+     ],
+     "soil": [
+      {
+       "x": 12,
+       "y": 9,
+       "wet": true,
+       "idleDays": 0,
+       "crop": {
+        "id": "crop.radish",
+        "age": 1,
+        "harvests": 0
+       }
+      },
+      {
+       "x": 13,
+       "y": 9,
+       "wet": true,
+       "idleDays": 0,
+       "crop": {
+        "id": "crop.radish",
+        "age": 1,
+        "harvests": 0
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ "savedAt": "2026-12-18T12:00:00.000Z"
+}
