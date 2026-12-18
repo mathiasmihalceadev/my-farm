@@ -10,6 +10,8 @@ export const assetPath = {
   spriteLight: (name: string) => `${ASSET_ROOT}sprites/${name}.light.png`,
   spriteMeta: (name: string) => `${ASSET_ROOT}sprites/${name}.json`,
   map: (file: string) => `${ASSET_ROOT}${file}`,
+  /** Crop sheet: 16x16 frames left to right, one per growth stage. */
+  crop: (name: string) => `${ASSET_ROOT}crops/${name}.png`,
   /** 16x16 inventory icon named by content ID. */
   item: (id: string) => `${ASSET_ROOT}items/${id}.png`,
 };
@@ -37,6 +39,7 @@ export const textureKey = {
   tileset: (name: string) => `tileset:${name}`,
   character: (name: string) => `char:${name}`,
   item: (id: string) => `item:${id}`,
+  crop: (name: string) => `crop:${name}`,
 };
 
 /** Sibling JSON of a character sheet (docs/ASSETS.md "Animations"). */

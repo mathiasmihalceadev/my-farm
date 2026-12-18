@@ -4,7 +4,7 @@ import type { Simulation } from '../sim';
 export interface GameHook {
   ready: boolean;
   sim: Simulation;
-  hud: () => { clock: string; day: string };
+  hud: () => { clock: string; day: string; weather: string };
   dialogOpen: () => boolean;
   inventoryOpen: () => boolean;
   /** Text of the visible notice, or ''. */

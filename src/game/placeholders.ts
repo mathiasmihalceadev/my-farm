@@ -20,7 +20,73 @@ const C = {
   blue: [0x3c6288, 0x5480a8, 0x76a0c4],
   red: [0x7e2418, 0xb03a2e, 0xe06a50],
   berry: [0x2a1430, 0x4a2550, 0x7a4a82],
+  gold: [0x9a6a22, 0xc89a3a, 0xe8c860],
+  potato: [0x7a5230, 0xa87a4a, 0xc89a68],
+  paper: [0xb8a888, 0xd8ccb0],
 };
+
+/** Colours of a crop's placeholder: leaves and produce. */
+const CROP_COLORS: Record<string, { leaf: number; fruit: number; fruitLight: number; seed: number }> = {
+  radish: { leaf: C.leaf[1]!, fruit: 0xc04a5a, fruitLight: 0xe88a90, seed: 0x8a5a34 },
+  wheat: { leaf: C.gold[0]!, fruit: C.gold[1]!, fruitLight: C.gold[2]!, seed: C.gold[1]! },
+  potato: { leaf: C.leaf[0]!, fruit: C.potato[1]!, fruitLight: C.potato[2]!, seed: C.potato[0]! },
+  tomato: { leaf: C.leaf[1]!, fruit: C.red[1]!, fruitLight: C.red[2]!, seed: 0xd8c070 },
+};
+const cropColors = (name: string) => CROP_COLORS[name] ?? { leaf: C.leaf[1]!, fruit: MARK, fruitLight: MARK, seed: C.wood[2]! };
+
+/** One growth stage of a placeholder crop in the 16x16 cell starting at x0. */
+function drawCropStage(g: G, x0: number, stage: number, name: string): void {
+  const c = cropColors(name);
+  const x = x0 + 8;
+  if (stage === 0) {
+    g.fillStyle(c.seed).fillRect(x - 3, 13, 2, 1).fillRect(x + 1, 12, 2, 1);
+    g.fillStyle(c.leaf).fillRect(x, 10, 1, 3).fillRect(x - 1, 10, 1, 1).fillRect(x + 1, 9, 1, 1);
+    return;
+  }
+  const h = stage === 1 ? 6 : 10;
+  if (name === 'wheat') {
+    g.lineStyle(1, stage < 3 ? C.leaf[2]! : c.leaf, 1);
+    for (const dx of [-4, -1, 2, 5]) g.lineBetween(x + dx, 15, x + dx - 1, 15 - h);
+    if (stage === 3) {
+      g.fillStyle(c.fruitLight);
+      for (const dx of [-4, -1, 2, 5]) g.fillRect(x + dx - 2, 15 - h - 1, 2, 4);
+    }
+    return;
+  }
+  g.fillStyle(c.leaf).fillEllipse(x - 3, 15 - h / 2, 5, h).fillEllipse(x + 3, 15 - h / 2, 5, h);
+  g.fillStyle(C.leaf[2]!).fillEllipse(x, 14 - h / 2, 4, h - 1);
+  if (stage === 3) {
+    g.fillStyle(c.fruit).fillCircle(x - 2, 12, 2).fillCircle(x + 3, 10, 2);
+    g.fillStyle(c.fruitLight).fillRect(x - 3, 11, 1, 1).fillRect(x + 2, 9, 1, 1);
+  }
+}
+
+/** Seed packet icon in the crop's colours. */
+function seedPacket(name: string): Draw {
+  return (g) => {
+    const c = cropColors(name);
+    g.fillStyle(C.paper[0]!).fillRect(3, 2, 10, 13);
+    g.fillStyle(C.paper[1]!).fillRect(3, 2, 9, 12);
+    g.fillStyle(C.wood[1]!).fillRect(3, 2, 10, 2);
+    g.fillStyle(c.fruit).fillCircle(8, 9, 3);
+    g.fillStyle(c.leaf).fillRect(7, 5, 2, 2);
+  };
+}
+
+/** Harvested crop icon. */
+function produce(name: string): Draw {
+  return (g) => {
+    const c = cropColors(name);
+    if (name === 'wheat') {
+      g.lineStyle(1, c.leaf, 1).lineBetween(5, 15, 9, 3).lineBetween(8, 15, 9, 3).lineBetween(11, 15, 9, 3);
+      g.fillStyle(c.fruitLight).fillEllipse(9, 4, 4, 6).fillEllipse(6, 6, 3, 5).fillEllipse(12, 6, 3, 5);
+      return;
+    }
+    g.fillStyle(c.fruit).fillEllipse(8, 10, name === 'potato' ? 11 : 9, name === 'potato' ? 8 : 9);
+    g.fillStyle(c.fruitLight).fillEllipse(6, 8, 3, 3);
+    if (name !== 'potato') g.fillStyle(C.leaf[1]!).fillEllipse(6, 4, 5, 3).fillEllipse(10, 4, 5, 3);
+  };
+}
 
 const handle = (g: G, x1: number, y1: number, x2: number, y2: number) => g.lineStyle(2, C.wood[3]!, 1).lineBetween(x1, y1, x2, y2);
 
@@ -101,6 +167,20 @@ const ITEMS: Record<string, Draw> = {
     g.fillStyle(C.wood[1]!).fillRect(8, 3, 1, 3);
     g.fillStyle(C.leaf[2]!).fillEllipse(11, 4, 4, 2);
   },
+  'seed.radish': seedPacket('radish'),
+  'seed.wheat': seedPacket('wheat'),
+  'seed.potato': seedPacket('potato'),
+  'seed.tomato': seedPacket('tomato'),
+  'crop.radish': produce('radish'),
+  'crop.wheat': produce('wheat'),
+  'crop.potato': produce('potato'),
+  'crop.tomato': produce('tomato'),
+  'item.hay': (g) => {
+    g.fillStyle(C.gold[0]!).fillEllipse(8, 10, 13, 9);
+    g.fillStyle(C.gold[1]!).fillEllipse(8, 9, 11, 7);
+    g.lineStyle(1, C.gold[2]!, 1).lineBetween(4, 8, 12, 7).lineBetween(5, 11, 11, 10);
+    g.fillStyle(C.wood[1]!).fillRect(7, 5, 2, 9);
+  },
   'food.blackberry': (g) => {
     g.fillStyle(C.berry[1]!);
     for (const [x, y] of [[6, 8], [10, 8], [8, 10], [6, 12], [10, 12], [8, 14]] as const) g.fillCircle(x, y, 2);
@@ -134,6 +214,18 @@ export function ensurePlaceholderTextures(scene: Phaser.Scene, content: Content)
     const key = textureKey.item(item.id);
     if (scene.textures.exists(key)) continue;
     generate(scene, key, 16, 16, ITEMS[item.id]);
+    made.push(key);
+  }
+  for (const crop of content.crops.values()) {
+    const key = textureKey.crop(crop.sprite);
+    if (scene.textures.exists(key)) continue;
+    const frames = crop.stageStarts.length + 1;
+    generate(scene, key, frames * 16, 16, (g) => {
+      for (let i = 0; i < frames; i++) drawCropStage(g, i * 16, Math.min(3, Math.round((i * 3) / (frames - 1))), crop.sprite);
+    });
+    // Frames named 0..n-1, like a loaded spritesheet.
+    const texture = scene.textures.get(key);
+    for (let i = 0; i < frames; i++) texture.add(i, 0, i * 16, 0, 16, 16);
     made.push(key);
   }
   return made;

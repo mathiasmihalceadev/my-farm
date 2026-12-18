@@ -16,9 +16,13 @@ export const REG = {
 /** Depth bands. Y-sorted world objects use DEPTH.objects + their anchor y. */
 export const DEPTH = {
   ground: 0,
+  /** Tilled and wet soil, drawn from simulation state over the ground layer. */
+  soil: 1,
   shadows: 5,
   target: 6,
   objects: 10,
+  /** Rain tint and drops, under the night tint. */
+  rain: 9_990,
   night: 10_000,
   lights: 10_001,
   debug: 20_000,

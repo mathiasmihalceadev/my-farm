@@ -17,9 +17,11 @@ whoever makes it: generated from code, drawn by hand, or made with another tool.
 - Base grid: 16×16 px. Everything is authored at 1× (no pre-scaled art); the game scales by integers.
 - Tiles: 16×16. Tilesets are PNG sheets on a 16 px grid, no spacing, no margin.
 - Terrain edges (water, path) are autotiled: one tile per 4-bit mask of the neighbours that are NOT the same terrain (N=1, E=2, S=4, W=8), named `<terrain>-<mask>` in the tileset JSON (for example `water-5`).
+- Tilled soil is drawn at run time from the game state with the same scheme: `soil-tilled-<mask>` (dry) and `soil-wet-<mask>` (watered), mask 0–15 of the neighbours that are NOT tilled soil (wet and dry soil count as the same terrain). Missing typed tiles fall back to `soil-tilled`, tinted darker when wet.
 - Characters: frames of 16×32. Feet touch the bottom edge of the frame; the sprite's anchor is bottom-centre.
 - Objects: width a multiple of 16 where possible (house 96×88, cart 64×56, tree 64×80 ...). Anchor bottom-centre. The collision box is defined in data, not in the image.
-- Crops: 16×16 per growth stage, one sheet per crop, stages left to right.
+- Crops: 16×16 per growth stage, one sheet per crop, stages left to right: 4 frames (0 just planted … 3 ready to harvest), so 64×16.
+  `crops.json` maps each crop's days onto the frames (`stageStarts`); the sprite's bottom edge sits on the bottom of its tile.
 
 ## Animations
 
@@ -50,15 +52,19 @@ public/assets/
               tree-oak.png, tree-apple.png, rock-small.png, rock-big.png, stump.png (32×32),
               tree-oak-stage-0.png (16×16 seed), tree-oak-stage-1.png (16×32 sapling),
               tree-oak-stage-2.png (32×48 young tree; the grown stage is tree-oak.png), ...
-  crops/      radish.png, wheat.png, potato.png, tomato.png
+  crops/      radish.png, wheat.png, potato.png, tomato.png (64×16, 4 growth stages)
   items/      16×16 inventory icons named by content ID: item.wood.png, item.stone.png, item.fiber.png,
               item.tree-seed.png, tool.hoe.png, tool.axe.png, tool.watering-can.png, tool.pickaxe.png,
-              tool.scythe.png, food.apple.png, food.blackberry.png (later crop.radish.png ...)
+              tool.scythe.png, food.apple.png, food.blackberry.png,
+              seed.radish.png, seed.wheat.png, seed.potato.png, seed.tomato.png,
+              crop.radish.png, crop.wheat.png, crop.potato.png, crop.tomato.png, item.hay.png
   ui/         hud and menu pieces (9-slice frames: 3×3 grid of equal cells)
   maps/       farm.json (Tiled JSON)
   audio/      sfx_axe.mp3, sfx_pickaxe.mp3, sfx_water.mp3, sfx_steps_grass.mp3,
               sfx_harvest.mp3, sfx_coins.mp3, sfx_click.mp3, music_farm.mp3,
-              sfx_hoe.mp3, sfx_scythe.mp3, sfx_pickup.mp3, sfx_tree_fall.mp3, sfx_eat.mp3, sfx_no_energy.mp3
+              sfx_hoe.mp3, sfx_scythe.mp3, sfx_pickup.mp3, sfx_tree_fall.mp3, sfx_eat.mp3, sfx_no_energy.mp3,
+              sfx_plant.mp3, sfx_refill.mp3 (watering can filled at the lake),
+              sfx_rain.mp3 (seamless loop, played while it rains)
 ```
 
 - File names: lowercase, hyphens, no spaces. Item icons use the content ID.

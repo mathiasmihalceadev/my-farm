@@ -1,6 +1,19 @@
 import Phaser from 'phaser';
 import { isEdible, type Content } from '../../content';
-import { frontTile, isSwinging, targetTile, type GameMap, type Simulation, type TilePos, type Vec2, type WorldObject } from '../../sim';
+import {
+  cropStage,
+  frontTile,
+  isSwinging,
+  isWater,
+  isWet,
+  soilOf,
+  targetTile,
+  type GameMap,
+  type Simulation,
+  type TilePos,
+  type Vec2,
+  type WorldObject,
+} from '../../sim';
 import { playSfx } from '../audio';
 import { textureKey, type CharacterSheet } from '../assets';
 import { chooseAnim, firstFrameOf } from '../characters';
@@ -30,6 +43,19 @@ interface Swing {
 }
 
 const FX_PIXEL = 'fx:px';
+/** Tint of wet soil when the tileset has no `soil-wet-<mask>` tile. */
+const WET_TINT = 0x8a7468;
+const RAIN_SOUND = 'sfx_rain';
+
+interface CropView {
+  key: string;
+  image: Phaser.GameObjects.Image;
+}
+
+interface TiledTilesetData {
+  firstgid: number;
+  tiles?: { id: number; type?: string; class?: string }[];
+}
 
 /** Renders the current map, its objects and the player from simulation state; turns input into commands. */
 export class WorldScene extends Phaser.Scene {
@@ -53,6 +79,16 @@ export class WorldScene extends Phaser.Scene {
   private swing: Swing | null = null;
   private holdingUse = false;
   private popups = 0;
+  /** Global tile ID by tile type name (`soil-tilled-5`) for the current map's tilesets. */
+  private tileGids = new Map<string, number>();
+  private soilLayer: Phaser.Tilemaps.TilemapLayer | null = null;
+  private soilTiles = new Set<string>();
+  private cropViews = new Map<string, CropView>();
+  private renderedFarmRev = -1;
+  private rain!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private rainTint!: Phaser.GameObjects.Rectangle;
+  private rainSound: Phaser.Sound.BaseSound | null = null;
+  private renderedWeather = '';
 
   constructor() {
     super('World');
@@ -109,7 +145,26 @@ export class WorldScene extends Phaser.Scene {
         this.syncPlayer();
       }),
       ev.on('toolSwung', (e) => this.startSwing(e.tool)),
-      ev.on('toolUsed', (e) => playSfx(this, this.content.items.get(e.tool)?.tool?.sound)),
+      ev.on('toolUsed', (e) => {
+        const tool = this.content.items.get(e.tool)?.tool;
+        // Filling the can at the lake has its own sound.
+        if (tool?.action === 'water' && isWater(this.sim.maps.get(e.mapId), e.tile.x, e.tile.y)) return;
+        playSfx(this, tool?.sound);
+      }),
+      ev.on('soilTilled', (e) => this.burst(this.tileCentre(e.tile), 0x8a5a34, 6)),
+      ev.on('tileWatered', (e) => this.burst(this.tileCentre(e.tile), 0x76a0c4, 6)),
+      ev.on('wateringCanRefilled', (e) => {
+        playSfx(this, 'sfx_refill');
+        this.burst(this.tileCentre(e.tile), 0x76a0c4, 10);
+      }),
+      ev.on('cropPlanted', (e) => {
+        playSfx(this, 'sfx_plant');
+        this.burst(this.tileCentre(e.tile), 0x8a5a34, 4);
+      }),
+      ev.on('cropHarvested', (e) => {
+        playSfx(this, 'sfx_harvest');
+        this.burst(this.tileCentre(e.tile), 0x93912e, 8);
+      }),
       ev.on('obstacleHit', (e) => this.onHit(e.objectId, e.type, e.tile)),
       ev.on('obstacleResisted', (e) => this.shake(e.objectId)),
       ev.on('obstacleCleared', (e) => this.onCleared(e.type, e.tile, e.leaves !== null)),
@@ -120,7 +175,10 @@ export class WorldScene extends Phaser.Scene {
         this.popup(e.item, `+${e.energy}`, '#f0bc60');
       }),
     ];
-    this.events.once('shutdown', () => subs.forEach((off) => off()));
+    this.events.once('shutdown', () => {
+      subs.forEach((off) => off());
+      this.stopRainSound();
+    });
   }
 
   private ui(): UIScene | undefined {
@@ -144,6 +202,11 @@ export class WorldScene extends Phaser.Scene {
     const tm = this.make.tilemap({ key: this.map.id });
     const tilesets = tm.tilesets.map((ts) => tm.addTilesetImage(ts.name, textureKey.tileset(ts.name))).filter((t): t is Phaser.Tilemaps.Tileset => !!t);
     tm.createLayer('ground', tilesets, 0, 0)?.setDepth(DEPTH.ground);
+    this.tileGids = this.collectTileGids();
+    this.soilLayer = tm.createBlankLayer('soil', tilesets, 0, 0)?.setDepth(DEPTH.soil) ?? null;
+    this.soilTiles.clear();
+    this.cropViews.clear();
+    this.renderedFarmRev = -1;
 
     this.target = this.add.graphics().setDepth(DEPTH.target);
     this.playerShadow = this.add.ellipse(0, 0, 12, 4, 0x20150d, 0.3).setDepth(DEPTH.shadows);
@@ -152,8 +215,135 @@ export class WorldScene extends Phaser.Scene {
     const nightColor = Phaser.Display.Color.HexStringToColor(this.content.balance.dayNight.nightColor).color;
     this.night = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, nightColor, 0).setOrigin(0).setDepth(DEPTH.night);
     this.debug = this.add.graphics().setDepth(DEPTH.debug);
+    this.buildRain();
     this.syncObjects();
+    this.syncFarm();
     this.syncPlayer();
+  }
+
+  // ------------------------------------------------------------------ soil and crops
+
+  private collectTileGids(): Map<string, number> {
+    const out = new Map<string, number>();
+    const data = (this.cache.tilemap.get(this.map.id) as { data?: { tilesets?: TiledTilesetData[] } } | undefined)?.data;
+    for (const ts of data?.tilesets ?? [])
+      for (const t of ts.tiles ?? []) {
+        const name = t.type || t.class;
+        if (name && !out.has(name)) out.set(name, ts.firstgid + t.id);
+      }
+    return out;
+  }
+
+  /** Tile for a soil tile: `soil-wet-<mask>` / `soil-tilled-<mask>` by the 4-bit mask of non-soil neighbours, else the plain tile tinted. */
+  private soilTile(mask: number, wet: boolean): { gid: number; tint: number } | null {
+    const wetGid = wet ? this.tileGids.get(`soil-wet-${mask}`) : undefined;
+    if (wetGid) return { gid: wetGid, tint: 0xffffff };
+    const gid = this.tileGids.get(`soil-tilled-${mask}`) ?? this.tileGids.get('soil-tilled');
+    return gid ? { gid, tint: wet ? WET_TINT : 0xffffff } : null;
+  }
+
+  /** Redraws tilled soil and crops when the farming state changed. */
+  private syncFarm(): void {
+    const farming = this.sim.state.farming;
+    if (farming.rev === this.renderedFarmRev) return;
+    this.renderedFarmRev = farming.rev;
+    const soil = soilOf(this.sim, this.map.id);
+    const isSoil = (x: number, y: number) => soil[`${x},${y}`] !== undefined;
+    const layer = this.soilLayer;
+    if (layer) {
+      for (const key of this.soilTiles) {
+        if (soil[key]) continue;
+        const [x, y] = key.split(',').map(Number) as [number, number];
+        layer.removeTileAt(x, y);
+      }
+      this.soilTiles.clear();
+      for (const [key, s] of Object.entries(soil)) {
+        const mask = (isSoil(s.x, s.y - 1) ? 0 : 1) | (isSoil(s.x + 1, s.y) ? 0 : 2) | (isSoil(s.x, s.y + 1) ? 0 : 4) | (isSoil(s.x - 1, s.y) ? 0 : 8);
+        const choice = this.soilTile(mask, s.wet);
+        if (!choice) continue;
+        const tile = layer.putTileAt(choice.gid, s.x, s.y);
+        tile.tint = choice.tint;
+        this.soilTiles.add(key);
+      }
+    }
+    const seen = new Set<string>();
+    for (const [key, s] of Object.entries(soil)) {
+      const def = s.crop && this.content.crops.get(s.crop.id);
+      if (!s.crop || !def) continue;
+      seen.add(key);
+      const texture = textureKey.crop(def.sprite);
+      const frames = Math.max(1, this.textures.get(texture).frameTotal - 1);
+      const frame = Math.min(cropStage(def, s.crop.age), frames - 1);
+      let view = this.cropViews.get(key);
+      if (!view || view.image.texture.key !== texture) {
+        view?.image.destroy();
+        const x = s.x * TILE + TILE / 2;
+        const y = (s.y + 1) * TILE;
+        view = { key, image: this.add.image(x, y, texture, frame).setOrigin(0.5, 1).setDepth(DEPTH.objects + y - TILE / 2) };
+        this.cropViews.set(key, view);
+      } else if (view.image.frame.name !== String(frame)) view.image.setFrame(frame);
+    }
+    for (const [key, view] of this.cropViews) {
+      if (seen.has(key)) continue;
+      view.image.destroy();
+      this.cropViews.delete(key);
+    }
+  }
+
+  // ------------------------------------------------------------------ weather
+
+  private buildRain(): void {
+    this.rainTint = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x2c3a55, 0).setOrigin(0).setDepth(DEPTH.rain);
+    this.rain = this.add
+      .particles(0, -8, FX_PIXEL, {
+        x: { min: -40, max: GAME_WIDTH + 40 },
+        lifespan: { min: 550, max: 1000 },
+        speedY: { min: 300, max: 360 },
+        speedX: { min: -70, max: -55 },
+        scaleX: 0.5,
+        scaleY: { min: 2, max: 3 },
+        alpha: { start: 0.6, end: 0.3 },
+        tint: 0xb4cce0,
+        quantity: 3,
+        frequency: 18,
+        emitting: false,
+      })
+      .setDepth(DEPTH.rain + 1);
+    this.renderedWeather = '';
+  }
+
+  /** Rain drops, a darker tint and a looping rain sound while it rains. */
+  private syncWeather(): void {
+    const weather = this.sim.state.weather.today;
+    const rainy = isWet(weather);
+    if (weather !== this.renderedWeather) {
+      this.renderedWeather = weather;
+      this.rainTint.setFillStyle(this.rainTint.fillColor, rainy ? 0.22 : 0);
+      if (rainy) this.rain.start();
+      else this.rain.stop();
+      if (rainy) this.startRainSound();
+      else this.stopRainSound();
+    }
+    if (rainy) {
+      if (this.sim.paused && this.rain.active) this.rain.pause();
+      else if (!this.sim.paused && !this.rain.active) this.rain.resume();
+    }
+  }
+
+  private startRainSound(): void {
+    if (this.rainSound || !this.cache.audio.exists(RAIN_SOUND)) return;
+    try {
+      this.rainSound = this.sound.add(RAIN_SOUND, { loop: true, volume: 0.3 });
+      this.rainSound.play();
+    } catch {
+      this.rainSound = null;
+    }
+  }
+
+  private stopRainSound(): void {
+    this.rainSound?.stop();
+    this.rainSound?.destroy();
+    this.rainSound = null;
   }
 
   // ------------------------------------------------------------------ objects
@@ -384,6 +574,8 @@ export class WorldScene extends Phaser.Scene {
     this.repeatUse();
     if (this.sim.state.player.mapId !== this.renderedMapId) this.buildMap();
     this.syncObjects();
+    this.syncFarm();
+    this.syncWeather();
     this.syncGroundItems(time);
     this.syncPlayer();
     this.drawTarget();

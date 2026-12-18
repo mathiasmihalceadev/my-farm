@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { isEdible, type Content } from '../../content';
 import type { I18n, I18nKey } from '../../i18n';
-import type { Simulation } from '../../sim';
+import { toolCharge, type Simulation } from '../../sim';
 import { playSfx } from '../audio';
 import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
@@ -19,6 +19,8 @@ interface SlotView {
   y: number;
   icon: Phaser.GameObjects.Image;
   count: Phaser.GameObjects.Text;
+  /** Water left in a watering can. */
+  bar: Phaser.GameObjects.Graphics;
 }
 
 interface Rect {
@@ -62,7 +64,11 @@ export class InventoryView {
     this.scene = kit.scene;
     this.buildHotbar();
     this.buildPanel();
-    const offs = [this.sim.events.on('inventoryChanged', () => this.refresh()), this.sim.events.on('selectionChanged', () => this.refresh())];
+    const offs = [
+      this.sim.events.on('inventoryChanged', () => this.refresh()),
+      this.sim.events.on('selectionChanged', () => this.refresh()),
+      this.sim.events.on('toolChargeChanged', () => this.refresh()),
+    ];
     this.scene.events.once('shutdown', () => offs.forEach((off) => off()));
     this.refresh();
   }
@@ -86,8 +92,9 @@ export class InventoryView {
       .text(x + S, y + S + 1, '', 7, '#faf8f0')
       .setOrigin(1, 1)
       .setStroke('#20150d', 2);
-    container.add([icon, count]);
-    return { index, x, y, icon, count };
+    const bar = this.scene.add.graphics();
+    container.add([icon, bar, count]);
+    return { index, x, y, icon, count, bar };
   }
 
   private buildHotbar(): void {
@@ -155,6 +162,14 @@ export class InventoryView {
       if (stack && !dragged) view.icon.setTexture(textureKey.item(stack.item)).setVisible(true);
       else view.icon.setVisible(false);
       view.count.setText(stack && stack.count > 1 && !dragged ? String(stack.count) : '');
+      view.bar.clear();
+      const charge = dragged ? null : toolCharge(this.content, stack);
+      if (charge) {
+        const w = S - 6;
+        const fill = Math.round(w * (charge.left / charge.capacity));
+        view.bar.fillStyle(0x20150d, 0.85).fillRect(view.x + 2, view.y + S - 5, w + 2, 4);
+        if (fill > 0) view.bar.fillStyle(0x76a0c4, 1).fillRect(view.x + 3, view.y + S - 4, fill, 2);
+      }
     };
     this.hotbarSlots.forEach(show);
     this.panelSlots.forEach(show);
@@ -177,6 +192,8 @@ export class InventoryView {
     if (!stack) return '';
     const def = this.content.items.get(stack.item);
     const name = this.itemName(stack.item);
+    const charge = toolCharge(this.content, stack);
+    if (charge) return `${name} — ${this.i18n.t('inventory.waterLeft', charge)}`;
     return def?.energy ? `${name} — ${this.i18n.t('inventory.eatHint', { energy: def.energy })}` : name;
   }
 

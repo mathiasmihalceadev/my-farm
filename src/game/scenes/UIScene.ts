@@ -14,6 +14,8 @@ const PAPER = 0xece8dc;
 const PAPER_DARK = 0xbdb6aa;
 const FRAME = 0x4b2e1a;
 const SLEEP_PAUSE = 'dialog.sleep';
+/** Keys of the F3 menu items, in order (the hotbar keys). */
+const DEBUG_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
 
 interface DebugItem {
   text: Phaser.GameObjects.Text;
@@ -31,6 +33,8 @@ export class UIScene extends Phaser.Scene {
   private dayText!: Phaser.GameObjects.Text;
   private energyLabel!: Phaser.GameObjects.Text;
   private energyBar!: Phaser.GameObjects.Graphics;
+  private weatherIcon!: Phaser.GameObjects.Graphics;
+  private shownWeather = '';
   private dialog!: Phaser.GameObjects.Container;
   private debugMenu!: Phaser.GameObjects.Container;
   private debugItems: DebugItem[] = [];
@@ -113,6 +117,7 @@ export class UIScene extends Phaser.Scene {
         this.showNotice(this.i18n.t('notice.noEnergy'));
       }),
       this.sim.events.on('itemDropped', () => this.showNotice(this.i18n.t('notice.inventoryFull'))),
+      this.sim.events.on('wateringCanEmpty', () => this.showNotice(this.i18n.t('notice.canEmpty'))),
       this.sim.events.on('moneyChanged', (e) => {
         if (e.reason === 'passOut') this.passOutLoss = -e.delta;
       }),
@@ -129,7 +134,7 @@ export class UIScene extends Phaser.Scene {
     exposeHook({
       ready: true,
       sim: this.sim,
-      hud: () => ({ clock: this.clockText.text, day: this.dayText.text }),
+      hud: () => ({ clock: this.clockText.text, day: this.dayText.text, weather: this.weatherName() }),
       dialogOpen: () => this.dialog.visible,
       inventoryOpen: () => this.inventory.isOpen,
       notice: () => (this.notice.visible ? this.noticeText.text : ''),
@@ -177,7 +182,30 @@ export class UIScene extends Phaser.Scene {
     this.dayText = this.text(x + w / 2, y + 15, '', 6).setOrigin(0.5, 0);
     this.energyLabel = this.text(x + 5, y + 26, this.i18n.t('hud.energy'), 6);
     this.energyBar = this.add.graphics();
+    this.weatherIcon = this.add.graphics();
     this.refreshHud();
+  }
+
+  private weatherName(): string {
+    return this.i18n.t(`weather.${this.sim.state.weather.today}` as I18nKey);
+  }
+
+  /** Small sun or rain cloud left of the clock. */
+  private drawWeather(x: number, y: number): void {
+    const g = this.weatherIcon;
+    g.clear();
+    if (this.sim.state.weather.today === 'rain') {
+      g.fillStyle(0x766c62, 1).fillEllipse(x + 5, y + 4, 10, 5).fillCircle(x + 4, y + 2, 2.5).fillCircle(x + 7, y + 2.5, 2);
+      g.fillStyle(0x988b7e, 1).fillEllipse(x + 4, y + 3, 6, 2);
+      g.fillStyle(0x5480a8, 1).fillRect(x + 2, y + 7, 1, 2).fillRect(x + 5, y + 8, 1, 2).fillRect(x + 8, y + 7, 1, 2);
+    } else {
+      g.lineStyle(1, 0xc89a3a, 1);
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        g.lineBetween(x + 5 + Math.cos(a) * 3.5, y + 5 + Math.sin(a) * 3.5, x + 5 + Math.cos(a) * 5, y + 5 + Math.sin(a) * 5);
+      }
+      g.fillStyle(0xe8c860, 1).fillCircle(x + 5, y + 5, 2.5);
+    }
   }
 
   private refreshHud(): void {
@@ -187,6 +215,10 @@ export class UIScene extends Phaser.Scene {
     const cal = calendarOf(s.time.day, this.content.balance.time);
     const day = this.i18n.t('hud.day', { weekday: this.i18n.t(`weekday.${cal.weekday}` as I18nKey), day: cal.day });
     if (this.dayText.text !== day) this.dayText.setText(day);
+    if (this.shownWeather !== s.weather.today) {
+      this.shownWeather = s.weather.today;
+      this.drawWeather(this.dayText.x - 38, this.clockText.y + 2);
+    }
 
     const g = this.energyBar;
     const bx = this.energyLabel.x + 30;
@@ -303,6 +335,10 @@ export class UIScene extends Phaser.Scene {
           this.sim.dispatch({ type: 'debugSetEnergy', value: e.current > 0 ? 0 : e.max });
         },
       },
+      { label: () => this.i18n.t('debug.addSeeds'), run: () => this.sim.dispatch({ type: 'debugGiveItems', items: this.content.balance.debug.seedKit }) },
+      { label: () => this.i18n.t('debug.rain'), run: () => this.sim.dispatch({ type: 'debugSetWeather', weather: 'rain' }) },
+      { label: () => this.i18n.t('debug.sun'), run: () => this.sim.dispatch({ type: 'debugSetWeather', weather: 'sunny' }) },
+      { label: () => this.i18n.t('debug.growCrops'), run: () => this.sim.dispatch({ type: 'debugGrowCrops' }) },
     ];
     const x = 6;
     const y = 6;
@@ -331,7 +367,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   private refreshDebug(): void {
-    this.debugItems.forEach((item, i) => item.text.setText(`${i + 1}  ${item.label()}`));
+    this.debugItems.forEach((item, i) => item.text.setText(`${DEBUG_KEYS[i] ?? ''}  ${item.label()}`));
   }
 
   private toggleDebug(): void {
