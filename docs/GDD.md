@@ -165,11 +165,9 @@ Recipes
 | Stone path | 1 stone | Faster walking |
 | Chest | 50 wood | 36 storage slots |
 
-## Out of scope for v0.1 (proposed order)
+## Roadmap after v0.1
 
-1. v0.2 — seasons, more crops, crop quality, fertilizer, scarecrows, lanterns.
-2. v0.3 — house interior and upgrades, tool upgrades, bigger backpack, big obstacles.
-3. v0.4 — animals (coop, barn, hay, animal products).
-4. v0.5 — fishing, cooking.
-5. v0.6 — town, NPCs, relationships, quests.
-6. Later — more save slots, controller, desktop build for Steam, multiplayer.
+1. v0.2 — Living farm: the camera follows the farmer on a farm larger than the screen; more vegetables; animals to care for and raise (chickens, cows, sheep, pigs and a few more) with shelters, hay as feed and animal products; more decorations (flowers, arches, lanterns, small details).
+2. v0.3 — Exploration: the farm is the spawn point; the world around it is made of chunks generated from the seed; biomes and resources to gather.
+3. v0.4 — Combat: player health, weapons, enemies (possibly from Romanian folklore), loot, difficulty that grows with distance from the farm.
+4. Later, to be ordered: seasons, crop quality, fertilizer, house interior and upgrades, tool upgrades, fishing, cooking, a village with NPCs, more save slots, controller, desktop build for Steam, multiplayer.

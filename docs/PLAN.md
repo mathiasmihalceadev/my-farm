@@ -85,6 +85,7 @@ Tests
 ## Stage 5 — Saving, tasks, menus, polish
 
 - Save on sleep, one slot, in IndexedDB; export/import save as a file. Versioned with migrations (add a test that loads a v1 fixture).
+- Design the save format for what comes next (see the GDD roadmap): world state is stored per map id, and per map as a diff against the map's generated/authored content (removed objects, placed objects, tiles changed), grouped by chunk (e.g. 32×32 tiles), so v0.2's larger farm with a following camera and v0.3's chunked, seed-generated world need no rewrite. Global state (time, inventory, money, energy, tasks, RNG) stays separate from world state.
 - Tasks: data-driven list of small optional goals with money rewards (see GDD).
 - Pause menu (Esc): continue, settings, quit. Settings: music and effects volume, fullscreen, language.
 - Full ro/en translation pass.
