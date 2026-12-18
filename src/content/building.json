@@ -19,6 +19,90 @@
     {
       "item": "place.barn",
       "object": "object.barn"
+    },
+    {
+      "item": "place.lantern-small",
+      "object": "object.lantern-small"
+    },
+    {
+      "item": "place.lantern-post",
+      "object": "object.lantern-post"
+    },
+    {
+      "item": "place.lantern-street",
+      "object": "object.lantern-street"
+    },
+    {
+      "item": "place.arch-wood",
+      "object": "object.arch-wood"
+    },
+    {
+      "item": "place.arch-roses",
+      "object": "object.arch-roses"
+    },
+    {
+      "item": "place.bench",
+      "object": "object.bench"
+    },
+    {
+      "item": "place.barrel",
+      "object": "object.barrel"
+    },
+    {
+      "item": "place.crate",
+      "object": "object.crate"
+    },
+    {
+      "item": "place.firewood",
+      "object": "object.firewood"
+    },
+    {
+      "item": "place.sign",
+      "object": "object.sign"
+    },
+    {
+      "item": "place.birdhouse",
+      "object": "object.birdhouse"
+    },
+    {
+      "item": "place.planter",
+      "object": "object.planter"
+    },
+    {
+      "item": "place.pot-small",
+      "object": "object.pot-small"
+    },
+    {
+      "item": "place.pot-geranium",
+      "object": "object.pot-geranium"
+    },
+    {
+      "item": "place.scarecrow",
+      "object": "object.scarecrow"
+    },
+    {
+      "item": "place.wheelbarrow",
+      "object": "object.wheelbarrow"
+    },
+    {
+      "item": "place.bucket",
+      "object": "object.bucket"
+    },
+    {
+      "item": "place.trough-hay",
+      "object": "object.trough-hay"
+    },
+    {
+      "item": "place.trough-water",
+      "object": "object.trough-water"
+    },
+    {
+      "item": "place.haystack",
+      "object": "object.haystack"
+    },
+    {
+      "item": "place.well",
+      "object": "object.well"
     }
   ],
   "paths": [

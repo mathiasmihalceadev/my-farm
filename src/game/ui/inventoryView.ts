@@ -5,6 +5,7 @@ import { countOf, craftProblem, isPlaceable, toolCharge, treeForSeed, type Simul
 import { playSfx } from '../audio';
 import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { fitText } from './widgets';
 import {
   BAD_INK,
   centre,
@@ -33,6 +34,10 @@ type Tab = 'items' | 'crafting';
 
 interface RecipeCard {
   recipe: RecipeDef;
+  /** Page of the crafting tab the card is on. */
+  page: number;
+  /** Display objects of the card, shown only on its page. */
+  parts: Phaser.GameObjects.GameObject[];
   rect: Rect;
   bg: Phaser.GameObjects.Graphics;
   icon: Phaser.GameObjects.Image;
@@ -58,6 +63,10 @@ export class InventoryView implements Panel {
   private tab: Tab = 'items';
   private cards: RecipeCard[] = [];
   private hoverCard: RecipeCard | null = null;
+  /** Crafting tab paging: more recipes than fit show as pages (arrows or mouse wheel). */
+  private craftPage = 0;
+  private craftPages = 1;
+  private craftPager!: { prev: Rect; next: Rect; label: Phaser.GameObjects.Text; layer: Phaser.GameObjects.Container };
   private drag: { from: number; icon: Phaser.GameObjects.Image } | null = null;
   private hotbarHidden = false;
 
@@ -136,37 +145,82 @@ export class InventoryView implements Panel {
     this.drawTrash(false);
     this.tooltip = this.kit.text(x + 8, y + h - 15, '', 7);
     this.panel.add(this.tooltip);
-    this.buildCrafting(gx, gy, w - 16, grid.h);
+    this.buildCrafting(gx, gy, w - 16, grid.h, y + h - 14);
     this.showTab('items');
   }
 
-  /** Recipe cards, two columns. */
-  private buildCrafting(x: number, y: number, w: number, h: number): void {
+  /** Recipe cards in three columns, as many pages as needed; the pager sits on the panel's bottom line at `pagerY`. */
+  private buildCrafting(x: number, y: number, w: number, h: number, pagerY: number): void {
     const recipes = [...this.content.recipes.values()];
-    const rows = Math.ceil(recipes.length / 2);
-    const cw = Math.floor((w - 3) / 2);
-    const ch = Math.floor((h - (rows - 1) * 2) / rows);
-    this.cards = recipes.map((recipe, i) => {
-      const rect = { x: x + (i % 2) * (cw + 3), y: y + Math.floor(i / 2) * (ch + 2), w: cw, h: ch };
+    const cols = 3;
+    const cw = Math.floor((w - (cols - 1) * 3) / cols);
+    const ch = 19;
+    // cards may use the whole panel down to the bottom line (tooltip and pager)
+    const rows = Math.max(1, Math.floor((Math.max(h, pagerY - 3 - y) + 2) / (ch + 2)));
+    const perPage = rows * cols;
+    this.craftPages = Math.max(1, Math.ceil(recipes.length / perPage));
+    this.cards = recipes.map((recipe, n) => {
+      const page = Math.floor(n / perPage);
+      const i = n % perPage;
+      const rect = { x: x + (i % cols) * (cw + 3), y: y + Math.floor(i / cols) * (ch + 2), w: cw, h: ch };
       const bg = this.scene.add.graphics();
       const icon = this.scene.add.image(rect.x + 10, rect.y + ch / 2, textureKey.item(recipe.output.item));
-      const name = this.kit.text(rect.x + 20, rect.y + 1, this.itemName(recipe.output.item), 7);
-      this.craftLayer.add([bg, icon, name]);
+      const name = this.kit.text(rect.x + 19, rect.y, this.itemName(recipe.output.item), 7);
+      fitText(name, rect.w - 21);
+      const parts: Phaser.GameObjects.GameObject[] = [bg, icon, name];
+      const step = Math.min(34, Math.floor((cw - 20) / Math.max(1, recipe.inputs.length)));
       const inputs = recipe.inputs.map((input, j) => {
-        const ix = rect.x + 20 + j * 34;
-        const small = this.scene.add.image(ix + 4, rect.y + ch - 5, textureKey.item(input.item)).setScale(0.5);
-        const t = this.kit.text(ix + 10, rect.y + ch - 5, '', 6).setOrigin(0, 0.5);
-        this.craftLayer.add([small, t]);
+        const ix = rect.x + 19 + j * step;
+        const small = this.scene.add.image(ix + 4, rect.y + ch - 4, textureKey.item(input.item)).setScale(0.5);
+        const t = this.kit.text(ix + 10, rect.y + ch - 4, '', 6).setOrigin(0, 0.5);
+        parts.push(small, t);
         return t;
       });
-      this.kit.target(`craft.${recipe.id}`, () => (this.isOpen && this.tab === 'crafting' ? rect : null));
-      return { recipe, rect, bg, icon, inputs };
+      this.craftLayer.add(parts);
+      this.kit.target(`craft.${recipe.id}`, () => (this.isOpen && this.tab === 'crafting' && this.craftPage === page ? rect : null));
+      return { recipe, page, parts, rect, bg, icon, inputs };
     });
+    // Pager: ‹ 1/3 › on the panel's bottom line, right-aligned (the tooltip uses the left).
+    const py = pagerY - 2;
+    const next: Rect = { x: x + w - 12, y: py, w: 11, h: 11 };
+    const prev: Rect = { x: next.x - 38, y: py, w: 11, h: 11 };
+    const g = this.scene.add.graphics();
+    for (const [r, dir] of [[prev, -1], [next, 1]] as const) {
+      g.fillStyle(0xb47b48, 1).fillRect(r.x, r.y, r.w, r.h);
+      g.lineStyle(1, 0x20150d, 1).strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+      const cx = r.x + r.w / 2;
+      const cy = r.y + r.h / 2;
+      g.fillStyle(0xfaf8f0, 1).fillTriangle(cx + dir * 3, cy, cx - dir * 2, cy - 3, cx - dir * 2, cy + 3);
+    }
+    const label = this.kit.text((prev.x + prev.w + next.x) / 2, py + 6, '', 7).setOrigin(0.5);
+    const layer = this.scene.add.container(0, 0, [g, label]).setVisible(this.craftPages > 1);
+    this.craftLayer.add(layer);
+    this.craftPager = { prev, next, label, layer };
+    this.kit.target('craft.page.next', () => (this.isOpen && this.tab === 'crafting' && this.craftPages > 1 ? next : null));
+    this.kit.target('craft.page.prev', () => (this.isOpen && this.tab === 'crafting' && this.craftPages > 1 ? prev : null));
+    this.showCraftPage(0);
+  }
+
+  /** Shows a page of the crafting tab (wraps around). */
+  private showCraftPage(page: number): void {
+    this.craftPage = ((page % this.craftPages) + this.craftPages) % this.craftPages;
+    for (const card of this.cards) for (const part of card.parts) (part as unknown as Phaser.GameObjects.Components.Visible).setVisible(card.page === this.craftPage);
+    this.craftPager.label.setText(`${this.craftPage + 1}/${this.craftPages}`);
+    this.hoverCard = null;
+    if (this.isOpen && this.tab === 'crafting') this.drawCards();
+  }
+
+  /** Mouse wheel over the open inventory: pages of the crafting tab. Returns false when it did nothing. */
+  wheel(dy: number): boolean {
+    if (!this.isOpen || this.tab !== 'crafting' || this.craftPages < 2 || dy === 0) return false;
+    this.showCraftPage(this.craftPage + Math.sign(dy));
+    return true;
   }
 
   private drawCards(): void {
     const slots = this.sim.state.inventory.slots;
     for (const card of this.cards) {
+      if (card.page !== this.craftPage) continue;
       const ok = craftProblem(this.content, slots, card.recipe) === null;
       const { x, y, w, h } = card.rect;
       const hover = this.hoverCard === card;
@@ -280,7 +334,9 @@ export class InventoryView implements Panel {
         return;
       }
       if (this.tab === 'crafting') {
-        const card = this.cards.find((c) => inside(c.rect, x, y));
+        if (this.craftPages > 1 && inside(this.craftPager.prev, x, y)) return this.showCraftPage(this.craftPage - 1);
+        if (this.craftPages > 1 && inside(this.craftPager.next, x, y)) return this.showCraftPage(this.craftPage + 1);
+        const card = this.cards.find((c) => c.page === this.craftPage && inside(c.rect, x, y));
         if (card && this.sim.dispatch({ type: 'craft', recipe: card.recipe.id }).ok) playSfx(this.scene, 'sfx_click', 0.4);
         if (card) this.tooltip.setText(this.describeCard(card));
         return;
@@ -310,7 +366,7 @@ export class InventoryView implements Panel {
   pointerMove(x: number, y: number): void {
     if (!this.isOpen) return;
     if (this.tab === 'crafting') {
-      const card = this.cards.find((c) => inside(c.rect, x, y)) ?? null;
+      const card = this.cards.find((c) => c.page === this.craftPage && inside(c.rect, x, y)) ?? null;
       if (card !== this.hoverCard) {
         this.hoverCard = card;
         this.drawCards();

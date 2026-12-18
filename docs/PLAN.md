@@ -120,3 +120,8 @@ fed with hay, daily products (eggs, milk, wool, truffles), animal state saved pe
 
 ## Step 4 — Decorations
 Lanterns that light at night, arches, benches, pots and more, crafted and placed like fences.
+
+## Status (2026-12-19)
+All four steps are built, tested (unit + Playwright) and on the branches `v0.2-camera` → `v0.2-crops` →
+`v0.2-animals` → `v0.2-decor` (each builds on the previous one), waiting for the owner's approval to merge
+into `main`. The v0.3 plan ("Explorare") is in the owner's Claude doc "My Farm – plan v0.3: Explorare".

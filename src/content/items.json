@@ -362,6 +362,90 @@
       "id": "product.truffle",
       "category": "product",
       "sellPrice": 200
+    },
+    {
+      "id": "place.lantern-small",
+      "category": "placeable"
+    },
+    {
+      "id": "place.lantern-post",
+      "category": "placeable"
+    },
+    {
+      "id": "place.lantern-street",
+      "category": "placeable"
+    },
+    {
+      "id": "place.arch-wood",
+      "category": "placeable"
+    },
+    {
+      "id": "place.arch-roses",
+      "category": "placeable"
+    },
+    {
+      "id": "place.bench",
+      "category": "placeable"
+    },
+    {
+      "id": "place.barrel",
+      "category": "placeable"
+    },
+    {
+      "id": "place.crate",
+      "category": "placeable"
+    },
+    {
+      "id": "place.firewood",
+      "category": "placeable"
+    },
+    {
+      "id": "place.sign",
+      "category": "placeable"
+    },
+    {
+      "id": "place.birdhouse",
+      "category": "placeable"
+    },
+    {
+      "id": "place.planter",
+      "category": "placeable"
+    },
+    {
+      "id": "place.pot-small",
+      "category": "placeable"
+    },
+    {
+      "id": "place.pot-geranium",
+      "category": "placeable"
+    },
+    {
+      "id": "place.scarecrow",
+      "category": "placeable"
+    },
+    {
+      "id": "place.wheelbarrow",
+      "category": "placeable"
+    },
+    {
+      "id": "place.bucket",
+      "category": "placeable"
+    },
+    {
+      "id": "place.trough-hay",
+      "category": "placeable"
+    },
+    {
+      "id": "place.trough-water",
+      "category": "placeable"
+    },
+    {
+      "id": "place.haystack",
+      "category": "placeable"
+    },
+    {
+      "id": "place.well",
+      "category": "placeable"
     }
   ]
 }

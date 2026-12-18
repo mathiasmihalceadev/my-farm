@@ -98,6 +98,8 @@ export const ObjectDefSchema = z.object({
   size: z.tuple([z.number().int().positive(), z.number().int().positive()]),
   /** Collision box in px relative to the anchor; tiles whose centre falls inside are blocked. */
   collision: z.object({ x: z.number(), y: z.number(), w: z.number().min(0), h: z.number().min(0) }),
+  /** The watering can refills from it like from water (well). */
+  waterSource: z.boolean().optional(),
   /** The sprite has a `<sprite>.light.png` glow layer drawn at night. */
   light: z.boolean().optional(),
   /** Engine-drawn cast shadow ellipse [width, height] in px. */

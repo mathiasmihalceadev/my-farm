@@ -4,6 +4,8 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-19 | Decorations (21) are crafted from wood, stone, fiber and hay and placed like fences; lanterns light up at night, arches are walked under, the well refills the watering can (`waterSource`) | Gives the materials from clearing a use; one placement system for everything |
+| 2026-12-19 | The crafting tab shows three columns of compact cards with pages, like the cart | 27 recipes no longer fit; pages scale to any number |
 | 2026-12-19 | Animals are bought at the cart as items with `onBuy: "adoptAnimal"`: the cart dispatches that command instead of filling the inventory, and charges only if it succeeds | The shop stays ignorant of animals; any future "delivered" purchase (a pet, a building upgrade) reuses the same hook |
 | 2026-12-19 | Feeding is per home: hay put into a coop or barn feeds its animals one a day (hungry ones eat at once); a fed animal makes its product every `everyDays` fed days, collected with a right click on the animal | One action per day per building instead of per animal; products in a bubble are easy to see |
 | 2026-12-19 | No interiors yet: animals wander near their door by day and are hidden "inside" at night and on rainy days | Interiors need the map system's second map; the outside behaviour already reads well and keeps v0.2 small |

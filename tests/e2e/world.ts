@@ -51,3 +51,15 @@ export async function showShopItem(page: Page, item: string): Promise<void> {
   }
   throw new Error(`${item} is not in the shop`);
 }
+
+/** Turns the inventory's crafting tab to the page that shows a recipe (the tab has pages from v0.2). */
+export async function showRecipe(page: Page, recipe: string): Promise<void> {
+  for (let i = 0; i < 8; i++) {
+    if (await page.evaluate((r) => window.__MY_FARM__!.uiTarget(`craft.${r}`), recipe)) return;
+    const next = await page.evaluate(() => window.__MY_FARM__!.uiTarget('craft.page.next'));
+    if (!next) break;
+    const at = await gameToPage(page, next.x, next.y);
+    await page.mouse.click(at.x, at.y);
+  }
+  throw new Error(`${recipe} is not in the crafting tab`);
+}

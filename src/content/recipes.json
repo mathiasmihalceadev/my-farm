@@ -5,6 +5,27 @@
     {"id": "recipe.path-straw", "output": {"item": "place.path-straw", "count": 1}, "inputs": [{"item": "item.hay", "count": 1}]},
     {"id": "recipe.path-wood", "output": {"item": "place.path-wood", "count": 1}, "inputs": [{"item": "item.wood", "count": 1}]},
     {"id": "recipe.path-stone", "output": {"item": "place.path-stone", "count": 1}, "inputs": [{"item": "item.stone", "count": 1}]},
-    {"id": "recipe.chest", "output": {"item": "place.chest", "count": 1}, "inputs": [{"item": "item.wood", "count": 50}]}
+    {"id": "recipe.chest", "output": {"item": "place.chest", "count": 1}, "inputs": [{"item": "item.wood", "count": 50}]},
+    {"id": "recipe.lantern-small", "output": {"item": "place.lantern-small", "count": 1}, "inputs": [{"item": "item.wood", "count": 2}, {"item": "item.stone", "count": 1}]},
+    {"id": "recipe.lantern-post", "output": {"item": "place.lantern-post", "count": 1}, "inputs": [{"item": "item.wood", "count": 4}, {"item": "item.stone", "count": 2}]},
+    {"id": "recipe.lantern-street", "output": {"item": "place.lantern-street", "count": 1}, "inputs": [{"item": "item.stone", "count": 6}, {"item": "item.wood", "count": 2}]},
+    {"id": "recipe.arch-wood", "output": {"item": "place.arch-wood", "count": 1}, "inputs": [{"item": "item.wood", "count": 10}, {"item": "item.fiber", "count": 4}]},
+    {"id": "recipe.arch-roses", "output": {"item": "place.arch-roses", "count": 1}, "inputs": [{"item": "item.wood", "count": 10}, {"item": "item.fiber", "count": 10}]},
+    {"id": "recipe.bench", "output": {"item": "place.bench", "count": 1}, "inputs": [{"item": "item.wood", "count": 8}]},
+    {"id": "recipe.barrel", "output": {"item": "place.barrel", "count": 1}, "inputs": [{"item": "item.wood", "count": 6}]},
+    {"id": "recipe.crate", "output": {"item": "place.crate", "count": 1}, "inputs": [{"item": "item.wood", "count": 4}]},
+    {"id": "recipe.firewood", "output": {"item": "place.firewood", "count": 1}, "inputs": [{"item": "item.wood", "count": 10}]},
+    {"id": "recipe.sign", "output": {"item": "place.sign", "count": 1}, "inputs": [{"item": "item.wood", "count": 3}]},
+    {"id": "recipe.birdhouse", "output": {"item": "place.birdhouse", "count": 1}, "inputs": [{"item": "item.wood", "count": 4}, {"item": "item.fiber", "count": 2}]},
+    {"id": "recipe.planter", "output": {"item": "place.planter", "count": 1}, "inputs": [{"item": "item.wood", "count": 4}, {"item": "item.stone", "count": 2}]},
+    {"id": "recipe.pot-small", "output": {"item": "place.pot-small", "count": 1}, "inputs": [{"item": "item.stone", "count": 2}]},
+    {"id": "recipe.pot-geranium", "output": {"item": "place.pot-geranium", "count": 1}, "inputs": [{"item": "item.stone", "count": 2}, {"item": "item.fiber", "count": 2}]},
+    {"id": "recipe.scarecrow", "output": {"item": "place.scarecrow", "count": 1}, "inputs": [{"item": "item.wood", "count": 4}, {"item": "item.fiber", "count": 6}, {"item": "item.hay", "count": 2}]},
+    {"id": "recipe.wheelbarrow", "output": {"item": "place.wheelbarrow", "count": 1}, "inputs": [{"item": "item.wood", "count": 8}, {"item": "item.stone", "count": 2}]},
+    {"id": "recipe.bucket", "output": {"item": "place.bucket", "count": 1}, "inputs": [{"item": "item.wood", "count": 2}]},
+    {"id": "recipe.trough-hay", "output": {"item": "place.trough-hay", "count": 1}, "inputs": [{"item": "item.wood", "count": 6}, {"item": "item.hay", "count": 4}]},
+    {"id": "recipe.trough-water", "output": {"item": "place.trough-water", "count": 1}, "inputs": [{"item": "item.wood", "count": 6}, {"item": "item.stone", "count": 2}]},
+    {"id": "recipe.haystack", "output": {"item": "place.haystack", "count": 1}, "inputs": [{"item": "item.hay", "count": 10}]},
+    {"id": "recipe.well", "output": {"item": "place.well", "count": 1}, "inputs": [{"item": "item.stone", "count": 30}, {"item": "item.wood", "count": 10}]}
   ]
 }

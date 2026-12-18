@@ -154,3 +154,13 @@ export class ConfirmDialog {
     (yes ? this.onYes : this.onNo)();
   }
 }
+
+/** Shrinks a one-line label to fit `maxWidth` px: a smaller font first, then an ellipsis. */
+export function fitText(t: Phaser.GameObjects.Text, maxWidth: number): void {
+  if (t.width <= maxWidth) return;
+  t.setFontSize(6);
+  if (t.width <= maxWidth) return;
+  const full = t.text;
+  let n = full.length;
+  while (n > 1 && t.width > maxWidth) t.setText(`${full.slice(0, --n).trimEnd()}…`);
+}

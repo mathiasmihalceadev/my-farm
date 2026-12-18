@@ -142,6 +142,7 @@ export class UIScene extends Phaser.Scene {
     );
     this.input.on('wheel', (_p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
       if (this.shop.isOpen) this.shop.wheel(dy);
+      else if (this.inventory.wheel(dy)) return;
       else if (!this.openPanel() && !this.dialog.visible && !this.menuOpen && dy !== 0) this.inventory.cycle(Math.sign(dy));
     });
     // The open panel takes the pointer; with none open the inventory view handles hotbar clicks.

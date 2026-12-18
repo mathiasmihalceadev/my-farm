@@ -5,6 +5,7 @@ import { buyPriceOf, sellPriceOf, type Simulation } from '../../sim';
 import { playSfx } from '../audio';
 import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { fitText } from './widgets';
 import {
   BAD_INK,
   FONT_INK,
@@ -37,16 +38,6 @@ interface StockRow {
   rect: Rect;
   bg: Phaser.GameObjects.Graphics;
   priceText: Phaser.GameObjects.Text;
-}
-
-/** Shrinks a one-line label to fit `maxWidth` px: a smaller font first, then an ellipsis. */
-function fitText(t: Phaser.GameObjects.Text, maxWidth: number): void {
-  if (t.width <= maxWidth) return;
-  t.setFontSize(6);
-  if (t.width <= maxWidth) return;
-  const full = t.text;
-  let n = full.length;
-  while (n > 1 && t.width > maxWidth) t.setText(`${full.slice(0, --n).trimEnd()}…`);
 }
 
 /** The cart window: buy tab (stock list) and sell tab (the inventory). Opened and closed by the simulation's shop state. */
