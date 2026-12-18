@@ -10,7 +10,7 @@ Theme: autumn in a Romanian village (white-washed house with a porch, wattle fen
 
 ## World
 
-- One fixed screen, no camera scrolling: 32×18 tiles of 16 px (512×288), integer-scaled.
+- v0.1: one fixed screen of 32×18 tiles of 16 px (512×288), integer-scaled. From v0.2 the farm is 64×44 tiles and the camera follows the farmer (the screen stays 512×288).
 - House (top-left): enter the door to sleep. The interior is not shown in v0.1.
 - Lake (bottom-right): unlimited water for the watering can; not walkable.
 - Cart (top-right): the shop.

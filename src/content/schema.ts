@@ -92,8 +92,8 @@ export const BalanceSchema = z.object({
 
 export const ObjectDefSchema = z.object({
   id: id('object'),
-  /** Sprite file name without extension in public/assets/sprites. */
-  sprite: z.string().regex(/^[a-z0-9-]+$/),
+  /** Sprite path without extension under public/assets/sprites; may be in a subfolder (`flowers/poppy`). */
+  sprite: z.string().regex(/^[a-z0-9-]+(\/[a-z0-9-]+)*$/),
   /** Sprite size in px; the anchor is bottom-centre. */
   size: z.tuple([z.number().int().positive(), z.number().int().positive()]),
   /** Collision box in px relative to the anchor; tiles whose centre falls inside are blocked. */

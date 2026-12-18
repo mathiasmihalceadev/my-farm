@@ -8,32 +8,52 @@ const objects = loadContent().objects;
 describe('map: farm.json', () => {
   const farm = parseTiledMap(farmSource(), objects);
 
-  it('is 32x18 tiles of 16 px', () => {
-    expect([farm.width, farm.height, farm.tileSize]).toEqual([32, 18, 16]);
+  it('is 64x44 tiles of 16 px', () => {
+    expect([farm.width, farm.height, farm.tileSize]).toEqual([64, 44, 16]);
   });
 
   it('has a blocked border and out-of-bounds counts as blocked', () => {
-    for (let x = 0; x < 32; x++) expect(isBlocked(farm, x, 0) && isBlocked(farm, x, 17)).toBe(true);
+    for (let x = 0; x < farm.width; x++) expect(isBlocked(farm, x, 0) && isBlocked(farm, x, farm.height - 1)).toBe(true);
+    for (let y = 0; y < farm.height; y++) expect(isBlocked(farm, 0, y) && isBlocked(farm, farm.width - 1, y)).toBe(true);
     expect(isBlocked(farm, -1, 5)).toBe(true);
-    expect(isBlocked(farm, 32, 5)).toBe(true);
+    expect(isBlocked(farm, farm.width, 5)).toBe(true);
   });
 
-  it('places house top-left, cart top-right and lake bottom-right', () => {
+  it('keeps the farmyard together: house west of the cart, pond below the cart, pasture below the field', () => {
     const house = farm.objects.find((o) => o.type === 'object.house')!;
     const cart = farm.objects.find((o) => o.type === 'object.cart')!;
-    expect(house.x).toBeLessThan(160);
-    expect(house.y).toBeLessThan(144);
-    expect(cart.x).toBeGreaterThan(352);
-    expect(cart.y).toBeLessThan(144);
+    expect(cart.x - house.x).toBeGreaterThan(200);
+    expect(Math.abs(cart.y - house.y)).toBeLessThan(32);
     const lake = findZone(farm, 'water')!;
-    expect(lake.x).toBeGreaterThan(256);
-    expect(lake.y).toBeGreaterThan(144);
+    expect(lake.y).toBeGreaterThan(cart.y);
     expect(farm.water.some((w) => w === 1)).toBe(true);
+    const field = findZone(farm, 'field')!;
+    const pasture = findZone(farm, 'pasture')!;
+    expect(pasture.y).toBeGreaterThanOrEqual(field.y + field.height);
+    // the farmyard is away from the edges, so the camera has room around it
+    expect(house.x).toBeGreaterThan(160);
+    expect(house.y).toBeGreaterThan(160);
+  });
+
+  it('has two trails leading out of the farm, joined to the farmyard by paths', () => {
+    const exits = farm.zones.filter((z) => z.type === 'exit');
+    expect(exits.map((z) => z.name).sort()).toEqual(['road-east', 'trail-north']);
+    for (const e of exits) {
+      const t = { x: e.x / 16, y: e.y / 16 };
+      expect(t.x === 0 || t.y === 0 || t.x === farm.width - 1 || t.y === farm.height - 1).toBe(true);
+      expect(isPath(farm, t.x, t.y)).toBe(true);
+    }
+  });
+
+  it('keeps the pasture clear of obstacles', () => {
+    const p = findZone(farm, 'pasture')!;
+    const inside = farm.objects.filter((o) => o.x >= p.x && o.x < p.x + p.width && o.y > p.y && o.y <= p.y + p.height);
+    expect(inside).toEqual([]);
   });
 
   it('house body is solid (collision from data) and the door zone is in front of the spawn', () => {
-    expect(isBlocked(farm, 3, 4)).toBe(true);
     const door = findZone(farm, 'door')!;
+    expect(isBlocked(farm, door.x / 16 - 1, door.y / 16 - 1)).toBe(true);
     const spawn = findZone(farm, 'spawn')!;
     const doorTile = { x: door.x / 16, y: door.y / 16 };
     expect(zonesAt(farm, doorTile).map((z) => z.type)).toContain('door');
@@ -46,12 +66,13 @@ describe('map: farm.json', () => {
     const field = findZone(farm, 'field')!;
     for (let y = field.y / 16; y < (field.y + field.height) / 16; y++)
       for (let x = field.x / 16; x < (field.x + field.width) / 16; x++) expect(isBlocked(farm, x, y)).toBe(false);
-    expect(isPath(farm, 4, 7)).toBe(true);
+    const door = findZone(farm, 'door')!;
+    expect(isPath(farm, door.x / 16, door.y / 16 + 2)).toBe(true);
   });
 
   it('wild areas cover a large part of the map', () => {
     const wild = farm.objects.filter((o) => !['object.house', 'object.cart'].includes(o.type));
-    expect(wild.length).toBeGreaterThan(60);
+    expect(wild.length).toBeGreaterThan(400);
   });
 });
 

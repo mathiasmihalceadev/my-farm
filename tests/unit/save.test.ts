@@ -4,21 +4,25 @@ import { loadContent } from '../../src/content';
 import {
   chunkKey,
   countOf,
+  FARM_V1_OFFSET,
   loadSavedGame,
   mapDiff,
   migrateSave,
   objectAt,
   parseSave,
   SAVE_FORMAT,
+  SAVE_VERSION,
   SaveError,
   serializeGame,
   type Migration,
   type Simulation,
 } from '../../src/sim';
 import { dropOnGround } from '../../src/sim/systems/inventory';
-import { asciiMap, farmSim, farmSource, hold, nextDay, record, runSeconds, simOn, standOn, swing, testContent } from './helpers';
+import { asciiMap, farmPlaces, farmSim, farmSource, hold, nextDay, record, runSeconds, simOn, standOn, swing, testContent } from './helpers';
 
-const FIXTURE = new URL('../fixtures/save-v1.json', import.meta.url);
+const fixture = (v: number) => new URL(`../fixtures/save-v${v}.json`, import.meta.url);
+const FIXTURE_V1 = fixture(1);
+const FIXTURE = fixture(SAVE_VERSION);
 const M = 'map.test';
 const ROWS = ['S.....T.....', '..w...w.....', '....A.......', '..o.........', '........~~..', '...D....~~..'];
 
@@ -106,7 +110,7 @@ describe('save: round trip', () => {
   it('a new game saves almost nothing for the world', () => {
     const save = serializeGame(farmSim(1));
     expect(save.world).toEqual({});
-    expect(save).toMatchObject({ format: SAVE_FORMAT, version: 1, seed: 1 });
+    expect(save).toMatchObject({ format: SAVE_FORMAT, version: SAVE_VERSION, seed: 1 });
     expect(Object.keys(save.global).sort()).toEqual(['building', 'economy', 'energy', 'farming', 'inventory', 'player', 'rng', 'tasks', 'time', 'weather', 'world']);
     expect(save.global.player).not.toHaveProperty('input');
     expect(save.global.time).not.toHaveProperty('timeScale');
@@ -131,7 +135,8 @@ describe('save: when', () => {
     sim.events.on('autosaveDue', () => (timeAtSave = `${sim.state.time.day}:${sim.state.time.minute}`));
     nextDay(sim);
     expect(due).toEqual([]);
-    standOn(sim, 4, 6, 'up');
+    const { atDoor } = farmPlaces();
+    standOn(sim, atDoor.x, atDoor.y, 'up');
     expect(sim.dispatch({ type: 'sleep' }).ok).toBe(true);
     sim.dispatch({ type: 'debugAdvanceTime', minutes: 24 * 60 });
     expect(due).toEqual([
@@ -209,23 +214,43 @@ describe('save: chunked world diff', () => {
 });
 
 describe('save: versions and migrations', () => {
-  it('loads the v1 fixture through the migration path', () => {
-    const raw = JSON.parse(readFileSync(FIXTURE, 'utf8')) as unknown;
+  it('loads the v1 fixture through the migration path, in the same place on the bigger farm', () => {
+    const raw = JSON.parse(readFileSync(FIXTURE_V1, 'utf8')) as unknown;
     const migrated = migrateSave(raw);
-    expect(migrated.version).toBe(1);
+    expect(migrated.version).toBe(SAVE_VERSION);
     const { sim, warnings } = loadSavedGame(loadContent(), [farmSource()], raw);
     expect(warnings).toEqual([]);
     expect(sim.state.time.day).toBe(4);
     expect(sim.state.economy.money).toBe(1500);
     expect(countOf(sim.state.inventory.slots, 'seed.radish')).toBe(7);
     expect(sim.state.inventory.slots[2]?.data).toEqual({ water: 38 });
-    expect(Object.keys(sim.state.farming.maps['map.farm']!.soil)).toHaveLength(2);
     expect(sim.state.tasks.progress['task.plant-seeds']).toBe(2);
+    // v0.1 tiles (12,9) (13,9) were in the field; they still are, moved with the farm
+    const { x: ox, y: oy } = FARM_V1_OFFSET;
+    expect(Object.keys(sim.state.farming.maps['map.farm']!.soil).sort()).toEqual([`${12 + ox},${9 + oy}`, `${13 + ox},${9 + oy}`].sort());
+    const field = farmPlaces().field;
+    for (const k of Object.keys(sim.state.farming.maps['map.farm']!.soil)) {
+      const [x, y] = k.split(',').map(Number) as [number, number];
+      expect(x >= field.x && x < field.x + field.w && y >= field.y && y < field.y + field.h).toBe(true);
+    }
     expect(sim.maps.get('map.farm').cover.reduce((n, v) => n + v, 0)).toBe(2);
+    expect(objectAt(sim, 'map.farm', { x: 11 + ox, y: 10 + oy })?.type).toBe('object.fence-wattle');
+    // the player slept at the door: still in front of it
+    const door = farmPlaces().atDoor;
+    expect([Math.floor(sim.state.player.x / 16), Math.floor(sim.state.player.y / 16)]).toEqual([door.x, door.y]);
+    // the weed cleared at v0.1 (11,1) stays cleared
+    expect(objectAt(sim, 'map.farm', { x: 11 + ox, y: 1 + oy })).toBeUndefined();
+  });
+
+  it(`loads the v${SAVE_VERSION} fixture`, () => {
+    const { sim, warnings } = loadSavedGame(loadContent(), [farmSource()], JSON.parse(readFileSync(FIXTURE, 'utf8')) as unknown);
+    expect(warnings).toEqual([]);
+    expect(sim.state.time.day).toBe(4);
+    expect(Object.keys(sim.state.farming.maps['map.farm']!.soil)).toHaveLength(2);
   });
 
   it('runs every step of a migration chain in order', () => {
-    const raw = JSON.parse(readFileSync(FIXTURE, 'utf8')) as Record<string, unknown>;
+    const raw = JSON.parse(readFileSync(FIXTURE_V1, 'utf8')) as Record<string, unknown>;
     const chain: Record<number, Migration> = {
       1: (s) => ({ ...s, global: { ...(s.global as object), renamed: { from: 1 } } }),
       2: (s) => ({ ...s, steps: ['2->3'] }),
@@ -249,7 +274,7 @@ describe('save: versions and migrations', () => {
     expect(code(() => parseSave({ hello: 1 }))).toBe('notASave');
     expect(code(() => parseSave({ format: SAVE_FORMAT, version: 99 }))).toBe('newerVersion');
     expect(code(() => migrateSave({ format: SAVE_FORMAT, version: 1 }, 2, {}))).toBe('noMigration');
-    expect(code(() => parseSave({ format: SAVE_FORMAT, version: 1, seed: 1, global: {}, world: { 'map.farm': { chunks: { bad: {} } } } }))).toBe('invalid');
+    expect(code(() => parseSave({ format: SAVE_FORMAT, version: SAVE_VERSION, seed: 1, global: {}, world: { 'map.farm': { chunks: { bad: {} } } } }))).toBe('invalid');
   });
 
   it('drops content that no longer exists with a warning', () => {
@@ -261,30 +286,30 @@ describe('save: versions and migrations', () => {
   });
 });
 
-/** Writes tests/fixtures/save-v1.json (run once per save version: WRITE_SAVE_FIXTURE=1 npx vitest run tests/unit/save.test.ts). */
+/** Writes tests/fixtures/save-v<SAVE_VERSION>.json (run once per save version: WRITE_SAVE_FIXTURE=1 npx vitest run tests/unit/save.test.ts). */
 describe.runIf(process.env.WRITE_SAVE_FIXTURE)('fixture writer', () => {
-  it('writes the v1 fixture', () => {
+  it(`writes the v${SAVE_VERSION} fixture`, () => {
     const sim = farmSim(11);
     sim.content.balance.regrowth.spawnsPerNight = { min: 0, max: 0 };
-    standOn(sim, 11, 2, 'up');
-    hold(sim, 'tool.scythe', 1, 3);
-    swing(sim, { x: 11, y: 1 });
-    standOn(sim, 12, 10);
+    const { field, atDoor } = farmPlaces();
+    const a = { x: field.x + 3, y: field.y + 1 };
+    const b = { x: a.x + 1, y: a.y };
+    standOn(sim, a.x, a.y + 1);
     hold(sim, 'tool.hoe', 1, 0);
-    swing(sim, { x: 12, y: 9 });
-    swing(sim, { x: 13, y: 9 });
+    swing(sim, a);
+    swing(sim, b);
     hold(sim, 'seed.radish', 9, 4);
-    sim.dispatch({ type: 'useItem', tile: { x: 12, y: 9 } });
-    sim.dispatch({ type: 'useItem', tile: { x: 13, y: 9 } });
+    sim.dispatch({ type: 'useItem', tile: a });
+    sim.dispatch({ type: 'useItem', tile: b });
     sim.state.inventory.selected = 2;
-    swing(sim, { x: 12, y: 9 });
-    swing(sim, { x: 13, y: 9 });
+    swing(sim, a);
+    swing(sim, b);
     hold(sim, 'place.fence-wattle', 2, 5);
-    sim.dispatch({ type: 'useItem', tile: { x: 11, y: 10 } });
+    sim.dispatch({ type: 'useItem', tile: { x: a.x - 1, y: a.y + 1 } });
     sim.state.economy.money = 1500;
-    standOn(sim, 4, 6);
+    standOn(sim, atDoor.x, atDoor.y);
     nextDay(sim, 3);
     mkdirSync(new URL('../fixtures/', import.meta.url), { recursive: true });
-    writeFileSync(FIXTURE, `${JSON.stringify(serializeGame(sim, '2026-12-18T12:00:00.000Z'), null, 1)}\n`);
+    writeFileSync(FIXTURE, `${JSON.stringify(serializeGame(sim, '2026-12-19T12:00:00.000Z'), null, 1)}\n`);
   });
 });

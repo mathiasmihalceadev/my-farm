@@ -29,7 +29,7 @@ import { textureKey, type CharacterSheet } from '../assets';
 import { chooseAnim, firstFrameOf } from '../characters';
 import { DEPTH, GAME_HEIGHT, GAME_WIDTH, REG, TILE } from '../config';
 import { nightFactor } from '../dayNight';
-import { followZoom } from '../scaling';
+import { cameraBounds, followZoom } from '../scaling';
 import type { UIScene } from './UIScene';
 
 interface ObjectView {
@@ -64,6 +64,8 @@ const FX_PIXEL = 'fx:px';
 /** Tint of wet soil when the tileset has no `soil-wet-<mask>` tile. */
 const WET_TINT = 0x8a7468;
 const RAIN_SOUND = 'sfx_rain';
+/** The camera centres on the farmer's body, this many px above the feet. */
+const PLAYER_CENTER_OFFSET = 12;
 const RAIN_VOLUME = 0.3;
 
 interface CropView {
@@ -106,6 +108,8 @@ export class WorldScene extends Phaser.Scene {
   private renderedFarmRev = -1;
   private rain!: Phaser.GameObjects.Particles.ParticleEmitter;
   private rainTint!: Phaser.GameObjects.Rectangle;
+  /** Area the camera may show (the map, or a screen centred on a small map). */
+  private view = { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
   private rainSound: Phaser.Sound.BaseSound | null = null;
   private renderedWeather = '';
   private floorLayer: Phaser.Tilemaps.TilemapLayer | null = null;
@@ -129,7 +133,7 @@ export class WorldScene extends Phaser.Scene {
     this.holdingUse = false;
     this.mouseTile = null;
     this.rainSound = null;
-    followZoom(this);
+    followZoom(this, undefined, false);
     if (!this.textures.exists(FX_PIXEL)) {
       const g = this.make.graphics({}, false);
       g.fillStyle(0xffffff, 1).fillRect(0, 0, 2, 2);
@@ -285,7 +289,13 @@ export class WorldScene extends Phaser.Scene {
     this.player = this.add.sprite(p.x, p.y, textureKey.character('farmer')).setOrigin(0.5, 1);
     this.toolIcon = this.add.image(0, 0, '__DEFAULT').setVisible(false);
     const nightColor = Phaser.Display.Color.HexStringToColor(this.content.balance.dayNight.nightColor).color;
-    this.night = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, nightColor, 0).setOrigin(0).setDepth(DEPTH.night);
+    // The camera follows the farmer inside the map; full-screen tints cover the whole camera area.
+    this.view = cameraBounds(this.map.width * TILE, this.map.height * TILE);
+    const cam = this.cameras.main;
+    cam.setBounds(this.view.x, this.view.y, this.view.width, this.view.height);
+    cam.startFollow(this.player, true);
+    cam.setFollowOffset(0, PLAYER_CENTER_OFFSET);
+    this.night = this.add.rectangle(this.view.x, this.view.y, this.view.width, this.view.height, nightColor, 0).setOrigin(0).setDepth(DEPTH.night);
     this.debug = this.add.graphics().setDepth(DEPTH.debug);
     this.buildRain();
     this.syncObjects();
@@ -403,7 +413,7 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------------ weather
 
   private buildRain(): void {
-    this.rainTint = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x2c3a55, 0).setOrigin(0).setDepth(DEPTH.rain);
+    this.rainTint = this.add.rectangle(this.view.x, this.view.y, this.view.width, this.view.height, 0x2c3a55, 0).setOrigin(0).setDepth(DEPTH.rain);
     this.rain = this.add
       .particles(0, -8, FX_PIXEL, {
         x: { min: -40, max: GAME_WIDTH + 40 },
@@ -426,6 +436,9 @@ export class WorldScene extends Phaser.Scene {
   private syncWeather(): void {
     const weather = this.sim.state.weather.today;
     const rainy = isWet(weather);
+    // drops are emitted along the top of what the camera shows, then fall in world space
+    const wv = this.cameras.main.worldView;
+    this.rain.setPosition(wv.x, wv.y - 8);
     if (weather !== this.renderedWeather) {
       this.renderedWeather = weather;
       this.rainTint.setFillStyle(this.rainTint.fillColor, rainy ? 0.22 : 0);

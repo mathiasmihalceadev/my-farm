@@ -25,4 +25,4 @@ export function createSaveSystem(): System {
 
 export { applySave, CHUNK_SIZE, chunkKey, loadGame, mapDiff, parseSave, serializeGame, SaveDataSchema, type ChunkSave, type LoadResult, type MapSave, type SaveData } from './format';
 export { MAP_LAYERS, type MapLayer, type SaveContext } from './layers';
-export { MIGRATIONS, migrateSave, SAVE_FORMAT, SaveError, type Migration, type RawSave } from './migrations';
+export { FARM_V1_OFFSET, MIGRATIONS, migrateSave, SAVE_FORMAT, SaveError, type Migration, type RawSave } from './migrations';

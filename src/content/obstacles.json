@@ -270,6 +270,173 @@
         }
       ],
       "particle": "#4a6a2a"
+    },
+    {
+      "object": "object.tree-beech",
+      "tools": [
+        "tool.axe"
+      ],
+      "hits": 10,
+      "drops": [
+        {
+          "item": "item.wood",
+          "min": 10,
+          "max": 10
+        },
+        {
+          "item": "item.tree-seed",
+          "min": 1,
+          "max": 1,
+          "chance": 0.5
+        }
+      ],
+      "leaves": "object.stump",
+      "particle": "#c08a3e",
+      "fallSound": "sfx_tree_fall"
+    },
+    {
+      "object": "object.tree-pine",
+      "tools": [
+        "tool.axe"
+      ],
+      "hits": 10,
+      "drops": [
+        {
+          "item": "item.wood",
+          "min": 10,
+          "max": 10
+        },
+        {
+          "item": "item.tree-seed",
+          "min": 1,
+          "max": 1,
+          "chance": 0.5
+        }
+      ],
+      "leaves": "object.stump",
+      "particle": "#c08a3e",
+      "fallSound": "sfx_tree_fall"
+    },
+    {
+      "object": "object.tree-birch",
+      "tools": [
+        "tool.axe"
+      ],
+      "hits": 10,
+      "drops": [
+        {
+          "item": "item.wood",
+          "min": 10,
+          "max": 10
+        },
+        {
+          "item": "item.tree-seed",
+          "min": 1,
+          "max": 1,
+          "chance": 0.5
+        }
+      ],
+      "leaves": "object.stump",
+      "particle": "#c08a3e",
+      "fallSound": "sfx_tree_fall"
+    },
+    {
+      "object": "object.bush-round",
+      "tools": [
+        "tool.axe",
+        "tool.scythe"
+      ],
+      "hits": 2,
+      "drops": [
+        {
+          "item": "item.fiber",
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item": "item.wood",
+          "min": 1,
+          "max": 1,
+          "chance": 0.5
+        }
+      ],
+      "particle": "#5f7a2a"
+    },
+    {
+      "object": "object.flower-poppy",
+      "tools": [
+        "tool.scythe",
+        "tool.hoe",
+        "tool.axe",
+        "tool.pickaxe"
+      ],
+      "hits": 1,
+      "drops": [
+        {
+          "item": "item.fiber",
+          "min": 1,
+          "max": 1,
+          "chance": 0.3
+        }
+      ],
+      "particle": "#c8402e"
+    },
+    {
+      "object": "object.flower-chamomile",
+      "tools": [
+        "tool.scythe",
+        "tool.hoe",
+        "tool.axe",
+        "tool.pickaxe"
+      ],
+      "hits": 1,
+      "drops": [
+        {
+          "item": "item.fiber",
+          "min": 1,
+          "max": 1,
+          "chance": 0.3
+        }
+      ],
+      "particle": "#e8e4cf"
+    },
+    {
+      "object": "object.flower-cornflower",
+      "tools": [
+        "tool.scythe",
+        "tool.hoe",
+        "tool.axe",
+        "tool.pickaxe"
+      ],
+      "hits": 1,
+      "drops": [
+        {
+          "item": "item.fiber",
+          "min": 1,
+          "max": 1,
+          "chance": 0.3
+        }
+      ],
+      "particle": "#4d6fb8"
+    },
+    {
+      "object": "object.flower-buttercup",
+      "tools": [
+        "tool.scythe",
+        "tool.hoe",
+        "tool.axe",
+        "tool.pickaxe"
+      ],
+      "hits": 1,
+      "drops": [
+        {
+          "item": "item.fiber",
+          "min": 1,
+          "max": 1,
+          "chance": 0.3
+        }
+      ],
+      "particle": "#e2c23a"
     }
   ]
 }

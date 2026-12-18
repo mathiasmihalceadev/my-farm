@@ -221,6 +221,10 @@ export class UIScene extends Phaser.Scene {
       uiText: (name) => this.w.labels.get(name)?.() ?? null,
       notice: () => (this.notice.visible ? this.noticeText.text : ''),
       slotCenter: (index) => this.inventory.slotCenter(index),
+      worldToScreen: (x, y) => {
+        const wv = this.scene.get('World').cameras.main.worldView;
+        return { x: x - wv.x, y: y - wv.y };
+      },
       lastSavedDay: () => (this.registry.get(REG.lastSavedDay) as number | null | undefined) ?? null,
     });
 

@@ -4,6 +4,10 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-19 | v0.2 farm is 64×44 tiles; the v0.1 farm is generated unchanged (same seed, same object IDs) and placed at (16,12); save migration 1 → 2 shifts `map.farm` by that offset | Old saves keep every crop, fence and cleared tile in place without a lookup table; the farmyard gets room on every side for the camera |
+| 2026-12-19 | The camera follows the farmer's body with no lag, bounded by the map; a map smaller than the screen is centred | Hard follow keeps pixel art crisp (no sub-pixel drift between sprites and tiles); the centring rule is ready for interiors |
+| 2026-12-19 | Tests find the farm's places from its zones (`farmPlaces()`), not from fixed tile numbers | The farm will keep growing; tests should not break when it does |
+| 2026-12-19 | Two `exit` zones (east road, north trail) end at the blocked map edge | Ready-made connections for the v0.3 world without opening them yet |
 | 2026-12-19 | Art direction switched to the owner's Gemini sheets, imported by `tools/art/gemini/` (magenta key, grid resample, shared 64-colour palette); ground autotiles redrawn in that palette; old generators kept as `npm run assets:legacy` | Closer to the Stardew-like look the owner wants; the import is repeatable |
 | 2026-12-19 | Farmer frames 32×32 (tools reach past 16 px); small animals 24×24, large 32×32; character rows may have no facing (`harvest`, `eat`, `sleep`) | Fit the imported art without shrinking it |
 | 2026-12-19 | Blackberry bush uses the sheet's round bush with drawn berry overlays | The sheet's bare bush was sparse twigs at 16 px |

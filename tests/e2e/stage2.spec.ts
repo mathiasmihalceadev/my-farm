@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { tileToPage } from './world';
 
 async function startGame(page: Page, errors: string[]): Promise<void> {
   page.on('pageerror', (e) => errors.push(e.message));
@@ -48,7 +49,7 @@ test('chop a tree: wood goes into the inventory and energy goes down', async ({ 
   await page.keyboard.press('2'); // axe
   expect((await snapshot(page)).selected).toBe(1);
 
-  const at = await toPage(page, tree!.tx * 16 + 8, tree!.ty * 16 + 8);
+  const at = await tileToPage(page, tree!.tx, tree!.ty);
   await page.mouse.move(at.x, at.y);
   await page.mouse.down(); // holding the button keeps swinging
   await expect

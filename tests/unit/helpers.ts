@@ -15,6 +15,30 @@ export function farmSource(): MapSource {
 }
 
 const T = 16;
+
+type FarmZone = { type: string; x: number; y: number; width?: number; height?: number };
+/**
+ * Landmarks of the farm map read from its zones, so tests do not hard-code where things are
+ * (the farm grows between versions). Tiles: `cart` is the cart tile the shop zone faces, `atCart` the
+ * path tile below it; `door` the door zone, `atDoor` the spawn tile in front of it; `field` the field zone.
+ */
+export function farmPlaces() {
+  const map = readAsset('maps/farm.json') as { layers: { name: string; objects?: FarmZone[] }[] };
+  const zones = map.layers.find((l) => l.name === 'zones')!.objects!;
+  const z = (type: string) => zones.find((o) => o.type === type)!;
+  const shop = z('shop');
+  const door = z('door');
+  const field = z('field');
+  const cart = { x: shop.x / T + 1, y: shop.y / T };
+  return {
+    cart,
+    atCart: { x: cart.x, y: cart.y + 1 },
+    door: { x: door.x / T, y: door.y / T },
+    atDoor: { x: door.x / T, y: door.y / T + 1 },
+    field: { x: field.x / T, y: field.y / T, w: field.width! / T, h: field.height! / T },
+  };
+}
+
 /** One-tile objects in ASCII maps, by character. */
 const OBJECT_CHARS: Record<string, string> = {
   T: 'object.tree-oak',

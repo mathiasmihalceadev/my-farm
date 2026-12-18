@@ -69,6 +69,7 @@ export {
   CHUNK_SIZE,
   chunkKey,
   mapDiff,
+  FARM_V1_OFFSET,
   MIGRATIONS,
   migrateSave,
   parseSave,
