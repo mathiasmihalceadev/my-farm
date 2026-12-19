@@ -13,6 +13,8 @@ export interface PlayerState {
   moving: boolean;
   /** Current movement intent from input, -1..1 per axis. */
   input: Vec2;
+  /** Running (Shift held): faster walking, not while exhausted. */
+  running: boolean;
 }
 
 declare module '../../core/types' {
@@ -20,7 +22,8 @@ declare module '../../core/types' {
     player: PlayerState;
   }
   interface CommandMap {
-    move: { dir: Vec2 };
+    /** `run`: hold to run (Shift). Omitted = walk. */
+    move: { dir: Vec2; run?: boolean };
     interact: { tile: TilePos };
     /** Developer tool and browser tests: put the player's feet at a position on the current map. */
     debugTeleport: { x: number; y: number };
@@ -71,11 +74,12 @@ export function createPlayerSystem(): System {
       ctx = c;
       const mapId = ctx.content.world.startMap;
       const at = spawnPoint(ctx, mapId);
-      ctx.state.player = { mapId, x: at.x, y: at.y, facing: 'down', moving: false, input: { x: 0, y: 0 } };
+      ctx.state.player = { mapId, x: at.x, y: at.y, facing: 'down', moving: false, input: { x: 0, y: 0 }, running: false };
 
-      ctx.commands.register('move', ({ dir }) => {
+      ctx.commands.register('move', ({ dir, run }) => {
         if (!Number.isFinite(dir.x) || !Number.isFinite(dir.y)) return reject('invalidDirection');
         ctx.state.player.input = { x: Math.max(-1, Math.min(1, dir.x)), y: Math.max(-1, Math.min(1, dir.y)) };
+        ctx.state.player.running = run === true;
         return OK;
       });
 
@@ -124,8 +128,8 @@ export function createPlayerSystem(): System {
       const map = c.maps.get(p.mapId);
       const cfg = c.content.balance.player;
       const exhausted = c.state.energy !== undefined && c.state.energy.current <= 0;
-      const speed =
-        cfg.speed * speedMultiplier(map, p, cfg.collider, cfg.pathSpeedMultiplier) * (exhausted ? c.content.balance.energy.exhaustedSpeedMultiplier : 1);
+      const pace = exhausted ? c.content.balance.energy.exhaustedSpeedMultiplier : p.running ? cfg.runMultiplier : 1;
+      const speed = cfg.speed * speedMultiplier(map, p, cfg.collider, cfg.pathSpeedMultiplier) * pace;
       const next = moveWithCollision(map, p, dir.x * speed * dt, dir.y * speed * dt, cfg.collider);
       p.x = next.x;
       p.y = next.y;

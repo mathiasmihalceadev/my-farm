@@ -22,7 +22,7 @@ Theme: autumn in a Romanian village (white-washed house with a porch, wattle fen
 
 | Action | Control |
 | --- | --- |
-| Move | WASD or arrows, 8 directions |
+| Move | WASD or arrows, 8 directions; hold Shift to run (×1.6, not while exhausted) |
 | Use selected item | Left click on one of the 8 tiles around the player |
 | Act on the tile in front (fallback) | Space |
 | Interact (harvest, eat, open, enter house, cart) | Right click |

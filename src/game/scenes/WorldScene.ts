@@ -106,8 +106,9 @@ export class WorldScene extends Phaser.Scene {
   private target!: Phaser.GameObjects.Graphics;
   private night!: Phaser.GameObjects.Rectangle;
   private debug!: Phaser.GameObjects.Graphics;
-  private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'space', Phaser.Input.Keyboard.Key>;
+  private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'space' | 'shift', Phaser.Input.Keyboard.Key>;
   private lastDir: Vec2 = { x: 0, y: 0 };
+  private lastRun = false;
   private mouseTile: TilePos | null = null;
   private renderedMapId = '';
   private renderedRev = -1;
@@ -178,6 +179,7 @@ export class WorldScene extends Phaser.Scene {
       s: kb.addKey(K.S),
       d: kb.addKey(K.D),
       space: kb.addKey(K.SPACE),
+      shift: kb.addKey(K.SHIFT),
     };
     this.keys.space.on('down', () => this.actInFront());
     this.input.mouse?.disableContextMenu();
@@ -904,9 +906,11 @@ export class WorldScene extends Phaser.Scene {
 
   override update(time: number, delta: number): void {
     const dir = this.readDirection();
-    if (dir.x !== this.lastDir.x || dir.y !== this.lastDir.y) {
-      this.sim.dispatch({ type: 'move', dir });
+    const run = this.keys.shift.isDown;
+    if (dir.x !== this.lastDir.x || dir.y !== this.lastDir.y || run !== this.lastRun) {
+      this.sim.dispatch({ type: 'move', dir, run });
       this.lastDir = dir;
+      this.lastRun = run;
     }
     this.sim.update(delta);
     this.repeatUse();
@@ -985,6 +989,9 @@ export class WorldScene extends Phaser.Scene {
     this.player.setFlipX(anim.flipX);
     if (walking) {
       if (this.player.anims.currentAnim?.key !== anim.key || !this.player.anims.isPlaying) this.player.play(anim.key, true);
+      // the legs keep up with the pace: faster when running, slower when exhausted
+      const exhausted = (this.sim.state.energy?.current ?? 1) <= 0;
+      this.player.anims.timeScale = exhausted ? this.content.balance.energy.exhaustedSpeedMultiplier : p.running ? this.content.balance.player.runMultiplier : 1;
     } else {
       this.player.anims.stop();
       const row = anim.key.slice('farmer.'.length);
