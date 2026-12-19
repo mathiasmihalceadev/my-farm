@@ -81,8 +81,11 @@ describe('travel between the farm and the Codru', () => {
     const sim = createSimulation(content, world(9), 9);
     sim.dispatch({ type: 'debugTravel', mapId: 'map.codru' });
     hold(sim, 'place.chest', 1, 9);
-    const here = tileOf(sim);
-    expect(sim.dispatch({ type: 'useItem', tile: { x: here.x + 1, y: here.y } }).ok).toBe(true);
+    const at = tileOf(sim);
+    // a free tile beside the farmer (the generated ground around the way in varies)
+    const here = [1, -1].map((dx) => ({ x: at.x + dx, y: at.y })).find((t) => sim.dispatch({ type: 'useItem', tile: { x: t.x, y: t.y } }).ok)!;
+    expect(here).toBeTruthy();
+    here.x -= 1; // the chest stands at here.x + 1
     const save = JSON.parse(JSON.stringify(serializeGame(sim)));
     expect(save.worldgen).toBeGreaterThan(0);
     expect(save.world['map.codru']).toBeDefined();

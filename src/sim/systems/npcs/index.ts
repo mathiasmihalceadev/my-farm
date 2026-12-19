@@ -395,6 +395,10 @@ export function createNpcsSystem(): System {
     init(c) {
       ctx = c;
       ctx.state.npcs = { homes: {}, actors: {}, summoned: {}, friendship: {}, talkedDay: {}, talking: null };
+      // their homes on a map made anew are found again
+      ctx.events.on('mapRegenerated', ({ mapId }) => {
+        for (const [id, h] of Object.entries(ctx.state.npcs.homes)) if (h.mapId === mapId) delete ctx.state.npcs.homes[id];
+      });
 
       ctx.events.on('tileInteracted', ({ mapId, tile, outcome }) => {
         if (outcome.handled || ctx.state.npcs.talking) return;

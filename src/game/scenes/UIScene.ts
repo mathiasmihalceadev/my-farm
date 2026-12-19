@@ -792,6 +792,9 @@ export class UIScene extends Phaser.Scene {
       { label: () => this.i18n.t('debug.growTrees'), run: () => this.sim.dispatch({ type: 'debugGrowTrees' }) },
       { label: () => this.i18n.t('debug.animalProducts'), run: () => this.sim.dispatch({ type: 'debugAnimalProducts' }) },
       { label: () => this.i18n.t('debug.summonNpcs'), run: () => this.sim.dispatch({ type: 'debugSummonNpcs' }) },
+      { label: () => this.i18n.t('debug.goFarm'), run: () => this.sim.dispatch({ type: 'debugTravel', mapId: 'map.farm' }) },
+      { label: () => this.i18n.t('debug.goCodru'), run: () => this.sim.dispatch({ type: 'debugTravel', mapId: 'map.codru' }) },
+      { label: () => this.i18n.t('debug.goCave'), run: () => this.sim.dispatch({ type: 'debugTravel', mapId: 'map.cave' }) },
       {
         label: () => this.i18n.t('debug.saveNow'),
         run: () => void saveGame(this, this.sim).catch(() => this.showNotice(this.i18n.t('notice.saveFailed'))),
@@ -808,16 +811,19 @@ export class UIScene extends Phaser.Scene {
         },
       },
     ];
+    // two columns: the hotbar keys, then Shift + the same keys
     const x = 6;
     const y = 6;
-    const w = 170;
-    const h = 20 + items.length * 13;
+    const col = 168;
+    const rows = HOTBAR_KEYS.length;
+    const w = col * Math.ceil(items.length / rows) + 4;
+    const h = 20 + Math.min(rows, items.length) * 13;
     this.debugRect = { x, y, w, h };
     const bg = this.panel(x, y, w, h);
     const title = this.text(x + 6, y + 4, this.i18n.t('debug.title'), 7);
     const children: Phaser.GameObjects.GameObject[] = [bg, title];
     this.debugItems = items.map((item, i) => {
-      const t = this.text(x + 8, y + 17 + i * 13, '', 7).setInteractive({ useHandCursor: true });
+      const t = this.text(x + 8 + Math.floor(i / rows) * col, y + 17 + (i % rows) * 13, '', 7).setInteractive({ useHandCursor: true });
       const wrapped: DebugItem = {
         text: t,
         label: item.label,

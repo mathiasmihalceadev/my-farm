@@ -525,5 +525,8 @@
   "notice.bookCompleted": "You completed “{category}” in the encyclopedia! Reward: {reward}",
   "notice.bookHint": "Press B to open the encyclopedia.",
   "notice.wildDrop": "It left something behind: {item}",
-  "notice.findsLost": "You passed out far from home and lost part of today's finds on the way back."
+  "notice.findsLost": "You passed out far from home and lost part of today's finds on the way back.",
+  "debug.goFarm": "Go to the farm",
+  "debug.goCodru": "Go to the Codru",
+  "debug.goCave": "Go to the cave"
 }

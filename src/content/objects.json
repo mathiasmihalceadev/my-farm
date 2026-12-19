@@ -2159,7 +2159,8 @@
         "w": 64,
         "h": 32
       },
-      "solid": false
+      "solid": false,
+      "flat": true
     },
     {
       "id": "object.bridge",
@@ -2175,7 +2176,8 @@
         "h": 32
       },
       "solid": false,
-      "walkable": true
+      "walkable": true,
+      "flat": true
     },
     {
       "id": "object.cave-entrance",
@@ -2223,7 +2225,8 @@
         "h": 24
       },
       "solid": false,
-      "light": true
+      "light": true,
+      "flat": true
     },
     {
       "id": "object.watchtower",
@@ -2251,11 +2254,13 @@
         64
       ],
       "collision": {
-        "x": -24,
-        "y": -32,
-        "w": 48,
+        "x": -20,
+        "y": -30,
+        "w": 56,
         "h": 16
-      }
+      },
+      "ground": "places/camp-ground",
+      "sortY": -17
     },
     {
       "id": "object.dig-spot",
@@ -2270,7 +2275,8 @@
         "w": 16,
         "h": 16
       },
-      "solid": false
+      "solid": false,
+      "flat": true
     },
     {
       "id": "object.chest-old",

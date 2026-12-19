@@ -113,6 +113,7 @@ export function createSurprisesSystem(): System {
       ctx.state.surprises = { active: [], lastWeather: 'sunny' };
       ctx.events.on('dayEnded', () => (ctx.state.surprises.lastWeather = ctx.state.weather?.today ?? 'sunny'));
       ctx.events.on('dayStarted', morning);
+      ctx.events.on('mapRegenerated', ({ mapId }) => (ctx.state.surprises.active = ctx.state.surprises.active.filter((a) => a.mapId !== mapId)));
 
       // a surprise with a reward (the rainbow's pot of coins) is taken with a right click
       ctx.events.on('tileInteracted', ({ mapId, tile, outcome }) => {

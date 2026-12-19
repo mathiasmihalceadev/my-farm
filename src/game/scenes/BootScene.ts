@@ -82,6 +82,10 @@ export class BootScene extends Phaser.Scene {
         if (def.frames) this.load.spritesheet(textureKey.sprite(def.sprite), assetPath.sprite(def.sprite), { frameWidth: def.size[0], frameHeight: def.size[1] });
         else this.load.image(textureKey.sprite(def.sprite), assetPath.sprite(def.sprite));
       }
+      if (def.ground && !sprites.has(def.ground) && hasAsset(assetPath.sprite(def.ground))) {
+        sprites.add(def.ground);
+        this.load.image(textureKey.sprite(def.ground), assetPath.sprite(def.ground));
+      }
       if (def.light && hasAsset(assetPath.spriteLight(def.sprite))) {
         // the glow of an animated or multi-frame sprite has the same frames
         if (def.frames) this.load.spritesheet(textureKey.spriteLight(def.sprite), assetPath.spriteLight(def.sprite), { frameWidth: def.size[0], frameHeight: def.size[1] });

@@ -195,11 +195,13 @@ export function applySave(sim: Simulation, save: SaveData): string[] {
   }
 
   // Generated maps rebuilt by another generator version: their differences no longer fit, drop them.
+  const regenerated: string[] = [];
   if (save.worldgen !== undefined && save.worldgen !== GENERATOR_VERSION)
     for (const mapId of sim.content.regions.keys())
       if (save.world[mapId]) {
         warn(`${mapId} was generated anew (world generator ${save.worldgen} → ${GENERATOR_VERSION}); changes there were dropped`);
         delete save.world[mapId];
+        regenerated.push(mapId);
         if (sim.state.player.mapId === mapId) {
           // the spot they stood on may now be a tree: wake up at home instead
           const home = sim.maps.get(sim.content.world.homeMap);
@@ -254,6 +256,7 @@ export function applySave(sim: Simulation, save: SaveData): string[] {
   }
 
   sim.state.pause.length = 0;
+  for (const mapId of regenerated) sim.events.emit('mapRegenerated', { mapId });
   sim.events.emit('stateLoaded', {});
   return warnings;
 }

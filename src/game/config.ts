@@ -28,6 +28,8 @@ export const DEPTH = {
   /** Tilled and wet soil, drawn from simulation state over the ground layer. */
   soil: 1,
   shadows: 5,
+  /** Things lying flat on the ground (bridges, a camp's trodden ground): over shadows, under everyone. */
+  flat: 5.5,
   target: 6,
   objects: 10,
   /** Rain tint and drops, under the night tint. */

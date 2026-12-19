@@ -43,6 +43,8 @@ export interface EventMap {
    * occupancy, soil cover, placed paths) rebuild it from the state.
    */
   stateLoaded: NoPayload;
+  /** Loading: a generated map was made anew by a newer world generator; what pointed into it must be found again. */
+  mapRegenerated: { mapId: string };
 }
 
 /** Payload of a command or event that carries no data. */

@@ -86,6 +86,8 @@ export function createPlacesSystem(): System {
   /** Finds a spot of the place's kind, clears what grows there and sets the place up. */
   function setUp(p: PlaceDef): void {
     if (!p.spot || ctx.state.places.at[p.id] || !ctx.maps.has(p.map)) return;
+    // a place already repaired (on a map made anew) comes back repaired
+    const type = p.becomes && ctx.state.places.repaired.includes(p.id) ? p.becomes : p.object;
     const region = ctx.content.regions.get(p.map);
     const biome = region && ctx.content.biomes.get(region.biome);
     if (!region || !biome) return;
@@ -122,7 +124,7 @@ export function createPlacesSystem(): System {
     const pick = candidates[Math.min(candidates.length - 1, Math.floor(rand3(ctx.state.seed, hashOf(p.id), 23) * candidates.length))]!;
     const tile = { x: pick % map.width, y: Math.floor(pick / map.width) };
     clearFor(map, def, tile);
-    const object = addObject(ctx, p.map, p.object, tile, { overWater: where === 'streamCrossing' });
+    const object = addObject(ctx, p.map, type, tile, { overWater: where === 'streamCrossing' });
     if (object) ctx.state.places.at[p.id] = { mapId: p.map, objectId: object.id };
   }
 
@@ -344,6 +346,9 @@ export function createPlacesSystem(): System {
     init(c) {
       ctx = c;
       ctx.state.places = { at: {}, visited: [], repaired: [], nightDay: {}, relics: [], relicsDone: false };
+      ctx.events.on('mapRegenerated', ({ mapId }) => {
+        for (const [id, at] of Object.entries(ctx.state.places.at)) if (at.mapId === mapId) delete ctx.state.places.at[id];
+      });
 
       ctx.events.on('tileInteracted', ({ mapId, tile, outcome }) => {
         if (outcome.handled) return;

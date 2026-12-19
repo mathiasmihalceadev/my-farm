@@ -42,7 +42,11 @@ describe('wildlife', () => {
     sim.state.time.minute = 9 * 60;
     sim.content.wildlife.rules.dropChance = 1;
     const p = sim.state.player;
-    sim.state.wildlife.actors.push({ id: 99, species: 'wild.squirrel', mapId: 'map.codru', x: p.x + 20, y: p.y, facing: 'left', mode: 'idle', timer: 5, dx: 0, dy: 0, startled: false });
+    // on the side with open ground to run into
+    const map = sim.maps.get('map.codru');
+    const open = (dx: number) => [1, 2, 3, 4].every((k) => !map.blocked[Math.floor(p.y / 16) * map.width + Math.floor((p.x + dx * (k + 1) * 16) / 16)]);
+    const side = open(1) ? 1 : -1;
+    sim.state.wildlife.actors.push({ id: 99, species: 'wild.squirrel', mapId: 'map.codru', x: p.x + side * 20, y: p.y, facing: 'left', mode: 'idle', timer: 5, dx: 0, dy: 0, startled: false });
     const seen = record(sim, 'wildSeen');
     const startled = record(sim, 'wildStartled');
     sim.step();

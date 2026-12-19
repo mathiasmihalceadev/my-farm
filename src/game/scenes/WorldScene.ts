@@ -51,6 +51,10 @@ interface ObjectView {
   image: Phaser.GameObjects.Image;
   shadow?: Phaser.GameObjects.Ellipse | Phaser.GameObjects.Image;
   light?: Phaser.GameObjects.Image;
+  /** How much of its glow shows (it eases out while the farmer stands in front of it). */
+  lightShown?: number;
+  /** The flat part under it (`ground` in objects.json). */
+  ground?: Phaser.GameObjects.Image;
   /** Fruit drawn over a fruit plant. */
   overlay?: Phaser.GameObjects.Image;
   /** Fence rails reaching into a neighbouring building, behind its wall, so the fence meets it with no gap. */
@@ -774,10 +778,14 @@ export class WorldScene extends Phaser.Scene {
   private createView(o: WorldObject): ObjectView | null {
     const def = this.content.objects.get(o.type);
     if (!def) return null;
+    // flat things lie under everyone; others sort by their feet (the anchor, or `sortY` above it)
+    const depth = def.flat ? DEPTH.flat + o.y / 100_000 : DEPTH.objects + o.y + (def.sortY ?? 0);
     const view: ObjectView = {
       type: o.type,
-      image: this.add.image(o.x, o.y, textureKey.sprite(def.sprite)).setOrigin(0.5, 1).setDepth(DEPTH.objects + o.y),
+      image: this.add.image(o.x, o.y, textureKey.sprite(def.sprite)).setOrigin(0.5, 1).setDepth(depth),
     };
+    if (def.ground && this.textures.exists(textureKey.sprite(def.ground)))
+      view.ground = this.add.image(o.x, o.y, textureKey.sprite(def.ground)).setOrigin(0.5, 1).setDepth(DEPTH.flat + o.y / 100_000);
     if (def.shadow === 'silhouette') view.shadow = this.silhouetteShadow(o, def.sprite);
     else if (def.shadow) view.shadow = this.add.ellipse(o.x, o.y - 1, def.shadow[0], def.shadow[1], 0x20150d, 0.28).setDepth(DEPTH.shadows);
     const lightKey = textureKey.spriteLight(def.sprite);
@@ -854,6 +862,7 @@ export class WorldScene extends Phaser.Scene {
     view.image.destroy();
     view.shadow?.destroy();
     view.light?.destroy();
+    view.ground?.destroy();
   }
 
   private syncGroundItems(time: number): void {
@@ -1251,6 +1260,23 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * A glow is drawn over the night tint, so it would paint over a farmer standing in front of the
+   * thing that glows: it eases out while they do, and back when they step away.
+   */
+  private lightShown(view: ObjectView, p: { x: number; y: number }): number {
+    const img = view.image;
+    const def = this.content.objects.get(view.type);
+    const feet = img.y + (def?.sortY ?? 0);
+    const w = img.displayWidth / 2;
+    const inFront = (def?.flat || p.y > feet) && Math.abs(p.x - img.x) < w + 6 && p.y - 28 < img.y && p.y > img.y - img.displayHeight;
+    const target = inFront ? 0 : 1;
+    const cur = view.lightShown ?? 1;
+    const next = cur + Math.sign(target - cur) * Math.min(Math.abs(target - cur), 0.08);
+    view.lightShown = next;
+    return next;
+  }
+
   private drawNight(): void {
     const cfg = this.content.balance.dayNight;
     const dark = this.isDark();
@@ -1260,7 +1286,7 @@ export class WorldScene extends Phaser.Scene {
     this.night.setFillStyle(this.night.fillColor, dark ? CAVE_SHADE : 1 - (1 - f * cfg.nightMaxAlpha) * (1 - this.shade * (1 - f)));
     const p = this.sim.state.player;
     this.playerGlow?.setVisible(dark).setPosition(Math.round(p.x), Math.round(p.y) - 12);
-    for (const view of this.objectViews.values()) view.light?.setAlpha(f);
+    for (const view of this.objectViews.values()) if (view.light) view.light.setAlpha(f * this.lightShown(view, p));
     // Music fades and birds give way to crickets with the same curve as the tint.
     (this.registry.get(REG.audio) as AudioDirector | undefined)?.setNight(f);
     setLoopVolume(this.rainSound, RAIN_VOLUME * effectsVolume());

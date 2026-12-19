@@ -138,6 +138,15 @@ export const ObjectDefSchema = z.object({
   walkable: z.boolean().optional(),
   /** The frames play in a loop at `fps` (a lit fire); the light layer, if any, has the same frames. */
   animation: z.object({ fps: z.number().positive() }).optional(),
+  /** Lies flat on the ground (a bridge, a ring of mushrooms): drawn under everyone standing on or by it. */
+  flat: z.boolean().optional(),
+  /** A flat picture under the upright one, same size and anchor (the trodden ground and fire pit of a camp). */
+  ground: z.string().regex(/^[a-z0-9-]+(\/[a-z0-9-]+)*$/).optional(),
+  /**
+   * Where its feet are for drawing order, in px above the anchor (0: the anchor). For a picture whose
+   * lowest upright part stands above its bottom edge (a tent on a patch of ground).
+   */
+  sortY: z.number().int().max(0).optional(),
 });
 
 export const ObjectsSchema = z.object({ objects: z.array(ObjectDefSchema) });

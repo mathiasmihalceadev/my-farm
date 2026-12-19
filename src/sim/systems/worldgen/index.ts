@@ -10,7 +10,7 @@ import type { MapSource } from '../map/map';
  *
  * Bump GENERATOR_VERSION when the output for the same seed changes (saves record it).
  */
-export const GENERATOR_VERSION = 4;
+export const GENERATOR_VERSION = 5;
 export const CHUNK = 32;
 /** Object IDs: chunk index × this + a counter within the chunk (stable per chunk). */
 const IDS_PER_CHUNK = 4096;
@@ -109,12 +109,18 @@ export class RegionShape {
     return x >= Math.min(a, b) && x <= Math.max(a, b) + 1;
   }
 
+  /**
+   * The stream's middle and width on row y. It runs the whole height of the region, always east of the
+   * trail (so the trail never fords it), and bends slowly enough that one row always touches the next.
+   */
   private stream(y: number): { x: number; w: number } | null {
     const s = this.biome.stream;
     if (!s) return null;
     let v = this.streamCache.get(y);
     if (!v) {
-      const x = this.width * 0.64 + wave(this.seed + 1, y / 40) * this.width * s.wander;
+      let x = this.width * 0.64 + wave(this.seed + 1, y / 70) * this.width * s.wander;
+      if (y >= Math.floor(this.height * 0.2) - 6) x = Math.max(x, this.trailX(Math.max(y, Math.floor(this.height * 0.2))) + 12);
+      x = Math.min(this.width - 10, Math.max(10, x));
       const w = s.width[0] + Math.floor(((wave(this.seed + 5, y / 17) + 1) / 2) * (s.width[1] - s.width[0] + 0.999));
       v = { x, w };
       this.streamCache.set(y, v);
@@ -124,9 +130,17 @@ export class RegionShape {
 
   isWater(x: number, y: number): boolean {
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
+    return this.isStream(x, y) || this.isLake(x, y);
+  }
+
+  /** In the stream: each row spans from its own middle to the row above's, so the water never breaks. */
+  isStream(x: number, y: number): boolean {
     const s = this.stream(y);
-    if (s && Math.abs(x + 0.5 - s.x) < s.w / 2) return true;
-    return this.isLake(x, y);
+    if (!s) return false;
+    const up = y > 0 ? this.stream(y - 1)! : s;
+    const half = s.w / 2;
+    const cx = x + 0.5;
+    return cx > Math.min(s.x, up.x) - half && cx < Math.max(s.x, up.x) + half;
   }
 
   /** Inside the lake (calm water, where lily pads float). */

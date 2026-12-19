@@ -525,5 +525,8 @@
   "notice.bookCompleted": "Ai completat „{category}” în enciclopedie! Răsplată: {reward}",
   "notice.bookHint": "Apasă B ca să vezi enciclopedia.",
   "notice.wildDrop": "A lăsat ceva în urmă: {item}",
-  "notice.findsLost": "Ai leșinat departe de casă și ai pierdut pe drum o parte din ce ai găsit azi."
+  "notice.findsLost": "Ai leșinat departe de casă și ai pierdut pe drum o parte din ce ai găsit azi.",
+  "debug.goFarm": "Mergi la fermă",
+  "debug.goCodru": "Mergi în Codru",
+  "debug.goCave": "Mergi în peșteră"
 }
