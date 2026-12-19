@@ -6,6 +6,7 @@ import type { TilePos } from '../../core/types';
 import type { MapSource } from '../map/map';
 import type { ItemStack } from '../inventory';
 import type { WorldObject } from '../world';
+import { GENERATOR_VERSION } from '../worldgen';
 import { MAP_LAYERS, type SaveContext } from './layers';
 import { migrateSave, SAVE_FORMAT, SaveError } from './migrations';
 
@@ -32,6 +33,11 @@ export interface SaveData {
   version: number;
   /** World seed: a loaded game is rebuilt from the same seed before the diff is applied. */
   seed: number;
+  /**
+   * World generator version the generated maps were made with. If the generator changed since, those
+   * maps come out differently from the seed, so their saved differences are dropped (with a warning).
+   */
+  worldgen?: number;
   /** Real time of the save (ISO 8601), informative only. */
   savedAt?: string;
   /** Global state slices (time, player, inventory, energy, economy, weather, tasks, rng, ...). */
@@ -48,6 +54,7 @@ export const SaveDataSchema = z.object({
   format: z.literal(SAVE_FORMAT),
   version: z.literal(SAVE_VERSION),
   seed: z.number().int().nonnegative(),
+  worldgen: z.number().int().positive().optional(),
   savedAt: z.string().optional(),
   global: z.record(z.string(), z.record(z.string(), z.unknown())),
   world: z.record(z.string(), z.object({ chunks: z.record(z.string().regex(/^-?\d+,-?\d+$/), ChunkSaveSchema) })),
@@ -95,7 +102,7 @@ export function serializeGame(ctx: SaveContext, savedAt?: string): SaveData {
     const chunks = mapDiff(ctx, mapId);
     if (Object.keys(chunks).length) world[mapId] = { chunks };
   }
-  const save: SaveData = { format: SAVE_FORMAT, version: SAVE_VERSION, seed: ctx.state.seed, global, world };
+  const save: SaveData = { format: SAVE_FORMAT, version: SAVE_VERSION, seed: ctx.state.seed, worldgen: GENERATOR_VERSION, global, world };
   if (savedAt) save.savedAt = savedAt;
   return save;
 }
@@ -184,6 +191,20 @@ export function applySave(sim: Simulation, save: SaveData): string[] {
     warn(`unknown map ${sim.state.player.mapId}: player moved to ${sim.content.world.homeMap}`);
     sim.state.player.mapId = sim.content.world.homeMap;
   }
+
+  // Generated maps rebuilt by another generator version: their differences no longer fit, drop them.
+  if (save.worldgen !== undefined && save.worldgen !== GENERATOR_VERSION)
+    for (const mapId of sim.content.regions.keys())
+      if (save.world[mapId]) {
+        warn(`${mapId} was generated anew (world generator ${save.worldgen} → ${GENERATOR_VERSION}); changes there were dropped`);
+        delete save.world[mapId];
+        if (sim.state.player.mapId === mapId) {
+          // the spot they stood on may now be a tree: wake up at home instead
+          const home = sim.maps.get(sim.content.world.homeMap);
+          const spawn = home.zones.find((z) => z.type === 'spawn');
+          Object.assign(sim.state.player, { mapId: home.id, x: spawn?.x ?? (home.width * home.tileSize) / 2, y: spawn?.y ?? (home.height * home.tileSize) / 2 });
+        }
+      }
 
   // Objects: saved ones keep their IDs; untouched authored ones keep the fresh IDs unless taken.
   const savedObjects = new Map<string, WorldObject[]>();

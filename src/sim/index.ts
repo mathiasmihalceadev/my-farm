@@ -12,6 +12,7 @@ import { createFarmingSystem } from './systems/farming';
 import { createInventorySystem } from './systems/inventory';
 import { createPlayerSystem } from './systems/player';
 import { createAnimalsSystem } from './systems/animals';
+import { createTravelSystem } from './systems/travel';
 import { createSaveSystem, loadGame, type LoadResult } from './systems/save';
 import { createShopSystem } from './systems/shop';
 import { createStorageSystem } from './systems/storage';
@@ -60,6 +61,13 @@ export {
   type AnimalsState,
   type HomeInfo,
 } from './systems/animals';
+export {
+  CHUNK,
+  GENERATOR_VERSION,
+  generateRegion,
+  generateRegions,
+  type TilesetJson,
+} from './systems/worldgen';
 export { craftProblem } from './systems/crafting';
 export { chestItems, chestSlotsOf, isChestEmpty, openChest, type SlotRef, type StorageState } from './systems/storage';
 export {
@@ -102,6 +110,8 @@ export function defaultSystems(): System[] {
   return [
     createWorldSystem(),
     createPlayerSystem(),
+    // After the player moved: an exit under their feet takes them to the linked map.
+    createTravelSystem(),
     createTimeSystem(),
     createInventorySystem(),
     createToolsSystem(),

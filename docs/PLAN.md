@@ -125,3 +125,15 @@ Lanterns that light at night, arches, benches, pots and more, crafted and placed
 All four steps are built, tested (unit + Playwright) and on the branches `v0.2-camera` → `v0.2-crops` →
 `v0.2-animals` → `v0.2-decor` (each builds on the previous one), waiting for the owner's approval to merge
 into `main`. The v0.3 plan ("Explorare") is in the owner's Claude doc "My Farm – plan v0.3: Explorare".
+
+
+# Development plan — v0.3 "Exploration: the Codru"
+
+The full plan (features, six stages, decisions) is the owner's doc "My Farm – plan v0.3: Explorare".
+
+## Stage 1 — World in chunks (done on `v0.3-world`)
+- Generated region `map.codru` (12×12 chunks, beech-oak forest, stream, lake, trail) from the world seed, in a Web Worker.
+- Travel: the farm's north trail ↔ the Codru's south edge (`world.json` links).
+- Chunk-streamed rendering (ground, objects), debug overlays limited to the screen.
+- Saves: Codru changes saved as chunk diffs, rebuilt from the seed; generator version recorded.
+- Accepted when: unit tests for determinism, chunk independence, < 8 ms per chunk, travel, save/load; browser tests walking farm → Codru → farm smoothly and continuing a save with a tree cut in the Codru.

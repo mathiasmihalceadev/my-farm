@@ -212,5 +212,6 @@
   "items.place.trough-hay": "Hay trough",
   "items.place.trough-water": "Water trough",
   "items.place.haystack": "Haystack",
-  "items.place.well": "Well"
+  "items.place.well": "Well",
+  "title.preparing": "Preparing the world…"
 }

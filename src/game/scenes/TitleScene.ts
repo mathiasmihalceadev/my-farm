@@ -167,14 +167,13 @@ export class TitleScene extends Phaser.Scene {
   private onContinue(): void {
     if (this.blocked() || !this.saveText) return;
     playSfx(this, 'sfx_click', 0.4);
-    try {
-      this.busy = true;
-      continueGame(this, this.saveText);
-    } catch (e) {
+    this.busy = true;
+    this.showNotice('title.preparing');
+    continueGame(this, this.saveText).catch((e: unknown) => {
       this.busy = false;
       console.error(e);
       this.showNotice(e instanceof SaveError && e.code === 'newerVersion' ? 'title.saveTooNew' : 'title.saveBroken');
-    }
+    });
   }
 
   private onNewGame(): void {
@@ -182,7 +181,12 @@ export class TitleScene extends Phaser.Scene {
     playSfx(this, 'sfx_click', 0.4);
     const start = () => {
       this.busy = true;
-      startNewGame(this);
+      this.showNotice('title.preparing');
+      startNewGame(this).catch((e: unknown) => {
+        this.busy = false;
+        console.error(e);
+        this.showNotice('title.saveBroken');
+      });
     };
     if (this.saveText) this.confirm.ask(this.i18n.t('title.overwrite.title'), this.i18n.t('title.overwrite.body'), start);
     else start();

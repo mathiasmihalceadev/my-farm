@@ -109,7 +109,7 @@ export function asciiMap(rows: string[], id = 'map.test'): MapSource {
 
 export function testContent(mapId = 'map.test'): Content {
   const content = loadContent();
-  return { ...content, world: { maps: [{ id: mapId, file: 'x.json' }], startMap: mapId, homeMap: mapId } };
+  return { ...content, world: { maps: [{ id: mapId, file: 'x.json' }], startMap: mapId, homeMap: mapId, links: [] } };
 }
 
 export function simOn(rows: string[], seed = 1): Simulation {

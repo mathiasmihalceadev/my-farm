@@ -12,8 +12,13 @@ describe('map: farm.json', () => {
     expect([farm.width, farm.height, farm.tileSize]).toEqual([64, 48, 16]);
   });
 
-  it('has a blocked border and out-of-bounds counts as blocked', () => {
-    for (let x = 0; x < farm.width; x++) expect(isBlocked(farm, x, 0) && isBlocked(farm, x, farm.height - 1)).toBe(true);
+  it('has a blocked border (open only at the exits that lead somewhere) and out-of-bounds counts as blocked', () => {
+    const open = new Set(farm.zones.filter((z) => z.type === 'exit' && z.name === 'trail-north').map((z) => `${z.x / 16},${z.y / 16}`));
+    for (let x = 0; x < farm.width; x++) {
+      expect(isBlocked(farm, x, 0)).toBe(!open.has(`${x},0`));
+      expect(isBlocked(farm, x, farm.height - 1)).toBe(true);
+    }
+    expect(open.size).toBe(1);
     for (let y = 0; y < farm.height; y++) expect(isBlocked(farm, 0, y) && isBlocked(farm, farm.width - 1, y)).toBe(true);
     expect(isBlocked(farm, -1, 5)).toBe(true);
     expect(isBlocked(farm, farm.width, 5)).toBe(true);

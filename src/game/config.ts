@@ -11,6 +11,8 @@ export const REG = {
   zoom: 'zoom',
   /** Map files with their tilesets, to build a new simulation (new game, continue). */
   mapSources: 'mapSources',
+  /** Maps generated for the running game (regions from the world seed), same shape as mapSources. */
+  worldMaps: 'worldMaps',
   settings: 'settings',
   audio: 'audio',
   saves: 'saves',

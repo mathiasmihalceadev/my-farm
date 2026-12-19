@@ -11,8 +11,10 @@ import shopJson from './shop.json';
 import buildingJson from './building.json';
 import tasksJson from './tasks.json';
 import animalsJson from './animals.json';
+import regionsJson from './regions.json';
 import {
   AnimalsSchema,
+  RegionsSchema,
   BalanceSchema,
   BuildingSchema,
   CropsSchema,
@@ -28,7 +30,7 @@ import {
   type Content,
 } from './schema';
 
-export type { AnimalDef, AnimalsDef, Balance, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
+export type { AnimalDef, AnimalsDef, Balance, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -43,6 +45,7 @@ export interface RawContent {
   building: unknown;
   tasks: unknown;
   animals: unknown;
+  regions: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -58,6 +61,7 @@ export const bundledContent: RawContent = {
   building: buildingJson,
   tasks: tasksJson,
   animals: animalsJson,
+  regions: regionsJson,
 };
 
 export class ContentError extends Error {}
@@ -219,7 +223,22 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   }
   for (const item of items.values())
     if (item.category === 'animal' && !animals.has(item.id)) throw new ContentError(`items.json: animal item ${item.id} has no entry in animals.json`);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules };
+  // Regions: biomes exist, everything a biome places is an object; links point at maps that exist.
+  const regionsFile = parse('regions.json', RegionsSchema, raw.regions);
+  const biomes = byKey('regions.json', regionsFile.biomes, (b) => b.id);
+  const regions = byKey('regions.json', regionsFile.regions, (r) => r.id);
+  for (const r of regions.values()) {
+    if (!biomes.has(r.biome)) throw new ContentError(`regions.json: ${r.id} uses unknown biome ${r.biome}`);
+    if (world.maps.some((m) => m.id === r.id)) throw new ContentError(`regions.json: ${r.id} is also a drawn map in world.json`);
+  }
+  for (const b of biomes.values()) {
+    for (const [o] of b.trees.types) needObject('regions.json', o);
+    for (const s of b.scatter) needObject('regions.json', s.object);
+  }
+  const allMaps = new Set([...world.maps.map((m) => m.id), ...regions.keys()]);
+  for (const l of world.links)
+    for (const end of [l.from, l.to]) if (!allMaps.has(end.map)) throw new ContentError(`world.json: link to unknown map ${end.map}`);
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes };
 }
 
 /** Stack limit of an item: tools never stack. */

@@ -275,11 +275,48 @@ export const BuildingSchema = z.object({
   chests: z.array(z.object({ object: objectId, slots: z.number().int().positive() })),
 });
 
+const mapZone = z.object({ map: id('map'), zone: z.string().min(1) });
 export const WorldSchema = z.object({
+  /** Maps drawn in Tiled. Generated maps come from regions.json. */
   maps: z.array(z.object({ id: id('map'), file: z.string().min(1) })).min(1),
   startMap: id('map'),
   homeMap: id('map'),
+  /** Walking into the `from` exit zone takes the player to the `to` zone (any map, drawn or generated). */
+  links: z.array(z.object({ from: mapZone, to: mapZone })).default([]),
 });
+
+const weighted = <T extends z.ZodTypeAny>(t: T) => z.array(z.tuple([t, z.number().positive()])).min(1);
+const chance = z.number().min(0).max(1);
+
+/** How a biome looks and what grows in it; the generator reads only this (src/sim/systems/worldgen). */
+export const BiomeSchema = z.object({
+  id: id('biome'),
+  ground: z.object({
+    /** Ground tile types (`type` in the tileset) picked by weight. */
+    tiles: weighted(z.string()),
+    flowers: z.string(),
+    flowersInClearings: chance,
+  }),
+  /** Forest noise: smaller `scale` = bigger patches; below `threshold` is a clearing, above is forest. */
+  forest: z.object({ scale: z.number().positive(), threshold: chance }),
+  /** One tree candidate per `cell`×`cell` tiles (natural spacing), kept with the chance for its area. */
+  trees: z.object({ cell: z.number().int().min(2), inForest: chance, inClearing: chance, types: weighted(objectId) }),
+  /** Small things scattered per tile: forest floor, clearings, anywhere, or along water. */
+  scatter: z.array(z.object({ object: objectId, density: chance, where: z.enum(['forest', 'clearing', 'any', 'shore']) })),
+  /** A stream crossing the region from north to south; `wander` = how far it bends (fraction of the width). */
+  stream: z.object({ width: z.tuple([z.number().int().positive(), z.number().int().positive()]), wander: chance }).optional(),
+  lake: z.object({ radius: z.tuple([z.number().int().positive(), z.number().int().positive()]) }).optional(),
+});
+
+/** A generated map: a grid of 32×32-tile chunks of one biome, entered from one side. */
+export const RegionSchema = z.object({
+  id: id('map'),
+  biome: id('biome'),
+  chunks: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+  /** The way in: an exit zone on the edge (back where you came from) and the entry zone just inside. */
+  entry: z.object({ side: z.enum(['north', 'south', 'east', 'west']), exitZone: z.string().min(1), entryZone: z.string().min(1) }),
+});
+export const RegionsSchema = z.object({ regions: z.array(RegionSchema), biomes: z.array(BiomeSchema) });
 
 /**
  * A task: a generic event counter, so tasks can become NPC quests later. The goal counts
@@ -310,6 +347,8 @@ export type ShopDef = z.infer<typeof ShopDefSchema>;
 export type BuildingDef = z.infer<typeof BuildingSchema>;
 export type TaskDef = z.infer<typeof TaskDefSchema>;
 export type AnimalDef = z.infer<typeof AnimalDefSchema>;
+export type BiomeDef = z.infer<typeof BiomeSchema>;
+export type RegionDef = z.infer<typeof RegionSchema>;
 export type AnimalsDef = z.infer<typeof AnimalsSchema>;
 
 export interface Content {
@@ -330,4 +369,7 @@ export interface Content {
   /** Animal homes by object ID, and the shared animal rules. */
   animalHomes: ReadonlyMap<string, AnimalsDef['homes'][number]>;
   animalRules: AnimalsDef['rules'];
+  /** Generated maps by map ID, and their biomes. */
+  regions: ReadonlyMap<string, RegionDef>;
+  biomes: ReadonlyMap<string, BiomeDef>;
 }

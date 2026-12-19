@@ -1,5 +1,32 @@
 {
-  "maps": [{ "id": "map.farm", "file": "maps/farm.json" }],
+  "maps": [
+    {
+      "id": "map.farm",
+      "file": "maps/farm.json"
+    }
+  ],
   "startMap": "map.farm",
-  "homeMap": "map.farm"
+  "homeMap": "map.farm",
+  "links": [
+    {
+      "from": {
+        "map": "map.farm",
+        "zone": "trail-north"
+      },
+      "to": {
+        "map": "map.codru",
+        "zone": "from-farm"
+      }
+    },
+    {
+      "from": {
+        "map": "map.codru",
+        "zone": "to-farm"
+      },
+      "to": {
+        "map": "map.farm",
+        "zone": "from-codru"
+      }
+    }
+  ]
 }

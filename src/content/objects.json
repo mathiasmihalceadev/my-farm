@@ -953,6 +953,21 @@
       "waterSource": true,
       "shadow": "silhouette",
       "fenceJoin": true
+    },
+    {
+      "id": "object.reeds",
+      "sprite": "reeds",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
     }
   ]
 }

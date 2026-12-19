@@ -377,6 +377,10 @@ for (let y = 1; y < H - 1; y++)
     }
   }
 
+// ---- v0.3: the north trail leads into the Codru (world.json links). Added last, so every ID above stays.
+collision[idx(OX + 17, 0)] = 0;
+zone('entry', 'from-codru', OX + 17, 2, 1, 1);
+
 // Sort objects by anchor y so tools reading the file see draw order.
 objects.sort((a, b) => a.y - b.y || a.x - b.x);
 

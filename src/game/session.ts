@@ -3,6 +3,7 @@ import type { Content } from '../content';
 import { createSimulation, loadSavedGame, serializeGame, type MapSource, type SaveData, type Simulation } from '../sim';
 import type { AudioDirector } from './audio';
 import { REG } from './config';
+import { buildWorldMaps } from './worldMaps';
 import type { SaveStore } from './saveStore';
 import type { SettingsStore } from './settings';
 
@@ -45,14 +46,42 @@ function enter(scene: Phaser.Scene, sim: Simulation, isNew: boolean): void {
   scene.scene.launch('UI', { newGame: isNew });
 }
 
-export function startNewGame(scene: Phaser.Scene): void {
-  const { content, maps } = services(scene);
-  enter(scene, createSimulation(content, maps, seedFromUrl()), true);
+/** A new world seed: from the URL, else random (a non-negative 31-bit integer, as saves store it). */
+function newSeed(): number {
+  return seedFromUrl() ?? Math.floor(Math.random() * 0x7fffffff);
 }
 
-/** Loads the save text and enters the game. Throws SaveError if the save cannot be used. */
-export function continueGame(scene: Phaser.Scene, saveText: string): void {
+/** Generates the world's regions for the seed, remembers them for the scenes, and returns every map. */
+async function worldFor(scene: Phaser.Scene, seed: number): Promise<MapSource[]> {
   const { content, maps } = services(scene);
+  const generated = await buildWorldMaps(content, maps, seed);
+  scene.registry.set(REG.worldMaps, generated);
+  return [...maps, ...generated];
+}
+
+export async function startNewGame(scene: Phaser.Scene): Promise<void> {
+  const { content } = services(scene);
+  const seed = newSeed();
+  const maps = await worldFor(scene, seed);
+  enter(scene, createSimulation(content, maps, seed), true);
+}
+
+/** The world seed a save was made with, or null if the text is not a save. */
+function seedOfSave(saveText: string): number | null {
+  try {
+    const seed = (JSON.parse(saveText) as { seed?: unknown }).seed;
+    return Number.isInteger(seed) && (seed as number) >= 0 ? (seed as number) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Loads the save text and enters the game. Rejects with SaveError if the save cannot be used. */
+export async function continueGame(scene: Phaser.Scene, saveText: string): Promise<void> {
+  const { content, maps: drawn } = services(scene);
+  const seed = seedOfSave(saveText);
+  // Rebuild the generated maps from the save's seed before its changes are applied to them.
+  const maps = seed === null ? drawn : await worldFor(scene, seed);
   const { sim, warnings } = loadSavedGame(content, maps, saveText);
   if (warnings.length) console.warn('[my-farm] save loaded with changes:', warnings);
   enter(scene, sim, false);

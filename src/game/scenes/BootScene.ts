@@ -199,7 +199,7 @@ export class BootScene extends Phaser.Scene {
       this.registry.set('sheet:farmer', sheet);
       this.registry.set(REG.showGrid, false);
       this.registry.set(REG.showCollision, false);
-      if (new URLSearchParams(location.search).get('start') === 'new') startNewGame(this);
+      if (new URLSearchParams(location.search).get('start') === 'new') startNewGame(this).catch((e: unknown) => this.fail(e));
       else this.scene.start('Title');
     } catch (e) {
       this.fail(e);

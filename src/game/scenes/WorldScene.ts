@@ -25,6 +25,8 @@ import {
   type Simulation,
   type TilePos,
   type Vec2,
+  CHUNK,
+  type MapSource,
   type WorldObject,
 } from '../../sim';
 import { effectsVolume, playSfx, setLoopVolume, type AudioDirector } from '../audio';
@@ -34,6 +36,7 @@ import { DEPTH, GAME_HEIGHT, GAME_WIDTH, REG, TILE } from '../config';
 import { nightFactor } from '../dayNight';
 import { cameraBounds, followZoom } from '../scaling';
 import { AnimalsView } from '../animalsView';
+import { ChunkedTileLayer, chunkKey, type MapTileset } from '../chunkedLayer';
 import type { UIScene } from './UIScene';
 
 interface ObjectView {
@@ -84,10 +87,9 @@ interface CropView {
   image: Phaser.GameObjects.Image;
 }
 
-interface TiledTilesetData {
-  firstgid: number;
-  tiles?: { id: number; type?: string; class?: string }[];
-}
+/** Chunks around the camera that are built (ground layer, object sprites); a wider ring is kept before dropping. */
+const CHUNK_MARGIN = 1;
+const CHUNK_KEEP = 2;
 
 /** Renders the current map, its objects and the player from simulation state; turns input into commands. */
 export class WorldScene extends Phaser.Scene {
@@ -113,7 +115,13 @@ export class WorldScene extends Phaser.Scene {
   private popups = 0;
   /** Global tile ID by tile type name (`soil-tilled-5`) for the current map's tilesets. */
   private tileGids = new Map<string, number>();
-  private soilLayer: Phaser.Tilemaps.TilemapLayer | null = null;
+  private soilLayer: ChunkedTileLayer | null = null;
+  private groundLayer: ChunkedTileLayer | null = null;
+  /** Objects of the shown map by chunk (rebuilt when the world changes) and the chunks drawn now. */
+  private objectChunks = new Map<string, WorldObject[]>();
+  private shownChunks = new Set<string>();
+  private chunkRange = '';
+  private objectsDirty = true;
   private soilTiles = new Set<string>();
   private cropViews = new Map<string, CropView>();
   private renderedFarmRev = -1;
@@ -124,7 +132,7 @@ export class WorldScene extends Phaser.Scene {
   private view = { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
   private rainSound: Phaser.Sound.BaseSound | null = null;
   private renderedWeather = '';
-  private floorLayer: Phaser.Tilemaps.TilemapLayer | null = null;
+  private floorLayer: ChunkedTileLayer | null = null;
   /** Placed paths drawn as images (when the tileset has no tile for them), by `x,y`. */
   private floorImages = new Map<string, Phaser.GameObjects.Image>();
   private floorTiles = new Set<string>();
@@ -283,13 +291,23 @@ export class WorldScene extends Phaser.Scene {
     this.map = this.sim.maps.get(p.mapId);
     this.renderedMapId = p.mapId;
 
-    const tm = this.make.tilemap({ key: this.map.id });
-    const tilesets = tm.tilesets.map((ts) => tm.addTilesetImage(ts.name, textureKey.tileset(ts.name))).filter((t): t is Phaser.Tilemaps.Tileset => !!t);
-    tm.createLayer('ground', tilesets, 0, 0)?.setDepth(DEPTH.ground);
-    this.tileGids = this.collectTileGids();
-    this.soilLayer = tm.createBlankLayer('soil', tilesets, 0, 0)?.setDepth(DEPTH.soil) ?? null;
+    // The map is drawn in chunks: the ground near the camera from the simulation's map data, soil and paths
+    // where they are. Phaser's own map loader is not used, so drawn and generated maps work the same way.
+    const tm = this.make.tilemap({ tileWidth: TILE, tileHeight: TILE, width: this.map.width, height: this.map.height });
+    const sets = this.tilesetsOfMap(this.map.id);
+    const tilesets = sets
+      .map((ts) => tm.addTilesetImage(ts.name, textureKey.tileset(ts.name), ts.tilewidth ?? TILE, ts.tileheight ?? TILE, ts.margin ?? 0, ts.spacing ?? 0, ts.firstgid))
+      .filter((t): t is Phaser.Tilemaps.Tileset => !!t);
+    this.tileGids = this.collectTileGids(sets);
+    const m = this.map;
+    this.groundLayer = new ChunkedTileLayer(tm, tilesets, 'ground', DEPTH.ground, m.width, m.height, CHUNK, (x, y) => m.ground[y * m.width + x] ?? 0);
+    this.soilLayer = new ChunkedTileLayer(tm, tilesets, 'soil', DEPTH.soil, m.width, m.height, CHUNK);
     // Placed paths and tilled soil never share a tile, so they share a depth.
-    this.floorLayer = tm.createBlankLayer('floor', tilesets, 0, 0)?.setDepth(DEPTH.soil) ?? null;
+    this.floorLayer = new ChunkedTileLayer(tm, tilesets, 'floor', DEPTH.soil, m.width, m.height, CHUNK);
+    this.objectChunks.clear();
+    this.shownChunks.clear();
+    this.chunkRange = '';
+    this.objectsDirty = true;
     this.floorTiles.clear();
     this.floorImages.clear();
     this.renderedFloorRev = -1;
@@ -314,7 +332,10 @@ export class WorldScene extends Phaser.Scene {
     this.buildRain();
     this.animals?.destroy();
     this.animals = new AnimalsView(this, this.sim, this.map.id);
+    cam.centerOn(p.x, p.y - PLAYER_CENTER_OFFSET);
+    cam.preRender();
     this.syncObjects();
+    this.streamChunks();
     this.syncFarm();
     this.syncFloor();
     this.syncPlayer();
@@ -359,15 +380,53 @@ export class WorldScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ soil and crops
 
-  private collectTileGids(): Map<string, number> {
+  /** The map's tilesets: each tileset JSON with its first global tile ID (embedded or external). */
+  private tilesetsOfMap(mapId: string): MapTileset[] {
+    const sources = [...((this.registry.get(REG.mapSources) as MapSource[] | undefined) ?? []), ...((this.registry.get(REG.worldMaps) as MapSource[] | undefined) ?? [])];
+    const source = sources.find((m) => m.id === mapId);
+    const refs = ((source?.map as { tilesets?: ({ firstgid: number; source?: string } & Partial<MapTileset>)[] } | undefined)?.tilesets ?? []);
+    return refs.map((ref) => (ref.source ? { ...(source?.tilesets?.[ref.source] as MapTileset), firstgid: ref.firstgid } : (ref as MapTileset)));
+  }
+
+  private collectTileGids(sets: MapTileset[]): Map<string, number> {
     const out = new Map<string, number>();
-    const data = (this.cache.tilemap.get(this.map.id) as { data?: { tilesets?: TiledTilesetData[] } } | undefined)?.data;
-    for (const ts of data?.tilesets ?? [])
+    for (const ts of sets)
       for (const t of ts.tiles ?? []) {
         const name = t.type || t.class;
         if (name && !out.has(name)) out.set(name, ts.firstgid + t.id);
       }
     return out;
+  }
+
+  /** Chunk range around the camera: builds the ground and object sprites there, drops what is far away. */
+  private streamChunks(): void {
+    const wv = this.cameras.main.worldView;
+    const size = CHUNK * TILE;
+    const maxX = Math.ceil(this.map.width / CHUNK) - 1;
+    const maxY = Math.ceil(this.map.height / CHUNK) - 1;
+    const x0 = Math.max(0, Math.floor(wv.x / size) - CHUNK_MARGIN);
+    const y0 = Math.max(0, Math.floor(wv.y / size) - CHUNK_MARGIN);
+    const x1 = Math.min(maxX, Math.floor((wv.x + Math.max(wv.width, GAME_WIDTH)) / size) + CHUNK_MARGIN);
+    const y1 = Math.min(maxY, Math.floor((wv.y + Math.max(wv.height, GAME_HEIGHT)) / size) + CHUNK_MARGIN);
+    const range = `${x0},${y0},${x1},${y1}`;
+    if (range === this.chunkRange && !this.objectsDirty) return;
+    const moved = range !== this.chunkRange;
+    this.chunkRange = range;
+    const wanted: [number, number][] = [];
+    const shown = new Set<string>();
+    for (let cy = y0; cy <= y1; cy++)
+      for (let cx = x0; cx <= x1; cx++) {
+        wanted.push([cx, cy]);
+        shown.add(chunkKey(cx, cy));
+      }
+    if (moved) {
+      const keep = new Set<string>();
+      for (let cy = y0 - (CHUNK_KEEP - CHUNK_MARGIN); cy <= y1 + (CHUNK_KEEP - CHUNK_MARGIN); cy++)
+        for (let cx = x0 - (CHUNK_KEEP - CHUNK_MARGIN); cx <= x1 + (CHUNK_KEEP - CHUNK_MARGIN); cx++) keep.add(chunkKey(cx, cy));
+      this.groundLayer?.stream(wanted, keep);
+    }
+    this.shownChunks = shown;
+    this.drawObjects();
   }
 
   /** Tile for a soil tile: `soil-wet-<mask>` / `soil-tilled-<mask>` by the 4-bit mask of non-soil neighbours, else the plain tile tinted. */
@@ -398,7 +457,7 @@ export class WorldScene extends Phaser.Scene {
         const choice = this.soilTile(mask, s.wet);
         if (!choice) continue;
         const tile = layer.putTileAt(choice.gid, s.x, s.y);
-        tile.tint = choice.tint;
+        if (tile) tile.tint = choice.tint;
         this.soilTiles.add(key);
       }
     }
@@ -504,23 +563,39 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------------ objects
 
   /** Creates, replaces and removes object sprites to match the simulation (only when it changed). */
+  /** When the world changed: re-index the shown map's objects by chunk and redraw those near the camera. */
   private syncObjects(): void {
     const world = this.sim.state.world;
     if (world.rev === this.renderedRev) return;
     this.renderedRev = world.rev;
-    const seen = new Set<number>();
+    this.objectChunks.clear();
+    const size = CHUNK * TILE;
     for (const o of world.maps[this.map.id]?.objects ?? []) {
-      seen.add(o.id);
-      let view = this.objectViews.get(o.id);
-      if (!view || view.type !== o.type) {
-        if (view) this.destroyView(view);
-        view = this.createView(o) ?? undefined;
-        if (!view) continue;
-        this.objectViews.set(o.id, view);
-      }
-      this.applyLook(view, o, this.lookOf(o));
-      this.syncFenceStubs(view, o);
+      const key = chunkKey(Math.floor(o.x / size), Math.floor((o.y - 1) / size));
+      let list = this.objectChunks.get(key);
+      if (!list) this.objectChunks.set(key, (list = []));
+      list.push(o);
     }
+    this.objectsDirty = true;
+  }
+
+  /** Sprites for the objects in the shown chunks; sprites of objects gone or out of range are dropped. */
+  private drawObjects(): void {
+    this.objectsDirty = false;
+    const seen = new Set<number>();
+    for (const key of this.shownChunks)
+      for (const o of this.objectChunks.get(key) ?? []) {
+        seen.add(o.id);
+        let view = this.objectViews.get(o.id);
+        if (!view || view.type !== o.type) {
+          if (view) this.destroyView(view);
+          view = this.createView(o) ?? undefined;
+          if (!view) continue;
+          this.objectViews.set(o.id, view);
+        }
+        this.applyLook(view, o, this.lookOf(o));
+        this.syncFenceStubs(view, o);
+      }
     for (const [id, view] of this.objectViews) {
       if (seen.has(id)) continue;
       this.destroyView(view);
@@ -791,6 +866,7 @@ export class WorldScene extends Phaser.Scene {
     this.repeatUse();
     if (this.sim.state.player.mapId !== this.renderedMapId) this.buildMap();
     this.syncObjects();
+    this.streamChunks();
     this.syncFarm();
     this.syncFloor();
     this.syncWeather();
@@ -921,14 +997,20 @@ export class WorldScene extends Phaser.Scene {
     const g = this.debug;
     g.clear();
     const m = this.map;
+    // only the tiles on screen: maps can be far larger than the view
+    const wv = this.cameras.main.worldView;
+    const tx0 = Math.max(0, Math.floor(wv.x / TILE));
+    const ty0 = Math.max(0, Math.floor(wv.y / TILE));
+    const tx1 = Math.min(m.width, Math.ceil((wv.x + wv.width) / TILE) + 1);
+    const ty1 = Math.min(m.height, Math.ceil((wv.y + wv.height) / TILE) + 1);
     if (this.registry.get(REG.showGrid)) {
       g.lineStyle(1, 0xfaf8f0, 0.18);
-      for (let x = 0; x <= m.width; x++) g.lineBetween(x * TILE, 0, x * TILE, m.height * TILE);
-      for (let y = 0; y <= m.height; y++) g.lineBetween(0, y * TILE, m.width * TILE, y * TILE);
+      for (let x = tx0; x <= tx1; x++) g.lineBetween(x * TILE, ty0 * TILE, x * TILE, ty1 * TILE);
+      for (let y = ty0; y <= ty1; y++) g.lineBetween(tx0 * TILE, y * TILE, tx1 * TILE, y * TILE);
     }
     if (this.registry.get(REG.showCollision)) {
       g.fillStyle(0xd36a43, 0.35);
-      for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (m.blocked[y * m.width + x]) g.fillRect(x * TILE, y * TILE, TILE, TILE);
+      for (let y = ty0; y < ty1; y++) for (let x = tx0; x < tx1; x++) if (m.blocked[y * m.width + x]) g.fillRect(x * TILE, y * TILE, TILE, TILE);
       g.fillStyle(0x5a9aa8, 0.3);
       for (const z of m.zones) if (z.width > 0) g.fillRect(z.x, z.y, z.width, z.height);
       const p = this.sim.state.player;
