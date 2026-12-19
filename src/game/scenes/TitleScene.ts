@@ -129,6 +129,7 @@ export class TitleScene extends Phaser.Scene {
       chestOpen: no,
       pauseOpen: no,
       tasksOpen: no,
+      mapOpen: no,
       money: () => '',
       uiTarget: target,
       uiText: (name) => this.w.labels.get(name)?.() ?? null,

@@ -137,3 +137,18 @@ The full plan (features, six stages, decisions) is the owner's doc "My Farm – 
 - Chunk-streamed rendering (ground, objects), debug overlays limited to the screen.
 - Saves: Codru changes saved as chunk diffs, rebuilt from the seed; generator version recorded.
 - Accepted when: unit tests for determinism, chunk independence, < 8 ms per chunk, travel, save/load; browser tests walking farm → Codru → farm smoothly and continuing a save with a tree cut in the Codru.
+
+## Asset pass (done on `v0.3-world`)
+- All 21 Gemini sheets for v0.3 cleaned and imported by `tools/art/gemini/import_v03_*.py` (nature, characters,
+  animals, places, items), with manifests and a review page (`tools/art/gemini/build_review.py`).
+
+## Stage 2 — The Codru (on `v0.3-stage2`)
+- Zones from the generator: deep forest, rocky ground, thickets, the water's edge; zone-specific trees
+  (old beeches, willows, hornbeams, dead trees) and plants (ferns, leaf piles, boulders, nettles, brambles,
+  clay, river stones, wild blueberry, raspberry and hazel bushes that fruit).
+- Forage that comes back every morning in its zones (porcini, chanterelles, the poisonous death cap,
+  acorns, St John's wort, chamomile, wild garlic and worms in the morning, feathers); right click to pick.
+- Nettles sting (energy), brambles block and are cut with the scythe or axe (berries, fiber).
+- Map with fog (M): the Codru clears as you walk; saved.
+- Accepted when: unit tests for zones, daily forage, picking, morning finds, poison, nettles, fog and its
+  save, wild bushes fruiting; a browser test picking a find, getting stung and opening and closing the map.

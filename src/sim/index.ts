@@ -20,6 +20,9 @@ import { createTasksSystem } from './systems/tasks';
 import { createTimeSystem } from './systems/time';
 import { createToolsSystem } from './systems/tools';
 import { createTreesSystem } from './systems/trees';
+import { createForageSystem } from './systems/forage';
+import { createHazardsSystem } from './systems/hazards';
+import { createExplorationSystem } from './systems/exploration';
 import { createWeatherSystem } from './systems/weather';
 import { createWorldSystem } from './systems/world';
 
@@ -48,6 +51,8 @@ export {
 export { isWet, WEATHERS, type Weather, type WeatherState } from './systems/weather';
 export { changeMoney, moneyOf } from './systems/economy';
 export { fruitPlantOf, plantingProblem, treeForSeed } from './systems/trees';
+export { forageFits, type ForageState } from './systems/forage';
+export { fogGrid, isExplored, isFogged, type ExplorationState, type FogGrid } from './systems/exploration';
 export { buyPriceOf, isShopOpenAt, sellPriceOf, shopAt, type ShopState } from './systems/shop';
 export {
   animalAt,
@@ -121,6 +126,9 @@ export function defaultSystems(): System[] {
     createAnimalsSystem(),
     createClearingSystem(),
     createTreesSystem(),
+    createForageSystem(),
+    createHazardsSystem(),
+    createExplorationSystem(),
     createFarmingSystem(),
     createWeatherSystem(),
     createShopSystem(),

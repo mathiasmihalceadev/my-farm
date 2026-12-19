@@ -234,6 +234,11 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   for (const b of biomes.values()) {
     for (const [o] of b.trees.types) needObject('regions.json', o);
     for (const s of b.scatter) needObject('regions.json', s.object);
+    for (const z of Object.values(b.trees.zones)) for (const [o] of z?.types ?? []) needObject('regions.json', o);
+    for (const f of b.forage?.entries ?? []) {
+      needObject('regions.json', f.object);
+      if (!items.has(f.item)) throw new ContentError(`regions.json: forage ${f.object} gives unknown item ${f.item}`);
+    }
   }
   const allMaps = new Set([...world.maps.map((m) => m.id), ...regions.keys()]);
   for (const l of world.links)

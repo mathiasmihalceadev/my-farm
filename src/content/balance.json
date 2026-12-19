@@ -96,6 +96,10 @@
       }
     ]
   },
+  "exploration": {
+    "cell": 4,
+    "radius": 14
+  },
   "debug": {
     "itemKit": [
       {

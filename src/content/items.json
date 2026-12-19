@@ -446,6 +446,98 @@
     {
       "id": "place.well",
       "category": "placeable"
+    },
+    {
+      "id": "food.porcini",
+      "category": "food",
+      "sellPrice": 60,
+      "energy": 30
+    },
+    {
+      "id": "food.chanterelle",
+      "category": "food",
+      "sellPrice": 40,
+      "energy": 20
+    },
+    {
+      "id": "food.deathcap",
+      "category": "food",
+      "sellPrice": 5,
+      "energy": -40
+    },
+    {
+      "id": "food.blueberry",
+      "category": "food",
+      "sellPrice": 25,
+      "energy": 12
+    },
+    {
+      "id": "food.raspberry",
+      "category": "food",
+      "sellPrice": 25,
+      "energy": 12
+    },
+    {
+      "id": "food.hazelnut",
+      "category": "food",
+      "sellPrice": 15,
+      "energy": 8
+    },
+    {
+      "id": "item.wild-garlic",
+      "category": "food",
+      "sellPrice": 20,
+      "energy": 10
+    },
+    {
+      "id": "item.acorn",
+      "category": "material",
+      "sellPrice": 5
+    },
+    {
+      "id": "item.st-johns-wort",
+      "category": "material",
+      "sellPrice": 30
+    },
+    {
+      "id": "item.chamomile",
+      "category": "material",
+      "sellPrice": 20
+    },
+    {
+      "id": "item.clay",
+      "category": "material",
+      "sellPrice": 10
+    },
+    {
+      "id": "item.river-stone",
+      "category": "material",
+      "sellPrice": 8
+    },
+    {
+      "id": "item.beech-wood",
+      "category": "material",
+      "sellPrice": 6
+    },
+    {
+      "id": "item.bait",
+      "category": "material",
+      "sellPrice": 3
+    },
+    {
+      "id": "sapling.blueberry",
+      "category": "sapling",
+      "buyPrice": 250
+    },
+    {
+      "id": "sapling.raspberry",
+      "category": "sapling",
+      "buyPrice": 250
+    },
+    {
+      "id": "sapling.hazel",
+      "category": "sapling",
+      "buyPrice": 300
     }
   ]
 }

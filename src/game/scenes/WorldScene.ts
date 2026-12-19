@@ -271,7 +271,7 @@ export class WorldScene extends Phaser.Scene {
       ev.on('itemPickedUp', () => playSfx(this, 'sfx_pickup')),
       ev.on('itemEaten', (e) => {
         playSfx(this, 'sfx_eat');
-        this.popup(e.item, `+${e.energy}`, '#f0bc60');
+        this.popup(e.item, e.energy > 0 ? `+${e.energy}` : `${e.energy}`, e.energy > 0 ? '#f0bc60' : '#d0503c');
       }),
     ];
     this.events.once('shutdown', () => {

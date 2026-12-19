@@ -74,6 +74,8 @@ export const BalanceSchema = z.object({
     /** Weather of day 1 (a new game). */
     firstDayWeather: z.enum(['sunny', 'rain']),
   }),
+  /** Map fog in generated regions: revealed in square cells of `cell` tiles within `radius` tiles of the player. */
+  exploration: z.object({ cell: z.number().int().positive(), radius: z.number().int().positive() }).default({ cell: 4, radius: 10 }),
   debug: z.object({
     itemKit: z.array(itemCount),
     seedKit: z.array(itemCount),
@@ -120,6 +122,8 @@ export const ObjectDefSchema = z.object({
   frames: z.number().int().positive().optional(),
   /** Placed objects: the item it is placed from and picked back up as. */
   item: itemId.optional(),
+  /** Walking onto it costs this much energy (nettles). */
+  sting: z.number().int().positive().optional(),
   /** Objects with the same group connect to each other (fences and gates: frame = mask of connected neighbours). */
   connect: z.string().regex(/^[a-z0-9-]+$/).optional(),
 });
@@ -139,8 +143,8 @@ export const ItemDefSchema = z.object({
   sellPrice: z.number().int().min(0).optional(),
   /** Price at the cart, for items the cart may sell (the shop's stock list decides what it sells). */
   buyPrice: z.number().int().min(0).optional(),
-  /** Energy restored when eaten. Food always has it; crops have it when edible. */
-  energy: z.number().int().positive().optional(),
+  /** Energy restored when eaten (negative: poisonous, it takes energy). Food always has it; crops have it when edible. */
+  energy: z.number().int().refine((v) => v !== 0, 'energy must not be 0').optional(),
   tool: z
     .object({
       animation: z.string().regex(/^[a-z]+$/),
@@ -294,6 +298,7 @@ const weighted = <T extends z.ZodTypeAny>(t: T) => z.array(z.tuple([t, z.number(
 const chance = z.number().min(0).max(1);
 
 /** How a biome looks and what grows in it; the generator reads only this (src/sim/systems/worldgen). */
+const treeZone = z.object({ keep: chance.optional(), types: weighted(objectId) });
 export const BiomeSchema = z.object({
   id: id('biome'),
   ground: z.object({
@@ -304,13 +309,61 @@ export const BiomeSchema = z.object({
   }),
   /** Forest noise: smaller `scale` = bigger patches; below `threshold` is a clearing, above is forest. */
   forest: z.object({ scale: z.number().positive(), threshold: chance }),
-  /** One tree candidate per `cell`×`cell` tiles (natural spacing), kept with the chance for its area. */
-  trees: z.object({ cell: z.number().int().min(2), inForest: chance, inClearing: chance, types: weighted(objectId) }),
-  /** Small things scattered per tile: forest floor, clearings, anywhere, on the shore, on calm lake water, or in the water along the bank. */
-  scatter: z.array(z.object({ object: objectId, density: chance, where: z.enum(['forest', 'clearing', 'any', 'shore', 'lake', 'bank']) })),
+  /** Deep forest: where the forest noise is at least this (darker, older trees, rarer finds). */
+  deepForest: chance.optional(),
+  /** Rocky ground: its own noise field (boulders, birches). Thickets: nettle and bramble patches. */
+  rocky: z.object({ scale: z.number().positive(), threshold: chance }).optional(),
+  thicket: z.object({ scale: z.number().positive(), threshold: chance }).optional(),
+  /**
+   * One tree candidate per `cell`×`cell` tiles (natural spacing), kept with the chance for its area.
+   * `zones` override the kinds of trees (and the chance) in one zone: deep forest, by the water, on rocky ground.
+   */
+  trees: z.object({
+    cell: z.number().int().min(2),
+    inForest: chance,
+    inClearing: chance,
+    types: weighted(objectId),
+    zones: z
+      .object({ deep: treeZone.optional(), waterside: treeZone.optional(), rocky: treeZone.optional(), thicket: treeZone.optional() })
+      .default({}),
+  }),
+  /**
+   * Small things scattered per tile. Where: forest floor (any forest), clearings, anywhere on grass, the shore,
+   * calm lake water, the water along the bank, deep forest, grass by the water, rocky ground, thickets.
+   */
+  scatter: z.array(
+    z.object({
+      object: objectId,
+      density: chance,
+      where: z.enum(['forest', 'clearing', 'any', 'shore', 'lake', 'bank', 'deep', 'waterside', 'rocky', 'thicket']),
+    }),
+  ),
   /** A stream crossing the region from north to south; `wander` = how far it bends (fraction of the width). */
   stream: z.object({ width: z.tuple([z.number().int().positive(), z.number().int().positive()]), wander: chance }).optional(),
   lake: z.object({ radius: z.tuple([z.number().int().positive(), z.number().int().positive()]) }).optional(),
+  /**
+   * Things to gather that come back every morning in new places (forage system): each morning yesterday's
+   * leftovers go and `perDay` new ones appear in their zones, up to `maxOnMap`. `untilMinute`: gone at that
+   * time of day (morning-only finds). Picked with a right click.
+   */
+  forage: z
+    .object({
+      perDay: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
+      maxOnMap: z.number().int().min(0),
+      entries: z
+        .array(
+          z.object({
+            object: objectId,
+            item: itemId,
+            count: z.tuple([z.number().int().positive(), z.number().int().positive()]).default([1, 1]),
+            where: z.enum(['forest', 'deep', 'clearing', 'waterside', 'rocky', 'thicket', 'any']),
+            weight: z.number().positive(),
+            untilMinute: z.number().int().min(0).max(1440).optional(),
+          }),
+        )
+        .min(1),
+    })
+    .optional(),
 });
 
 /** A generated map: a grid of 32×32-tile chunks of one biome, entered from one side. */

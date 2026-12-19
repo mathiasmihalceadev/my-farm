@@ -10,7 +10,7 @@ import type { MapSource } from '../map/map';
  *
  * Bump GENERATOR_VERSION when the output for the same seed changes (saves record it).
  */
-export const GENERATOR_VERSION = 3;
+export const GENERATOR_VERSION = 4;
 export const CHUNK = 32;
 /** Object IDs: chunk index × this + a counter within the chunk (stable per chunk). */
 const IDS_PER_CHUNK = 4096;
@@ -25,6 +25,9 @@ export interface TilesetJson {
 }
 
 type Base = 'grass' | 'water' | 'path' | 'shore';
+
+/** What a grass tile is like: decides which trees, plants and finds it gets. */
+export type Zone = 'waterside' | 'rocky' | 'thicket' | 'deep' | 'forest' | 'clearing';
 
 interface TiledObject {
   id: number;
@@ -144,8 +147,33 @@ export class RegionShape {
     return 'grass';
   }
 
+  private forestNoise(x: number, y: number): number {
+    return fbm(this.seed + 3, x * this.biome.forest.scale, y * this.biome.forest.scale, 3);
+  }
+
   isForest(x: number, y: number): boolean {
-    return fbm(this.seed + 3, x * this.biome.forest.scale, y * this.biome.forest.scale, 3) >= this.biome.forest.threshold;
+    return this.forestNoise(x, y) >= this.biome.forest.threshold;
+  }
+
+  /** Grass within two tiles of water. */
+  isWaterside(x: number, y: number): boolean {
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (this.isWater(x + dx, y + dy)) return true;
+    return false;
+  }
+
+  /**
+   * The zone of a grass tile (null for water, trail and shore). Order of precedence: by the water,
+   * rocky ground, thicket (only in or at the edge of forest), deep forest, forest, clearing.
+   */
+  zone(x: number, y: number): Zone | null {
+    if (this.base(x, y) !== 'grass') return null;
+    if (this.isWaterside(x, y)) return 'waterside';
+    const b = this.biome;
+    if (b.rocky && fbm(this.seed + 31, x * b.rocky.scale, y * b.rocky.scale, 3) >= b.rocky.threshold) return 'rocky';
+    const f = this.forestNoise(x, y);
+    if (b.thicket && f >= b.forest.threshold - 0.05 && fbm(this.seed + 37, x * b.thicket.scale, y * b.thicket.scale, 2) >= b.thicket.threshold) return 'thicket';
+    if (b.deepForest !== undefined && f >= b.deepForest) return 'deep';
+    return f >= b.forest.threshold ? 'forest' : 'clearing';
   }
 
   /** Near the way in: kept clear so the player arrives in an open spot. */
@@ -175,9 +203,11 @@ export class RegionShape {
     if (x < 1 || y < 1 || x >= this.width - 1 || y >= this.height - 1) return null;
     if (this.base(x, y) !== 'grass' || this.nearTrail(x, y, 1) || this.nearEntry(x, y)) return null;
     const edge = Math.min(x, y, this.width - 1 - x, this.height - 1 - y) <= 3;
-    const keep = edge ? 0.95 : this.isForest(x, y) ? this.biome.trees.inForest : this.biome.trees.inClearing;
+    const zone = this.zone(x, y);
+    const special = zone && zone !== 'forest' && zone !== 'clearing' ? this.biome.trees.zones[zone] : undefined;
+    const keep = edge ? 0.95 : (special?.keep ?? (this.isForest(x, y) ? this.biome.trees.inForest : this.biome.trees.inClearing));
     if (((h >>> 16) & 0xffff) / 65536 >= keep) return null;
-    return pick(this.biome.trees.types, rand3(this.seed + 12, x, y));
+    return pick(special && !edge ? special.types : this.biome.trees.types, rand3(this.seed + 12, x, y));
   }
 }
 
@@ -261,13 +291,20 @@ export function generateChunk(
       const b = shape.base(x, y);
       if (b === 'path') continue;
       const forest = shape.isForest(x, y);
+      const zone = b === 'grass' ? shape.zone(x, y) : null;
       // lily pads keep a tile of open water from the bank; reeds and rocks stand in the water along it
       const calm = b === 'water' && calmAt(shape, x, y);
       const bank = b === 'water' && !calm && NEIGHBOURS.some(([dx, dy]) => !shape.isWater(x + dx, y + dy));
       for (let k = 0; k < scatter.length; k++) {
         const s = scatter[k]!;
         const ok =
-          s.where === 'lake' ? calm : s.where === 'bank' ? bank : s.where === 'any' ? b === 'grass' : s.where === 'shore' ? b === 'shore' : b === 'grass' && (s.where === 'forest') === forest;
+          s.where === 'deep' || s.where === 'waterside' || s.where === 'rocky' || s.where === 'thicket'
+            ? zone === s.where
+            : s.where === 'lake'
+              ? calm
+              : s.where === 'bank'
+                ? bank
+                : s.where === 'any' ? b === 'grass' : s.where === 'shore' ? b === 'shore' : b === 'grass' && (s.where === 'forest') === forest;
         if (!ok || rand3(shape.seed + 100 + k, x, y) >= s.density) continue;
         const def = content.objects.get(s.object);
         const fw = def ? Math.max(1, Math.round(def.collision.w / 16)) : 1;

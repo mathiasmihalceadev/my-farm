@@ -6,6 +6,7 @@ import { playSfx } from '../audio';
 import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
 import { ChestView } from '../ui/chestView';
+import { MapView } from '../ui/mapView';
 import { InventoryView } from '../ui/inventoryView';
 import { SettingsView } from '../ui/settingsView';
 import { ShopView } from '../ui/shopView';
@@ -60,6 +61,7 @@ export class UIScene extends Phaser.Scene {
   private inventory!: InventoryView;
   private shop!: ShopView;
   private chest!: ChestView;
+  private map!: MapView;
   private moneyText!: Phaser.GameObjects.Text;
   private targets = new Map<string, () => Rect | null>();
   private debugRect = { x: 0, y: 0, w: 0, h: 0 };
@@ -111,6 +113,7 @@ export class UIScene extends Phaser.Scene {
     const hideHotbar = (open: boolean) => this.inventory.setHotbarHidden(open);
     this.shop = new ShopView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.chest = new ChestView(kit, this.sim, this.i18n, this.content, hideHotbar);
+    this.map = new MapView(kit, this.sim, this.i18n, this.content);
     followZoom(this, (zoom) => this.w.setResolution(zoom));
 
     const kb = this.input.keyboard!;
@@ -130,6 +133,12 @@ export class UIScene extends Phaser.Scene {
     });
     kb.addKey(K.T).on('down', () => {
       if (!this.menuOpen) this.toggleTasks();
+    });
+    kb.addKey(K.M).on('down', () => {
+      if (this.menuOpen || this.dialog.visible || this.sleeping) return;
+      const other = this.openPanel();
+      if (other && other !== this.map) return;
+      this.map.toggle();
     });
     // 1-9, 0, -, = select hotbar slots; while the F3 menu is open the digits run its items.
     const slotKeys: number[][] = [[K.ONE], [K.TWO], [K.THREE], [K.FOUR], [K.FIVE], [K.SIX], [K.SEVEN], [K.EIGHT], [K.NINE], [K.ZERO], [K.MINUS, 173], [K.PLUS, 61]];
@@ -175,6 +184,8 @@ export class UIScene extends Phaser.Scene {
         this.showNotice(this.i18n.t('notice.noEnergy'));
       }),
       this.sim.events.on('itemDropped', () => this.showNotice(this.i18n.t('notice.inventoryFull'))),
+      this.sim.events.on('itemEaten', (e) => e.energy < 0 && this.showNotice(this.i18n.t('notice.poisoned'))),
+      this.sim.events.on('playerStung', () => this.showNotice(this.i18n.t('notice.stung'))),
       this.sim.events.on('wateringCanEmpty', () => this.showNotice(this.i18n.t('notice.canEmpty'))),
       this.sim.events.on('shopClosedNotice', (e) =>
         this.showNotice(this.i18n.t('notice.shopClosed', { open: formatClock(e.openMinute), close: formatClock(e.closeMinute) })),
@@ -226,6 +237,7 @@ export class UIScene extends Phaser.Scene {
       chestOpen: () => this.chest.isOpen,
       pauseOpen: () => this.menuOpen,
       tasksOpen: () => this.tasksPanel.visible,
+      mapOpen: () => this.map.isOpen,
       money: () => this.moneyText.text,
       uiTarget: (name) => {
         const rect = this.targets.get(name)?.();
@@ -273,7 +285,7 @@ export class UIScene extends Phaser.Scene {
 
   /** The open menu panel (shop, chest or inventory), if any. */
   private openPanel(): Panel | undefined {
-    return [this.shop, this.chest, this.inventory].find((p) => p.isOpen);
+    return [this.map, this.shop, this.chest, this.inventory].find((p) => p.isOpen);
   }
 
   /** True if the pointer is over UI that takes the click (the world then ignores it). */
@@ -642,6 +654,7 @@ export class UIScene extends Phaser.Scene {
   override update(): void {
     this.refreshHud();
     if (this.tasksDirty && this.tasksPanel.visible) this.refreshTasks();
+    this.map.update();
     this.menuShade.setVisible(this.menuOpen);
   }
 }

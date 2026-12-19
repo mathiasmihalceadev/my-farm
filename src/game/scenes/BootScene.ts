@@ -87,6 +87,8 @@ export class BootScene extends Phaser.Scene {
     }
     // ambient ripple rings on water: three 24×16 frames
     if (hasAsset(assetPath.sprite('fx/ripple'))) this.load.spritesheet(textureKey.sprite('fx/ripple'), assetPath.sprite('fx/ripple'), { frameWidth: 24, frameHeight: 16 });
+    for (const name of ['map-panel']) if (hasAsset(assetPath.ui(name))) this.load.image(textureKey.ui(name), assetPath.ui(name));
+    if (hasAsset(assetPath.ui('map-markers'))) this.load.spritesheet(textureKey.ui('map-markers'), assetPath.ui('map-markers'), { frameWidth: 16, frameHeight: 16 });
     for (const name of ['coin', 'title', 'logo']) if (hasAsset(assetPath.ui(name))) this.load.image(textureKey.ui(name), assetPath.ui(name));
     for (const item of this.content.items.values()) {
       if (hasAsset(assetPath.item(item.id))) this.load.image(textureKey.item(item.id), assetPath.item(item.id));

@@ -17,6 +17,8 @@ export interface GameHook {
   chestOpen: () => boolean;
   pauseOpen: () => boolean;
   tasksOpen: () => boolean;
+  /** The map (M) is open. */
+  mapOpen: () => boolean;
   /** Money shown in the HUD. */
   money: () => string;
   /** Centre (game pixels) of a named clickable UI area while it is visible: `shop.tab.sell`, `title.new`, `settings.lang.en`, ... */
