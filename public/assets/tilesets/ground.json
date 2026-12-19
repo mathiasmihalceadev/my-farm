@@ -1648,6 +1648,43 @@
           "value": true
         }
       ]
+    },
+    {
+      "id": 170,
+      "type": "cave-floor",
+      "properties": []
+    },
+    {
+      "id": 171,
+      "type": "cave-floor-2",
+      "properties": []
+    },
+    {
+      "id": 172,
+      "type": "cave-floor-3",
+      "properties": []
+    },
+    {
+      "id": 173,
+      "type": "cave-wall",
+      "properties": [
+        {
+          "name": "collision",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 174,
+      "type": "cave-wall-face",
+      "properties": [
+        {
+          "name": "collision",
+          "type": "bool",
+          "value": true
+        }
+      ]
     }
   ]
 }

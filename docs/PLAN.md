@@ -167,7 +167,7 @@ The full plan (features, six stages, decisions) is the owner's doc "My Farm – 
   determinism, save, the fish tables, water kinds on the farm and in the Codru, cooking stations, tag inputs
   and lit fires going out; a browser test catching a fish in the farm pond and grilling it at a campfire.
 
-## Stage 4 — People and quests (on `v0.3-stage4`)
+## Stage 4 — People and quests (done on `v0.3-stage4`)
 - Six people in the Codru with their own places and days: Vasile the forester (by the trail, Mon-Sat), Granny
   Floarea the herb woman (a clearing, Mon/Wed/Fri/Sat), Toma the fisherman (the lake shore, every day), Ilie the
   shepherd (rocky hill, Tue/Thu/Sat/Sun), Haralambie the travelling merchant (stall by the trail, Fri-Sun), and
@@ -179,3 +179,17 @@ The full plan (features, six stages, decisions) is the owner's doc "My Farm – 
 - The merchant's shop: the good rod, truffles, strawberry seeds, saplings, clay, bait.
 - Accepted when: unit tests for places, hours, strolling, talking, friendship, each kind of quest, the merchant's
   shop, saves and locked recipes; a browser test taking the fisherman's quest and handing in the worms.
+
+## Stage 5 — Special places, treasures, the cave, better tools (on `v0.3-stage5`)
+- Places set up in the Codru from the seed: two wayside crosses (blessing, then fast travel home for a quarter of
+  the energy), the abandoned sheepfold (journal, map piece), the ruined mill (repaired: grinds wheat into flour),
+  the broken bridge over the stream (repaired: a crossing; the forester's new quest), the cave entrance, the
+  ancient oak (figurine, old key), the mushroom ring (night gifts), the hunting watchtower (clears the map's fog),
+  the abandoned camp (sleep out, no save).
+- The cave: a drawn map, dark with the farmer's own light, copper, iron, coal, quartz crystals and rocks that come
+  back each night, a furnace, and a hidden room behind a crack with the old chest (opened with the oak's key).
+- Treasure: four map pieces make the treasure map; it marks a dig spot (dig with a hoe). Relic collection.
+- Furnace (copper and iron bars), copper and iron tools (more tiles, more hits, less energy), beech planks,
+  stone fence and gate, iron lantern, beech table, chair, bench and shelf; flour, bread and raspberry pie.
+- Accepted when: unit tests for every place, the cave, the treasure, the relics, the tool tiers and the furnace;
+  a browser test with a blessing, a bridge repair and a trip into the cave.

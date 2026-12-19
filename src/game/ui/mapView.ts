@@ -209,6 +209,16 @@ export class MapView implements Panel {
       else if (z.type === 'water' && z.name === 'lake') add(MARKER.fish, cx, cy);
       else if (z.type === 'door') add(MARKER.house, cx, cy);
     }
+    // special places once seen: crosses, the cave, the mill, the camp, the treasure
+    const MARKS: Record<string, number> = { cross: MARKER.cross, cave: MARKER.cave, camp: MARKER.campfire, dig: MARKER.question };
+    for (const [id, at] of Object.entries(this.sim.state.places.at)) {
+      if (at.mapId !== mapId) continue;
+      const p = this.content.places.get(id);
+      const o = objectsOf(this.sim, mapId).find((x) => x.id === at.objectId);
+      if (!p || !o) continue;
+      const frame = p.id === 'site.mill' ? MARKER.mill : MARKS[p.kind];
+      if (frame !== undefined) add(frame, Math.floor(o.x / ts), Math.floor((o.y - 1) / ts));
+    }
     // people out today; a "?" for someone with a quest to offer or to hand in
     for (const a of Object.values(this.sim.state.npcs.actors)) {
       if (a.mapId !== mapId) continue;

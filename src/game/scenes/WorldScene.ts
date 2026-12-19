@@ -56,6 +56,10 @@ interface ObjectView {
   stubs?: Phaser.GameObjects.Image[];
 }
 
+/** Shade of an underground map (the cave), and the farmer's light there. */
+const CAVE_SHADE = 0.5;
+const GLOW = 'fx:player-glow';
+
 /** How long a fresh catch is held up over the farmer's head. */
 const CATCH_SHOW_MS = 1300;
 
@@ -156,6 +160,7 @@ export class WorldScene extends Phaser.Scene {
   private renderedFloorRev = -1;
   private ghost!: Phaser.GameObjects.Image;
   private fishingFx: FishingFx | null = null;
+  private playerGlow: Phaser.GameObjects.Image | null = null;
   /** The reel button state last sent to the simulation (mini-game). */
   private lastReel = false;
   /** A fresh catch held up over the farmer's head. */
@@ -314,6 +319,14 @@ export class WorldScene extends Phaser.Scene {
         this.burst(this.tileCentre(e.tile), 0xf0a040, 8);
       }),
       ev.on('dishCooked', () => playSfx(this, 'sfx_cook', 0.8)),
+      ev.on('placeBlessed', () => playSfx(this, 'sfx_task', 0.7)),
+      ev.on('placeRepaired', () => playSfx(this, 'sfx_place')),
+      ev.on('placeFound', (e) => {
+        playSfx(this, e.money > 0 ? 'sfx_coins' : 'sfx_chest_open');
+        const it = e.items[0];
+        if (it) this.holdUp(it.item);
+      }),
+      ev.on('mapChanged', () => playSfx(this, 'sfx_steps_grass', 0.5)),
       ev.on('itemEaten', (e) => {
         playSfx(this, 'sfx_eat');
         this.popup(e.item, e.energy > 0 ? `+${e.energy}` : `${e.energy}`, e.energy > 0 ? '#f0bc60' : '#d0503c');
@@ -380,6 +393,20 @@ export class WorldScene extends Phaser.Scene {
     this.player = this.add.sprite(p.x, p.y, textureKey.character('farmer')).setOrigin(0.5, 1);
     this.toolIcon = this.add.image(0, 0, '__DEFAULT').setVisible(false);
     this.fishingFx = new FishingFx(this, this.sim, { objects: DEPTH.objects, overlay: DEPTH.rain - 1 });
+    if (!this.textures.exists(GLOW)) {
+      // a soft warm disc, brightest in the middle
+      const size = 112;
+      const tex = this.textures.createCanvas(GLOW, size, size)!;
+      const c = tex.getContext();
+      const grad = c.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
+      grad.addColorStop(0, 'rgba(255,214,150,0.55)');
+      grad.addColorStop(0.5, 'rgba(255,190,120,0.22)');
+      grad.addColorStop(1, 'rgba(255,170,100,0)');
+      c.fillStyle = grad;
+      c.fillRect(0, 0, size, size);
+      tex.refresh();
+    }
+    this.playerGlow = this.add.image(0, 0, GLOW).setDepth(DEPTH.lights).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.caught = null;
     this.animated.clear();
     const nightColor = Phaser.Display.Color.HexStringToColor(this.content.balance.dayNight.nightColor).color;
@@ -626,8 +653,14 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Rain drops, a darker tint and a looping rain sound while it rains. */
+  /** The map shown is underground (the cave): always dark, no weather. */
+  private isDark(): boolean {
+    return !!this.content.world.maps.find((m) => m.id === this.map.id)?.dark;
+  }
+
   private syncWeather(): void {
-    const weather = this.sim.state.weather.today;
+    // no rain underground
+    const weather = this.isDark() ? 'sunny' : this.sim.state.weather.today;
     const rainy = isWet(weather);
     // drops are emitted along the top of what the camera shows, then fall in world space
     const wv = this.cameras.main.worldView;
@@ -731,7 +764,8 @@ export class WorldScene extends Phaser.Scene {
   private lookOf(o: WorldObject): ObjectLook {
     const def = this.content.objects.get(o.type);
     let frame: number | null = null;
-    if (def?.frames && !def.animation) {
+    if (def?.frames && def.frame !== undefined) frame = def.frame;
+    else if (def?.frames && !def.animation) {
       const gate = gateOf(this.content, o.type);
       const tile = def.connect ? objectTile(this.sim, this.map.id, o) : null;
       const mask = tile ? connectionMask(this.sim, this.map.id, tile) : 0;
@@ -1186,8 +1220,12 @@ export class WorldScene extends Phaser.Scene {
 
   private drawNight(): void {
     const cfg = this.content.balance.dayNight;
-    const f = nightFactor(this.sim.state.time.minute, cfg);
-    this.night.setFillStyle(this.night.fillColor, f * cfg.nightMaxAlpha);
+    const dark = this.isDark();
+    const f = dark ? 1 : nightFactor(this.sim.state.time.minute, cfg);
+    // underground: a lighter shade than night, and the farmer's own small light
+    this.night.setFillStyle(this.night.fillColor, dark ? CAVE_SHADE : f * cfg.nightMaxAlpha);
+    const p = this.sim.state.player;
+    this.playerGlow?.setVisible(dark).setPosition(Math.round(p.x), Math.round(p.y) - 12);
     for (const view of this.objectViews.values()) view.light?.setAlpha(f);
     // Music fades and birds give way to crickets with the same curve as the tint.
     (this.registry.get(REG.audio) as AudioDirector | undefined)?.setNight(f);

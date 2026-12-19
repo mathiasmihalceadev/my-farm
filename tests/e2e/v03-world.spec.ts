@@ -33,7 +33,7 @@ test('v0.3 world: the north trail leads from the farm into the generated Codru a
   const errors: string[] = [];
   await startGame(page, errors);
   // the Codru was generated for this world's seed
-  expect(await run(page, 'return sim.maps.ids();')).toEqual(['map.farm', 'map.codru']);
+  expect(await run(page, 'return sim.maps.ids();')).toEqual(['map.farm', 'map.cave', 'map.codru']);
   expect(await run(page, 'return sim.state.world.maps["map.codru"].objects.length;')).toBeGreaterThan(5000);
 
   // walk up the trail off the farm

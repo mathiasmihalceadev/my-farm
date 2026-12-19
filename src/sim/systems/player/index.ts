@@ -120,7 +120,8 @@ export function createPlayerSystem(): System {
         p.facing = facingFromDir({ x: tile.x - here.x, y: tile.y - here.y }, p.facing);
       });
 
-      ctx.events.on('dayStarted', teleportHome);
+      // after a night at the camp the day starts where the player slept
+      ctx.events.on('dayStarted', ({ cause }) => cause !== 'camp' && teleportHome());
     },
     step(c, dt) {
       const p = c.state.player;

@@ -25,6 +25,16 @@ function facingInto(width: number, height: number, tx: number, ty: number): Faci
  * Travel between maps: stepping on an `exit` zone that world.json links to another map's zone moves the
  * player there. A link to a map that is not loaded (a test without generated regions) does nothing.
  */
+/** Moves the player to a spot on any map (fast travel, a cave and back). */
+export function moveToMap(ctx: SimContext, mapId: string, x: number, y: number, facing: Facing = 'down'): boolean {
+  if (!ctx.maps.has(mapId)) return false;
+  const from = ctx.state.player.mapId;
+  Object.assign(ctx.state.player, { mapId, x, y, facing, moving: false });
+  ctx.events.emit('playerTeleported', { mapId, x, y });
+  if (from !== mapId) ctx.events.emit('mapChanged', { from, to: mapId, zone: '' });
+  return true;
+}
+
 export function createTravelSystem(): System {
   let ctx: SimContext;
 

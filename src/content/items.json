@@ -30,11 +30,53 @@
       }
     },
     {
+      "id": "tool.hoe-copper",
+      "category": "tool",
+      "tool": {
+        "animation": "hoe",
+        "sound": "sfx_hoe",
+        "action": "till",
+        "base": "tool.hoe",
+        "area": 3
+      }
+    },
+    {
+      "id": "tool.hoe-iron",
+      "category": "tool",
+      "tool": {
+        "animation": "hoe",
+        "sound": "sfx_hoe",
+        "action": "till",
+        "base": "tool.hoe",
+        "area": 5
+      }
+    },
+    {
       "id": "tool.axe",
       "category": "tool",
       "tool": {
         "animation": "axe",
         "sound": "sfx_axe"
+      }
+    },
+    {
+      "id": "tool.axe-copper",
+      "category": "tool",
+      "tool": {
+        "animation": "axe",
+        "sound": "sfx_axe",
+        "base": "tool.axe",
+        "power": 2
+      }
+    },
+    {
+      "id": "tool.axe-iron",
+      "category": "tool",
+      "tool": {
+        "animation": "axe",
+        "sound": "sfx_axe",
+        "base": "tool.axe",
+        "power": 3
       }
     },
     {
@@ -48,6 +90,30 @@
       }
     },
     {
+      "id": "tool.watering-can-copper",
+      "category": "tool",
+      "tool": {
+        "animation": "water",
+        "sound": "sfx_water",
+        "action": "water",
+        "capacity": 60,
+        "base": "tool.watering-can",
+        "area": 3
+      }
+    },
+    {
+      "id": "tool.watering-can-iron",
+      "category": "tool",
+      "tool": {
+        "animation": "water",
+        "sound": "sfx_water",
+        "action": "water",
+        "capacity": 90,
+        "base": "tool.watering-can",
+        "area": 5
+      }
+    },
+    {
       "id": "tool.pickaxe",
       "category": "tool",
       "tool": {
@@ -57,6 +123,26 @@
       "buyPrice": 500
     },
     {
+      "id": "tool.pickaxe-copper",
+      "category": "tool",
+      "tool": {
+        "animation": "pickaxe",
+        "sound": "sfx_pickaxe",
+        "base": "tool.pickaxe",
+        "power": 2
+      }
+    },
+    {
+      "id": "tool.pickaxe-iron",
+      "category": "tool",
+      "tool": {
+        "animation": "pickaxe",
+        "sound": "sfx_pickaxe",
+        "base": "tool.pickaxe",
+        "power": 3
+      }
+    },
+    {
       "id": "tool.scythe",
       "category": "tool",
       "tool": {
@@ -64,6 +150,26 @@
         "sound": "sfx_scythe"
       },
       "buyPrice": 300
+    },
+    {
+      "id": "tool.scythe-copper",
+      "category": "tool",
+      "tool": {
+        "animation": "scythe",
+        "sound": "sfx_scythe",
+        "base": "tool.scythe",
+        "area": 3
+      }
+    },
+    {
+      "id": "tool.scythe-iron",
+      "category": "tool",
+      "tool": {
+        "animation": "scythe",
+        "sound": "sfx_scythe",
+        "base": "tool.scythe",
+        "area": 5
+      }
     },
     {
       "id": "tool.fishing-rod",
@@ -755,6 +861,149 @@
       "id": "item.parcel",
       "category": "material",
       "maxStack": 1
+    },
+    {
+      "id": "item.ore-copper",
+      "category": "material",
+      "sellPrice": 12
+    },
+    {
+      "id": "item.ore-iron",
+      "category": "material",
+      "sellPrice": 18
+    },
+    {
+      "id": "item.coal",
+      "category": "material",
+      "sellPrice": 10
+    },
+    {
+      "id": "item.quartz",
+      "category": "material",
+      "sellPrice": 60
+    },
+    {
+      "id": "item.bar-copper",
+      "category": "material",
+      "sellPrice": 70
+    },
+    {
+      "id": "item.bar-iron",
+      "category": "material",
+      "sellPrice": 110
+    },
+    {
+      "id": "item.plank-beech",
+      "category": "material",
+      "sellPrice": 8
+    },
+    {
+      "id": "item.journal",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.key-old",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.map-piece-1",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.map-piece-2",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.map-piece-3",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.map-piece-4",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.map-full",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "relic.ring",
+      "category": "relic",
+      "maxStack": 1,
+      "sellPrice": 400
+    },
+    {
+      "id": "relic.figurine",
+      "category": "relic",
+      "maxStack": 1,
+      "sellPrice": 500
+    },
+    {
+      "id": "relic.coin",
+      "category": "relic",
+      "maxStack": 1,
+      "sellPrice": 300
+    },
+    {
+      "id": "relic.bracelet",
+      "category": "relic",
+      "maxStack": 1,
+      "sellPrice": 800
+    },
+    {
+      "id": "place.furnace",
+      "category": "placeable"
+    },
+    {
+      "id": "place.fence-stone",
+      "category": "placeable"
+    },
+    {
+      "id": "place.gate-stone",
+      "category": "placeable"
+    },
+    {
+      "id": "place.lantern-iron",
+      "category": "placeable"
+    },
+    {
+      "id": "place.table-beech",
+      "category": "placeable"
+    },
+    {
+      "id": "place.chair-beech",
+      "category": "placeable"
+    },
+    {
+      "id": "place.bench-beech",
+      "category": "placeable"
+    },
+    {
+      "id": "place.shelf-beech",
+      "category": "placeable"
+    },
+    {
+      "id": "item.flour",
+      "category": "material",
+      "sellPrice": 25
+    },
+    {
+      "id": "food.bread",
+      "category": "food",
+      "sellPrice": 50,
+      "energy": 35
+    },
+    {
+      "id": "dish.raspberry-pie",
+      "category": "food",
+      "sellPrice": 160,
+      "energy": 70
     }
   ]
 }

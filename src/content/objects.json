@@ -1887,6 +1887,672 @@
         44,
         6
       ]
+    },
+    {
+      "id": "object.furnace",
+      "sprite": "cave/furnace",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -16,
+        "y": -14,
+        "w": 32,
+        "h": 14
+      },
+      "item": "place.furnace",
+      "shadow": [
+        28,
+        5
+      ],
+      "fenceJoin": true
+    },
+    {
+      "id": "object.furnace-lit",
+      "sprite": "cave/furnace-lit",
+      "size": [
+        32,
+        48
+      ],
+      "frames": 3,
+      "animation": {
+        "fps": 6
+      },
+      "collision": {
+        "x": -16,
+        "y": -14,
+        "w": 32,
+        "h": 14
+      },
+      "item": "place.furnace",
+      "shadow": [
+        28,
+        5
+      ],
+      "fenceJoin": true,
+      "light": true
+    },
+    {
+      "id": "object.fence-stone",
+      "sprite": "fence-stone-auto",
+      "size": [
+        16,
+        32
+      ],
+      "frames": 16,
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.fence-stone",
+      "connect": "fence"
+    },
+    {
+      "id": "object.gate-stone",
+      "sprite": "gate-stone",
+      "size": [
+        16,
+        32
+      ],
+      "frames": 4,
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.gate-stone",
+      "connect": "fence"
+    },
+    {
+      "id": "object.gate-stone-open",
+      "sprite": "gate-stone",
+      "size": [
+        16,
+        32
+      ],
+      "frames": 4,
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false,
+      "item": "place.gate-stone",
+      "connect": "fence"
+    },
+    {
+      "id": "object.lantern-iron",
+      "sprite": "decor/lantern-iron",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.lantern-iron",
+      "light": true,
+      "shadow": [
+        10,
+        4
+      ]
+    },
+    {
+      "id": "object.table-beech",
+      "sprite": "decor/table-beech",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "item": "place.table-beech",
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.chair-beech",
+      "sprite": "decor/chair-beech",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.chair-beech",
+      "shadow": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "object.bench-beech",
+      "sprite": "decor/bench-beech",
+      "size": [
+        32,
+        16
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "item": "place.bench-beech",
+      "shadow": [
+        28,
+        5
+      ]
+    },
+    {
+      "id": "object.shelf-beech",
+      "sprite": "decor/shelf-beech",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "item": "place.shelf-beech",
+      "shadow": [
+        28,
+        5
+      ]
+    },
+    {
+      "id": "object.troita",
+      "sprite": "places/troita",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -8,
+        "y": -14,
+        "w": 16,
+        "h": 12
+      },
+      "light": true,
+      "shadow": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "object.stana",
+      "sprite": "places/stana",
+      "size": [
+        160,
+        80
+      ],
+      "collision": {
+        "x": -80,
+        "y": -32,
+        "w": 160,
+        "h": 32
+      }
+    },
+    {
+      "id": "object.mill-ruin",
+      "sprite": "places/mill-ruin",
+      "size": [
+        96,
+        96
+      ],
+      "collision": {
+        "x": -48,
+        "y": -32,
+        "w": 96,
+        "h": 32
+      }
+    },
+    {
+      "id": "object.mill",
+      "sprite": "places/mill",
+      "size": [
+        96,
+        96
+      ],
+      "collision": {
+        "x": -48,
+        "y": -32,
+        "w": 96,
+        "h": 32
+      },
+      "frames": 3,
+      "animation": {
+        "fps": 4
+      }
+    },
+    {
+      "id": "object.bridge-broken",
+      "sprite": "places/bridge-broken-ew",
+      "size": [
+        64,
+        48
+      ],
+      "collision": {
+        "x": -32,
+        "y": -40,
+        "w": 64,
+        "h": 32
+      },
+      "solid": false
+    },
+    {
+      "id": "object.bridge",
+      "sprite": "places/bridge-ew",
+      "size": [
+        64,
+        48
+      ],
+      "collision": {
+        "x": -32,
+        "y": -40,
+        "w": 64,
+        "h": 32
+      },
+      "solid": false,
+      "walkable": true
+    },
+    {
+      "id": "object.cave-entrance",
+      "sprite": "places/cave-entrance",
+      "size": [
+        80,
+        64
+      ],
+      "collision": {
+        "x": -40,
+        "y": -32,
+        "w": 80,
+        "h": 32
+      }
+    },
+    {
+      "id": "object.oak-ancient",
+      "sprite": "places/oak-ancient",
+      "size": [
+        96,
+        112
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        60,
+        10
+      ]
+    },
+    {
+      "id": "object.fairy-ring",
+      "sprite": "places/fairy-ring",
+      "size": [
+        48,
+        32
+      ],
+      "collision": {
+        "x": -24,
+        "y": -24,
+        "w": 48,
+        "h": 24
+      },
+      "solid": false,
+      "light": true
+    },
+    {
+      "id": "object.watchtower",
+      "sprite": "places/watchtower",
+      "size": [
+        48,
+        96
+      ],
+      "collision": {
+        "x": -24,
+        "y": -16,
+        "w": 48,
+        "h": 16
+      },
+      "shadow": [
+        40,
+        6
+      ]
+    },
+    {
+      "id": "object.camp",
+      "sprite": "places/camp",
+      "size": [
+        96,
+        64
+      ],
+      "collision": {
+        "x": -24,
+        "y": -32,
+        "w": 48,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.dig-spot",
+      "sprite": "places/dig-spot",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.chest-old",
+      "sprite": "places/chest-old",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "frames": 2,
+      "frame": 0,
+      "shadow": [
+        14,
+        4
+      ]
+    },
+    {
+      "id": "object.chest-old-open",
+      "sprite": "places/chest-old",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "frames": 2,
+      "frame": 1,
+      "shadow": [
+        14,
+        4
+      ]
+    },
+    {
+      "id": "object.ore-copper-1",
+      "sprite": "cave/ore-copper-1",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.ore-copper-2",
+      "sprite": "cave/ore-copper-2",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.ore-iron-1",
+      "sprite": "cave/ore-iron-1",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.ore-iron-2",
+      "sprite": "cave/ore-iron-2",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.ore-coal-1",
+      "sprite": "cave/ore-coal-1",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.ore-coal-2",
+      "sprite": "cave/ore-coal-2",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.crystal-1",
+      "sprite": "cave/crystal-1",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "light": true
+    },
+    {
+      "id": "object.crystal-2",
+      "sprite": "cave/crystal-2",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "light": true
+    },
+    {
+      "id": "object.cave-rock",
+      "sprite": "cave/rock",
+      "size": [
+        24,
+        24
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.cave-rock-small",
+      "sprite": "cave/rock-small",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.stalagmite",
+      "sprite": "cave/stalagmite",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.stalagmites",
+      "sprite": "cave/stalagmites",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.glow-mushrooms",
+      "sprite": "cave/glow-mushrooms",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false,
+      "light": true
+    },
+    {
+      "id": "object.mine-beam",
+      "sprite": "cave/mine-beam",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.minecart",
+      "sprite": "cave/minecart",
+      "size": [
+        24,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.rope-ladder",
+      "sprite": "cave/rope-ladder",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.wall-crack",
+      "sprite": "cave/wall-crack",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      }
     }
   ]
 }

@@ -28,6 +28,7 @@ import { createWorldSystem } from './systems/world';
 import { createFishingSystem } from './systems/fishing';
 import { createCookingSystem } from './systems/cooking';
 import { createNpcsSystem } from './systems/npcs';
+import { createPlacesSystem } from './systems/places';
 import { createQuestsSystem } from './systems/quests';
 
 export { Simulation, SAVE_VERSION, STEP_MS } from './core/simulation';
@@ -91,6 +92,8 @@ export {
   type NpcActor,
   type NpcsState,
 } from './systems/npcs';
+export { placeOfObject, placePosition, type PlaceQuestion, type PlacesState } from './systems/places';
+export { revealArea } from './systems/exploration';
 export { isQuestActive, isQuestAvailable, isQuestReady, questMarker, questProgress, turnInNpc, type QuestProgress, type QuestsState } from './systems/quests';
 export { COOKING_PAUSE, stationOfObject, type CookingState } from './systems/cooking';
 export {
@@ -154,6 +157,8 @@ export function defaultSystems(): System[] {
     createToolsSystem(),
     createEnergySystem(),
     createEconomySystem(),
+    // Special places are set up before people choose where to stand.
+    createPlacesSystem(),
     // People before everything that handles a right click: a person on a tile takes it.
     createNpcsSystem(),
     createQuestsSystem(),

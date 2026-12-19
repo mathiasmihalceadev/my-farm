@@ -198,13 +198,13 @@ export function createFarmingSystem(): System {
         ctx.state.farming.rev++;
       });
 
-      ctx.events.on('toolUsed', ({ tool, slot, tile, mapId, outcome }) => {
+      ctx.events.on('toolUsed', ({ tool, item, slot, tile, mapId, outcome }) => {
         if (outcome.handled) return;
         const action = ctx.content.items.get(tool)?.tool?.action;
         if (action === 'till') {
           if (till(mapId, tile)) outcome.handled = true;
         } else if (action === 'water') {
-          water(mapId, tile, slot, tool);
+          water(mapId, tile, slot, item);
           outcome.handled = true;
         }
       });

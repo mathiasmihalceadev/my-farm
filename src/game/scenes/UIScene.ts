@@ -79,6 +79,7 @@ export class UIScene extends Phaser.Scene {
   private pauseMenu!: Phaser.GameObjects.Container;
   private settingsView!: SettingsView;
   private quitConfirm!: ConfirmDialog;
+  private placeConfirm!: ConfirmDialog;
   private tasksPanel!: Phaser.GameObjects.Container;
   private taskRows: { id: string; check: Phaser.GameObjects.Graphics; name: Phaser.GameObjects.Text; progress: Phaser.GameObjects.Text; reward: Phaser.GameObjects.Text }[] = [];
   private tasksDirty = true;
@@ -137,6 +138,7 @@ export class UIScene extends Phaser.Scene {
     kb.addKey(K.F3).on('down', () => this.toggleDebug());
     kb.addKey(K.ENTER).on('down', () => {
       if (this.quitConfirm.isOpen) this.quitConfirm.answer(true);
+      else if (this.placeConfirm.isOpen) this.placeConfirm.answer(true);
       else if (this.dialog.visible) this.confirmSleep();
       else if (this.talk.isOpen) this.talk.advance();
     });
@@ -239,6 +241,18 @@ export class UIScene extends Phaser.Scene {
       }),
       this.sim.events.on('escortStarted', (e) => this.showNotice(this.i18n.t('notice.escortStarted', { name: this.i18n.t(`npc.${e.npc}.name` as I18nKey) }))),
       this.sim.events.on('inventoryChanged', () => (this.tasksDirty = true)),
+      this.sim.events.on('placeAsked', (e) => this.askPlace(e.place, e.question, e.cost)),
+      this.sim.events.on('placeNotice', (e) => this.showNotice(this.i18n.t(`notice.place.${e.notice}` as I18nKey))),
+      this.sim.events.on('placeBlessed', () => this.showNotice(this.i18n.t('notice.blessed'))),
+      this.sim.events.on('placeRepaired', (e) => this.showNotice(this.i18n.t(`notice.repaired.${e.place}` as I18nKey))),
+      this.sim.events.on('placeFound', (e) => {
+        const nightly = e.place === 'site.fairy-ring' && this.sim.state.places.visited.includes(e.place) && e.items.length === 1;
+        const item = e.items[0] ? this.i18n.t(`items.${e.items[0].item}` as I18nKey) : '';
+        this.showNotice(nightly ? this.i18n.t('notice.nightGift', { item }) : this.i18n.t(`notice.found.${e.place}` as I18nKey, { money: e.money }));
+      }),
+      this.sim.events.on('lookoutClimbed', () => this.showNotice(this.i18n.t('notice.lookout'))),
+      this.sim.events.on('treasureRevealed', () => this.showNotice(this.i18n.t('notice.treasureRevealed'))),
+      this.sim.events.on('relicsCompleted', (e) => this.time.delayedCall(2500, () => this.showNotice(this.i18n.t('notice.relicsCompleted', { money: e.money })))),
       this.sim.events.on('dishCooked', (e) => this.showNotice(this.i18n.t('notice.dishCooked', { dish: this.i18n.t(`items.${e.item}` as I18nKey) }))),
       this.sim.events.on('wateringCanEmpty', () => this.showNotice(this.i18n.t('notice.canEmpty'))),
       this.sim.events.on('shopClosedNotice', (e) =>
@@ -285,7 +299,7 @@ export class UIScene extends Phaser.Scene {
       sim: this.sim,
       lang: () => this.i18n.lang,
       hud: () => ({ clock: this.clockText.text, day: this.dayText.text, weather: this.weatherName() }),
-      dialogOpen: () => this.dialog.visible || this.quitConfirm.isOpen,
+      dialogOpen: () => this.dialog.visible || this.quitConfirm.isOpen || this.placeConfirm.isOpen,
       inventoryOpen: () => this.inventory.isOpen,
       shopOpen: () => this.shop.isOpen,
       chestOpen: () => this.chest.isOpen,
@@ -322,6 +336,29 @@ export class UIScene extends Phaser.Scene {
       });
   }
 
+  /** A special place asks for a yes: repair it (for materials), travel home, sleep at the camp. */
+  private askPlace(place: string, question: 'repair' | 'travel' | 'camp', cost: { item: string; count: number }[]): void {
+    const PAUSE = 'dialog.place';
+    const name = this.i18n.t(`sites.${place}` as I18nKey);
+    const have = (item: string) => this.sim.state.inventory.slots.reduce((n, s) => n + (s?.item === item ? s.count : 0), 0);
+    const list = cost.map((c) => this.i18n.t('confirm.costItem', { count: c.count, item: this.i18n.t(`items.${c.item}` as I18nKey), have: Math.min(have(c.item), c.count) })).join(', ');
+    const energy = Math.round(this.sim.state.energy.max * this.content.placeRules.travelEnergyFraction);
+    const body = this.i18n.t(`confirm.${question}.body` as I18nKey, { name, cost: list, energy });
+    this.sim.dispatch({ type: 'pause', reason: PAUSE });
+    const resume = () => this.sim.dispatch({ type: 'resume', reason: PAUSE });
+    this.placeConfirm.ask(
+      this.i18n.t(`confirm.${question}.title` as I18nKey),
+      body,
+      () => {
+        resume();
+        const type = question === 'repair' ? 'repairPlace' : question === 'travel' ? 'fastTravel' : 'campSleep';
+        const r = this.sim.dispatch({ type, place });
+        if (!r.ok && r.reason === 'missingInputs') this.showNotice(this.i18n.t('craft.missing'));
+      },
+      resume,
+    );
+  }
+
   /** Pause menu, its settings or the quit question is showing. */
   get menuOpen(): boolean {
     return this.pauseMenu.visible || this.settingsView.isOpen || this.quitConfirm.isOpen;
@@ -330,6 +367,7 @@ export class UIScene extends Phaser.Scene {
   /** Esc closes the innermost thing open; with nothing open it pauses. */
   private onEscape(): void {
     if (this.quitConfirm.isOpen) this.quitConfirm.answer(false);
+    else if (this.placeConfirm.isOpen) this.placeConfirm.answer(false);
     else if (this.settingsView.isOpen) this.closeSettings();
     else if (this.pauseMenu.visible) this.closePauseMenu();
     else if (this.openPanel()) this.openPanel()!.close();
@@ -353,7 +391,7 @@ export class UIScene extends Phaser.Scene {
     const { x, y } = this.uiPoint(p);
     // A button that closed a menu with this very press must not also swing a tool.
     if (this.w.lastClickDownTime === p.downTime) return true;
-    if (this.dialog.visible || this.openPanel() || this.menuOpen) return true;
+    if (this.dialog.visible || this.openPanel() || this.menuOpen || this.placeConfirm.isOpen) return true;
     const r = this.tasksRect;
     if (this.tasksPanel.visible && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return true;
     const j = this.journalRect;
@@ -585,6 +623,7 @@ export class UIScene extends Phaser.Scene {
       .setDepth(105)
       .setVisible(false);
     this.quitConfirm = new ConfirmDialog(this.w, 'quit', this.i18n.t('dialog.yes'), this.i18n.t('dialog.no'), 120);
+    this.placeConfirm = new ConfirmDialog(this.w, 'place', this.i18n.t('dialog.yes'), this.i18n.t('dialog.no'), 95);
     this.settingsView = new SettingsView(this.w, this.i18n, services(this).settings, {
       onClose: () => this.closeSettings(),
       onLanguage: (lang) => {

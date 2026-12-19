@@ -80,7 +80,7 @@ export function createClearingSystem(): System {
     id: 'clearing',
     init(c) {
       ctx = c;
-      ctx.events.on('toolUsed', ({ tool, tile, mapId, outcome }) => {
+      ctx.events.on('toolUsed', ({ tool, tile, mapId, power, outcome }) => {
         if (outcome.handled) return;
         const object = objectAt(ctx, mapId, tile);
         const obstacle = object && ctx.content.obstacles.get(object.type);
@@ -91,7 +91,7 @@ export function createClearingSystem(): System {
           ctx.events.emit('obstacleResisted', base);
           return;
         }
-        const hits = (object.hits ?? 0) + 1;
+        const hits = Math.min(obstacle.hits, (object.hits ?? 0) + power);
         if (hits < obstacle.hits) {
           object.hits = hits;
           touchObject(ctx, mapId, object);

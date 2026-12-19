@@ -35,7 +35,7 @@ export const COOKING_PAUSE = 'menu.cooking';
 export function stationOfObject(ctx: SimContext, type: string): { station: Station; lit: boolean } | null {
   for (const station of ctx.content.stations.values()) {
     if (station.object === type) return { station, lit: false };
-    if (station.lit === type) return { station, lit: true };
+    if (station.lit && station.lit === type) return { station, lit: true };
   }
   return null;
 }
@@ -75,7 +75,7 @@ export function createCookingSystem(): System {
         const s = object && stationOfObject(ctx, object.type);
         if (!object || !s) return;
         outcome.handled = true;
-        if (!s.lit) {
+        if (!s.lit && s.station.lit) {
           replaceObject(ctx, mapId, object.id, s.station.lit);
           ctx.events.emit('fireLit', { mapId, objectId: object.id, station: s.station.id, tile: objectTile(ctx, mapId, object) });
         }

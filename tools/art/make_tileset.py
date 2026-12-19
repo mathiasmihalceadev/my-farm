@@ -2,7 +2,7 @@
 
 Tiles 0-9 keep the ids the game already uses. Tiles 10-25 are water edges,
 26-41 path edges, 42-57 tilled soil, 58-73 wet soil, 74-121 placed paths
-(straw, wood, stone) and 122-169 water animation frames (water-<m>@1..3), each chosen by a 4-bit
+(straw, wood, stone), 122-169 water animation frames (water-<m>@1..3) and 170-174 cave floor and walls; edges are chosen by a 4-bit
 mask of the neighbours that are NOT the same terrain: N=1, E=2, S=4, W=8.
 Water and path are picked by tools/build-farm-map.mjs; soil by the game at runtime.
 
@@ -258,6 +258,68 @@ def placed_path(kind, mask, seed):
                 put(t, x, y, rc("grass", 3))
     return t
 
+CAVE = {"floor": ["#3a322a", "#4a4036", "#5a4e42", "#6a5c4e", "#7c6c5a", "#8e7c68"],
+        "rock": ["#1a1614", "#26201c", "#342c26", "#463c34", "#5a4e44", "#706252"]}
+for _k, _v in CAVE.items():
+    art_lib.R["cave-" + _k] = [hx(c) for c in _v]
+
+def cave_floor(seed):
+    """Packed earth and stone of the cave floor: dark, with pebbles and cracks."""
+    r = random.Random(seed)
+    t = blank()
+    for y in range(T):
+        for x in range(T):
+            put(t, x, y, rc("cave-floor", 2))
+    for _ in range(14):
+        cx, cy = r.randrange(T), r.randrange(T)
+        k = r.choice((-1, 1, 1))
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1), (-1, 0), (0, -1)):
+            if r.random() < .6:
+                put(t, (cx + dx) % T, (cy + dy) % T, rc("cave-floor", 2 + k))
+    for _ in range(r.randrange(2, 5)):  # pebbles, lit from the top left
+        x, y = r.randrange(T - 1), r.randrange(T - 1)
+        put(t, x, y, rc("cave-floor", 5)); put(t, x + 1, y, rc("cave-floor", 4)); put(t, x, y + 1, rc("cave-floor", 1)); put(t, x + 1, y + 1, rc("cave-floor", 0))
+    if r.random() < .6:  # a hairline crack
+        x, y = r.randrange(2, T - 4), r.randrange(2, T - 3)
+        for k in range(r.randrange(3, 6)):
+            put(t, x + k, y + (k % 3 == 2), rc("cave-floor", 0))
+    return t
+
+def cave_wall(seed):
+    """The top of the rock: rough, almost black, a few lighter knobs."""
+    r = random.Random(seed)
+    t = blank()
+    for y in range(T):
+        for x in range(T):
+            put(t, x, y, rc("cave-rock", 1))
+    for _ in range(9):
+        cx, cy = r.randrange(T), r.randrange(T)
+        for dx, dy in ((0, 0), (1, 0), (0, 1)):
+            put(t, (cx + dx) % T, (cy + dy) % T, rc("cave-rock", 2))
+        put(t, cx, cy, rc("cave-rock", 3))
+        put(t, (cx + 1) % T, (cy + 1) % T, rc("cave-rock", 0))
+    return t
+
+def cave_face(seed):
+    """The face of a rock wall seen from the south: a dark rim on top, layered stone, shadow at the foot."""
+    r = random.Random(seed)
+    t = blank()
+    for y in range(T):
+        band = 4 if y < 3 else 3 if y < 7 else 3 if y < 11 else 2
+        for x in range(T):
+            put(t, x, y, rc("cave-rock", band))
+    for x in range(T):
+        put(t, x, 0, rc("cave-rock", 1)); put(t, x, 1, rc("cave-rock", 5 if r.random() < .35 else 4))
+        put(t, x, T - 1, rc("cave-rock", 0)); put(t, x, T - 2, rc("cave-rock", 1))
+    for y0 in (6, 10):  # strata lines
+        for x in range(T):
+            if r.random() < .8:
+                put(t, x, y0 + (1 if r.random() < .2 else 0), rc("cave-rock", 1))
+    for _ in range(5):  # chips catching the light
+        x, y = r.randrange(T - 1), r.randrange(3, T - 4)
+        put(t, x, y, rc("cave-rock", 5)); put(t, x + 1, y + 1, rc("cave-rock", 1))
+    return t
+
 def main():
     tiles = [
         ("grass", grass(1), []),
@@ -286,6 +348,13 @@ def main():
     for phase in (1, 2, 3):
         for m in range(16):
             tiles.append((f"water-{m}@{phase}", water(m, 20 + m, phase), [("water", True)]))
+    # cave (v0.3 stage 5): floor variants, the top of the rock and its face
+    tiles.append(("cave-floor", cave_floor(301), []))
+    tiles.append(("cave-floor-2", cave_floor(302), []))
+    tiles.append(("cave-floor-3", cave_floor(303), []))
+    tiles.append(("cave-wall", cave_wall(304), [("collision", True)]))
+    tiles.append(("cave-wall-face", cave_face(305), [("collision", True)]))
+    assert len(tiles) <= ROWS * COLS
     sheet = np.zeros((ROWS * T, COLS * T, 4), dtype=np.uint8)
     for i, (_, img, _) in enumerate(tiles):
         r, c = divmod(i, COLS)

@@ -111,6 +111,38 @@
     {
       "item": "place.oven",
       "object": "object.oven"
+    },
+    {
+      "item": "place.furnace",
+      "object": "object.furnace"
+    },
+    {
+      "item": "place.fence-stone",
+      "object": "object.fence-stone"
+    },
+    {
+      "item": "place.gate-stone",
+      "object": "object.gate-stone"
+    },
+    {
+      "item": "place.lantern-iron",
+      "object": "object.lantern-iron"
+    },
+    {
+      "item": "place.table-beech",
+      "object": "object.table-beech"
+    },
+    {
+      "item": "place.chair-beech",
+      "object": "object.chair-beech"
+    },
+    {
+      "item": "place.bench-beech",
+      "object": "object.bench-beech"
+    },
+    {
+      "item": "place.shelf-beech",
+      "object": "object.shelf-beech"
     }
   ],
   "paths": [
@@ -142,6 +174,10 @@
     {
       "closed": "object.gate",
       "open": "object.gate-open"
+    },
+    {
+      "closed": "object.gate-stone",
+      "open": "object.gate-stone-open"
     }
   ],
   "chests": [

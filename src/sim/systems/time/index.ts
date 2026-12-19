@@ -2,7 +2,7 @@ import type { SimContext, System } from '../../core/system';
 import { OK, reject } from '../../core/types';
 import { isPlayerNearZone } from '../player';
 
-export type DayChangeCause = 'sleep' | 'passOut' | 'debug';
+export type DayChangeCause = 'sleep' | 'passOut' | 'debug' | 'camp';
 
 export interface TimeState {
   /** 1-based day counter. */
@@ -21,6 +21,8 @@ declare module '../../core/types' {
   }
   interface CommandMap {
     sleep: NoPayload;
+    /** Sleep out in the forest (at the abandoned camp): the next day starts there and the game is not saved. */
+    sleepOutside: NoPayload;
     debugAdvanceTime: { minutes: number };
     debugNextDay: NoPayload;
     setTimeScale: { scale: number };
@@ -65,6 +67,10 @@ export function createTimeSystem(): System {
       ctx.commands.register('sleep', () => {
         if (!isPlayerNearZone(ctx, 'door')) return reject('notAtDoor');
         endDay('sleep');
+        return OK;
+      });
+      ctx.commands.register('sleepOutside', () => {
+        endDay('camp');
         return OK;
       });
       ctx.commands.register('debugAdvanceTime', ({ minutes }) => {

@@ -29,7 +29,7 @@ describe('decorations (v0.2)', () => {
       expect((ro as Record<string, string>)[`items.${p.item}`], p.item).toBeTruthy();
     }
     // the three lanterns light up at night
-    expect(decor.filter((p) => c.objects.get(p.object)?.light).map((p) => p.item).sort()).toEqual(['place.lantern-post', 'place.lantern-small', 'place.lantern-street']);
+    expect(decor.filter((p) => c.objects.get(p.object)?.light).map((p) => p.item).sort()).toEqual(['place.lantern-iron', 'place.lantern-post', 'place.lantern-small', 'place.lantern-street']);
   });
 
   function place(sim: Simulation, item: string, tile: { x: number; y: number }, from: { x: number; y: number }) {

@@ -16,10 +16,12 @@ import fishingJson from './fishing.json';
 import cookingJson from './cooking.json';
 import npcsJson from './npcs.json';
 import questsJson from './quests.json';
+import placesJson from './places.json';
 import {
   AnimalsSchema,
   CookingSchema,
   NpcsSchema,
+  PlacesSchema,
   QuestsSchema,
   FishingSchema,
   RegionsSchema,
@@ -38,7 +40,7 @@ import {
   type Content,
 } from './schema';
 
-export type { AnimalDef, AnimalsDef, Balance, CookingDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
+export type { AnimalDef, AnimalsDef, Balance, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -58,6 +60,7 @@ export interface RawContent {
   cooking: unknown;
   npcs: unknown;
   quests: unknown;
+  places: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -78,6 +81,7 @@ export const bundledContent: RawContent = {
   cooking: cookingJson,
   npcs: npcsJson,
   quests: questsJson,
+  places: placesJson,
 };
 
 export class ContentError extends Error {}
@@ -139,6 +143,12 @@ export function loadContent(raw: RawContent = bundledContent): Content {
       throw new ContentError(`items.json: only food, crops and fish can have "energy" (${item.id})`);
     if (item.tool?.action === 'water' && !item.tool.capacity) throw new ContentError(`items.json: watering tool ${item.id} needs "capacity"`);
     if (item.category === 'tool' && (item.maxStack ?? 1) !== 1) throw new ContentError(`items.json: tool ${item.id} cannot stack`);
+    if (item.tool?.base) {
+      const base = items.get(item.tool.base)?.tool;
+      if (!base || base.base) throw new ContentError(`items.json: ${item.id} upgrades ${item.tool.base}, which is not a basic tool`);
+      if (base.action !== item.tool.action || base.animation !== item.tool.animation)
+        throw new ContentError(`items.json: ${item.id} must work like ${item.tool.base} (same action and animation)`);
+    }
   }
   const inv = balance.inventory;
   if (inv.hotbarSlots > inv.slots) throw new ContentError('balance.json: inventory.hotbarSlots must not exceed slots');
@@ -271,8 +281,10 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   const stations = byKey('cooking.json', cooking.stations, (s) => s.id);
   for (const st of stations.values()) {
     needObject('cooking.json', st.object);
-    needObject('cooking.json', st.lit);
-    if (objects.get(st.object)?.item !== objects.get(st.lit)?.item) throw new ContentError(`cooking.json: ${st.lit} must pick up as the same item as ${st.object}`);
+    if (st.lit) {
+      needObject('cooking.json', st.lit);
+      if (objects.get(st.object)?.item !== objects.get(st.lit)?.item) throw new ContentError(`cooking.json: ${st.lit} must pick up as the same item as ${st.object}`);
+    }
   }
   for (const r of recipes.values()) if (r.station && !stations.has(r.station)) throw new ContentError(`recipes.json: ${r.id} uses unknown station ${r.station}`);
   // Fishing: rods are fishing tools, every fish and junk item exists, every kind of water a fish needs is defined.
@@ -308,6 +320,25 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   const needNpc = (q: string, npc: string) => {
     if (!npcs.has(npc)) throw new ContentError(`quests.json: ${q} names unknown ${npc}`);
   };
+  // Places: their objects exist, generated ones are on regions, drawn ones on drawn maps, links point at places.
+  const placesFile = parse('places.json', PlacesSchema, raw.places);
+  const places = byKey('places.json', placesFile.places, (p) => p.id);
+  for (const p of places.values()) {
+    needObject('places.json', p.object);
+    if (p.becomes) needObject('places.json', p.becomes);
+    if (p.spot && !regions.has(p.map)) throw new ContentError(`places.json: ${p.id} has a spot but ${p.map} is not a generated region`);
+    if (!p.spot && !world.maps.some((m) => m.id === p.map)) throw new ContentError(`places.json: ${p.id} is drawn on ${p.map}, which is not a drawn map`);
+    for (const s of [...(p.reward?.items ?? []), ...(p.cost ?? [])]) needItem('places.json', s.item);
+    for (const [i] of p.nightly ?? []) needItem('places.json', i);
+    for (const i of [p.key, p.revealedBy]) if (i) needItem('places.json', i);
+    if (p.to?.place && !placesFile.places.some((o) => o.id === p.to!.place)) throw new ContentError(`places.json: ${p.id} leads to unknown ${p.to.place}`);
+    if (p.to?.map && !allMaps.has(p.to.map)) throw new ContentError(`places.json: ${p.id} leads to unknown map ${p.to.map}`);
+    if (p.kind === 'repair' && (!p.becomes || !p.cost)) throw new ContentError(`places.json: repair ${p.id} needs "becomes" and "cost"`);
+    if (p.kind === 'chest' && (!p.key || !p.becomes)) throw new ContentError(`places.json: chest ${p.id} needs "key" and "becomes"`);
+  }
+  for (const r of placesFile.relics.items) needItem('places.json', r);
+  for (const [o] of placesFile.cave.ores) needObject('places.json', o);
+  if (!allMaps.has(placesFile.cave.map)) throw new ContentError(`places.json: cave map ${placesFile.cave.map} is unknown`);
   for (const q of quests.values()) {
     needNpc(q.id, q.giver);
     if (!npcs.get(q.giver)!.schedule.length) throw new ContentError(`quests.json: ${q.id} is given by ${q.giver}, who only appears for quests`);
@@ -335,7 +366,7 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   }
   for (const l of world.links)
     for (const end of [l.from, l.to]) if (!allMaps.has(end.map)) throw new ContentError(`world.json: link to unknown map ${end.map}`);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests };
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave };
 }
 
 /** Stack limit of an item: tools never stack. */

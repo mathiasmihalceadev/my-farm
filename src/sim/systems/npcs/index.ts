@@ -173,49 +173,51 @@ function spotFits(shape: RegionShape, kind: SpotKind, x: number, y: number): boo
   }
 }
 
+/**
+ * Tiles reachable on foot from a region's way in (its `entry` zone), worked out now. Used to choose places
+ * for people and special places, so nobody stands where the player cannot walk.
+ */
+export function reachableTiles(map: GameMap): Uint8Array {
+  const r = new Uint8Array(map.width * map.height);
+  const queue: number[] = [];
+  for (const z of map.zones) {
+    if (z.type !== 'entry') continue;
+    for (let y = Math.floor(z.y / TILE); y < Math.ceil((z.y + Math.max(1, z.height)) / TILE); y++)
+      for (let x = Math.floor(z.x / TILE); x < Math.ceil((z.x + Math.max(1, z.width)) / TILE); x++) {
+        const i = y * map.width + x;
+        if (x >= 0 && y >= 0 && x < map.width && y < map.height && !r[i]) {
+          r[i] = 1;
+          queue.push(i);
+        }
+      }
+  }
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q]!;
+    const x = i % map.width;
+    const y = (i - x) / map.width;
+    for (const [nx, ny] of [
+      [x + 1, y],
+      [x - 1, y],
+      [x, y + 1],
+      [x, y - 1],
+    ] as const) {
+      if (nx < 0 || ny < 0 || nx >= map.width || ny >= map.height) continue;
+      const j = ny * map.width + nx;
+      if (r[j] || isBlocked(map, nx, ny)) continue;
+      r[j] = 1;
+      queue.push(j);
+    }
+  }
+  return r;
+}
+
 /** People: where they stand, when they are out, how they stroll or follow, and talking to them. */
 export function createNpcsSystem(): System {
   let ctx: SimContext;
   let started = false;
-  /** Tiles reachable from each region's way in (for choosing places), by map. */
-  const reachable = new Map<string, Uint8Array>();
-
-  function reach(map: GameMap): Uint8Array {
-    let r = reachable.get(map.id);
-    if (r) return r;
-    r = new Uint8Array(map.width * map.height);
-    const queue: number[] = [];
-    for (const z of map.zones) {
-      if (z.type !== 'entry') continue;
-      for (let y = Math.floor(z.y / TILE); y < Math.ceil((z.y + Math.max(1, z.height)) / TILE); y++)
-        for (let x = Math.floor(z.x / TILE); x < Math.ceil((z.x + Math.max(1, z.width)) / TILE); x++) {
-          const i = y * map.width + x;
-          if (x >= 0 && y >= 0 && x < map.width && y < map.height && !r[i]) {
-            r[i] = 1;
-            queue.push(i);
-          }
-        }
-    }
-    for (let q = 0; q < queue.length; q++) {
-      const i = queue[q]!;
-      const x = i % map.width;
-      const y = (i - x) / map.width;
-      for (const [nx, ny] of [
-        [x + 1, y],
-        [x - 1, y],
-        [x, y + 1],
-        [x, y - 1],
-      ] as const) {
-        if (nx < 0 || ny < 0 || nx >= map.width || ny >= map.height) continue;
-        const j = ny * map.width + nx;
-        if (r[j] || isBlocked(map, nx, ny)) continue;
-        r[j] = 1;
-        queue.push(j);
-      }
-    }
-    reachable.set(map.id, r);
-    return r;
-  }
+  /** While places are chosen: reachable and hidden tiles per map (cleared after). */
+  const reachCache = new Map<string, Uint8Array>();
+  const hiddenCache = new Map<string, Uint8Array>();
 
   /** Tiles drawn over by an object standing further south (a tree's crown): someone there would be hidden. */
   function covered(map: GameMap): Uint8Array {
@@ -242,24 +244,25 @@ export function createNpcsSystem(): System {
     if (!region || !biome) return null;
     const map = ctx.maps.get(n.map);
     const shape = new RegionShape(region, biome, ctx.state.seed);
-    const r = reach(map);
+    const r = reachCache.get(map.id) ?? reachableTiles(map);
+    reachCache.set(map.id, r);
+    const hidden = hiddenCache.get(map.id) ?? covered(map);
+    hiddenCache.set(map.id, hidden);
     const others = Object.values(ctx.state.npcs.homes).filter((h) => h.mapId === n.map);
     const [fw, fh] = n.spot.footprint;
     const entry = { x: shape.entryAt, y: map.height - 1 };
     const candidates: number[] = [];
-    const hidden = covered(map);
     const [near, far] = n.spot.distance;
     for (let y = 4; y < map.height - 4; y++)
       for (let x = 4; x < map.width - 4; x++) {
-        if (!r[y * map.width + x] || !spotFits(shape, n.spot.where, x, y)) continue;
+        // cheap tests first; the kind of ground (noise) last
+        if (!r[y * map.width + x] || hidden[y * map.width + x] || hidden[(y - 1) * map.width + x]) continue;
         const d = Math.hypot(x - entry.x, y - entry.y);
         if (d < near || d > far) continue;
         if (others.some((o) => Math.hypot(o.x - x, o.y - y) < 10)) continue;
         let ok = true;
         for (let dy = 0; dy < fh && ok; dy++) for (let dx = 0; dx < fw && ok; dx++) ok = standable(map, x + dx, y + dy);
-        // no crown or roof of something in front (south) of them hides them
-        ok = ok && !hidden[y * map.width + x] && !hidden[(y - 1) * map.width + x];
-        if (ok) candidates.push(y * map.width + x);
+        if (ok && spotFits(shape, n.spot.where, x, y)) candidates.push(y * map.width + x);
       }
     if (!candidates.length) return null;
     let h = 0;
@@ -297,6 +300,8 @@ export function createNpcsSystem(): System {
     const s = ctx.state.npcs;
     // everyone's place is found once, in list order, so it does not depend on the day the game starts
     for (const n of ctx.content.npcs.values()) homeOf(n);
+    reachCache.clear();
+    hiddenCache.clear();
     for (const n of ctx.content.npcs.values()) {
       const out = !!s.summoned[n.id] || scheduledNow(ctx, n);
       if (out && !s.actors[n.id]) spawn(n);

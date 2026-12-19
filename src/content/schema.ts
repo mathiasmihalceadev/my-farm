@@ -4,7 +4,7 @@ const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}\\.[a-z0-9
 const minute = z.number().int().min(0).max(48 * 60);
 const chance01 = () => z.number().min(0).max(1);
 /** Any inventory item: materials, seeds, tools, food (later crops, placeables). */
-export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal|fish|dish|junk)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
+export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal|fish|dish|junk|relic)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
 const objectId = id('object');
 const soundKey = z.string().regex(/^[a-z0-9_]+$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -130,6 +130,10 @@ export const ObjectDefSchema = z.object({
   sting: z.number().int().positive().optional(),
   /** Objects with the same group connect to each other (fences and gates: frame = mask of connected neighbours). */
   connect: z.string().regex(/^[a-z0-9-]+$/).optional(),
+  /** A fixed frame of its sheet (an open chest drawn from the same sheet as the closed one). */
+  frame: z.number().int().min(0).optional(),
+  /** Walked on: the tiles of its footprint are not blocked, even over water (a bridge). Use with `solid: false`. */
+  walkable: z.boolean().optional(),
   /** The frames play in a loop at `fps` (a lit fire); the light layer, if any, has the same frames. */
   animation: z.object({ fps: z.number().positive() }).optional(),
 });
@@ -138,7 +142,7 @@ export const ObjectsSchema = z.object({ objects: z.array(ObjectDefSchema) });
 
 export const ItemDefSchema = z.object({
   id: itemId,
-  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable', 'product', 'animal', 'fish']),
+  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable', 'product', 'animal', 'fish', 'relic']),
   /** Groups for recipes that take "any fish", "any mushroom" (`{ tag, count }` inputs). */
   tags: z.array(tag).optional(),
   /**
@@ -161,6 +165,12 @@ export const ItemDefSchema = z.object({
       action: z.enum(['till', 'water', 'fish']).optional(),
       /** Uses before a refill (watering can). */
       capacity: z.number().int().positive().optional(),
+      /** An upgrade of this basic tool (copper or iron): it counts as it everywhere (what it can cut, pick up). */
+      base: itemId.optional(),
+      /** Tiles worked by one swing: the target and the next ones in the same direction (hoe, can, scythe). */
+      area: z.number().int().positive().optional(),
+      /** Hits dealt by one swing to trees and rocks. */
+      power: z.number().int().positive().optional(),
     })
     .optional(),
 });
@@ -271,7 +281,7 @@ export const RecipeDefSchema = z.object({
 
 /** Cooking stations: right click lights the fire (it burns until morning) and opens the station's recipes. */
 export const CookingSchema = z.object({
-  stations: z.array(z.object({ id: id('station'), object: objectId, lit: objectId })).min(1),
+  stations: z.array(z.object({ id: id('station'), object: objectId, lit: objectId.optional() })).min(1),
 });
 
 const kind = z.string().regex(/^[a-z][a-z-]*$/);
@@ -364,7 +374,7 @@ export const BuildingSchema = z.object({
 const mapZone = z.object({ map: id('map'), zone: z.string().min(1) });
 export const WorldSchema = z.object({
   /** Maps drawn in Tiled. Generated maps come from regions.json. */
-  maps: z.array(z.object({ id: id('map'), file: z.string().min(1) })).min(1),
+  maps: z.array(z.object({ id: id('map'), file: z.string().min(1), dark: z.boolean().optional() })).min(1),
   startMap: id('map'),
   homeMap: id('map'),
   /** Walking into the `from` exit zone takes the player to the `to` zone (any map, drawn or generated). */
@@ -542,7 +552,57 @@ export const QuestDefSchema = z.object({
 });
 export const QuestsSchema = z.object({ quests: z.array(QuestDefSchema) });
 
+/** Special places (places.json): set up once in a region from the seed, or drawn in a map file (no `spot`). */
+export const PlaceDefSchema = z.object({
+  id: id('site'),
+  /**
+   * What right-clicking it does: cross (blessing, then fast travel home), find (something found once), repair
+   * (materials turn it into `becomes`), cave and exit (go to `to`), lookout (clears the map's fog around),
+   * camp (sleep there), night (a gift at night), dig (dig with a hoe), chest (opens with `key`).
+   */
+  kind: z.enum(['cross', 'find', 'repair', 'cave', 'exit', 'lookout', 'camp', 'night', 'dig', 'chest']),
+  object: objectId,
+  map: id('map'),
+  spot: z
+    .object({
+      where: z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket', 'streamCrossing', 'streamBank']),
+      distance: z.tuple([z.number().int().min(0), z.number().int().positive()]).default([16, 1000]),
+    })
+    .optional(),
+  reward: z.object({ money: z.number().int().min(0).default(0), items: z.array(itemCount).default([]) }).optional(),
+  /** Night places: after the first gift, one of these each night. */
+  nightly: z.array(z.tuple([itemId, z.number().positive()])).optional(),
+  becomes: objectId.optional(),
+  cost: z.array(itemCount).optional(),
+  key: itemId.optional(),
+  to: z.object({ map: id('map').optional(), zone: z.string().optional(), place: id('site').optional() }).optional(),
+  /** Hidden until the player has this item (the treasure, with the whole map). */
+  revealedBy: itemId.optional(),
+});
+export const PlacesSchema = z.object({
+  rules: z.object({
+    /** Fast travel home from a wayside cross costs this part of the full energy. */
+    travelEnergyFraction: z.number().min(0).max(1),
+    /** A watchtower clears the fog this many tiles around. */
+    lookoutRadius: z.number().int().positive(),
+    campFromMinute: minute,
+    nightFromMinute: minute,
+  }),
+  places: z.array(PlaceDefSchema),
+  /** Finding all of these relics earns `money` once. */
+  relics: z.object({ items: z.array(itemId).min(1), money: z.number().int().min(0) }),
+  /** The cave: rocks and ores come back each night in its `ore` zones. */
+  cave: z.object({
+    map: id('map'),
+    ores: z.array(z.tuple([objectId, z.number().positive()])).min(1),
+    perNight: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
+    max: z.number().int().min(0),
+  }),
+});
+
 export type Balance = z.infer<typeof BalanceSchema>;
+export type PlaceDef = z.infer<typeof PlaceDefSchema>;
+export type PlacesDef = z.infer<typeof PlacesSchema>;
 export type NpcDef = z.infer<typeof NpcDefSchema>;
 export type NpcsDef = z.infer<typeof NpcsSchema>;
 export type QuestDef = z.infer<typeof QuestDefSchema>;
@@ -596,4 +656,8 @@ export interface Content {
   npcRules: NpcsDef['rules'];
   /** In list order (the order a person offers them). */
   quests: ReadonlyMap<string, QuestDef>;
+  places: ReadonlyMap<string, PlaceDef>;
+  placeRules: PlacesDef['rules'];
+  relics: PlacesDef['relics'];
+  cave: PlacesDef['cave'];
 }

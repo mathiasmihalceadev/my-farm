@@ -10,6 +10,10 @@ export function readAsset(rel: string): unknown {
   return JSON.parse(readFileSync(join(assets, rel), 'utf8'));
 }
 
+export function caveSource(): MapSource {
+  return { id: 'map.cave', map: readAsset('maps/cave.json'), tilesets: { '../tilesets/ground.json': readAsset('tilesets/ground.json') } };
+}
+
 export function farmSource(): MapSource {
   return { id: 'map.farm', map: readAsset('maps/farm.json'), tilesets: { '../tilesets/ground.json': readAsset('tilesets/ground.json') } };
 }

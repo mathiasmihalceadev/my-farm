@@ -84,6 +84,32 @@ export function isExplored(ctx: SimContext, mapId: string, x: number, y: number)
 }
 
 /** Exploration: the map of a generated region starts fogged and clears in a circle around the player as they walk. */
+/** Reveals the fog within `radius` tiles of a tile (the view from a watchtower). Returns the cells revealed. */
+export function revealArea(ctx: SimContext, mapId: string, x: number, y: number, radius: number): number {
+  const g = fogGrid(ctx, mapId);
+  if (!g) return 0;
+  let revealed = 0;
+  const c0x = Math.max(0, Math.floor((x - radius) / g.cell));
+  const c1x = Math.min(g.cols - 1, Math.floor((x + radius) / g.cell));
+  const c0y = Math.max(0, Math.floor((y - radius) / g.cell));
+  const c1y = Math.min(g.rows - 1, Math.floor((y + radius) / g.cell));
+  for (let cy = c0y; cy <= c1y; cy++)
+    for (let cx = c0x; cx <= c1x; cx++) {
+      const i = cy * g.cols + cx;
+      if (g.explored[i]) continue;
+      const dx = (cx + 0.5) * g.cell - x;
+      const dy = (cy + 0.5) * g.cell - y;
+      if (dx * dx + dy * dy > (radius + g.cell / 2) ** 2) continue;
+      g.explored[i] = 1;
+      revealed++;
+    }
+  if (revealed === 0) return 0;
+  g.text = encode(g.explored);
+  ctx.state.exploration.maps[mapId] = g.text;
+  ctx.events.emit('mapExplored', { mapId, cells: revealed });
+  return revealed;
+}
+
 export function createExplorationSystem(): System {
   let lastKey = '';
   return {

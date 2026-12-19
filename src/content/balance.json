@@ -70,7 +70,17 @@
       "tool.axe": 2,
       "tool.watering-can": 2,
       "tool.pickaxe": 2,
-      "tool.scythe": 0
+      "tool.scythe": 0,
+      "tool.hoe-copper": 1.5,
+      "tool.hoe-iron": 1,
+      "tool.axe-copper": 1.5,
+      "tool.axe-iron": 1,
+      "tool.watering-can-copper": 1.5,
+      "tool.watering-can-iron": 1,
+      "tool.pickaxe-copper": 1.5,
+      "tool.pickaxe-iron": 1,
+      "tool.scythe-copper": 0,
+      "tool.scythe-iron": 0
     }
   },
   "regrowth": {

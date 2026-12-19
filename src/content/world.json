@@ -3,6 +3,11 @@
     {
       "id": "map.farm",
       "file": "maps/farm.json"
+    },
+    {
+      "id": "map.cave",
+      "file": "maps/cave.json",
+      "dark": true
     }
   ],
   "startMap": "map.farm",

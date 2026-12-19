@@ -91,13 +91,14 @@ export function isFreeGround(ctx: SimContext, mapId: string, tile: TilePos): boo
 }
 
 /** Adds an object with its footprint's top-left on `tile`. Returns it, or null if the tiles are taken. */
-export function addObject(ctx: SimContext, mapId: string, type: string, tile: TilePos): WorldObject | null {
+export function addObject(ctx: SimContext, mapId: string, type: string, tile: TilePos, opts: { overWater?: boolean } = {}): WorldObject | null {
   const map = ctx.maps.get(mapId);
   const def = ctx.content.objects.get(type);
   if (!def) throw new Error(`unknown object ${type}`);
   const at = anchorForTile(tile, map.tileSize, def);
   const tiles = footprintTiles(map.width, map.height, map.tileSize, at, def);
-  if (tiles.length === 0 || tiles.some((i) => map.occupant[i] || map.baseBlocked[i])) return null;
+  // a bridge stands over water (blocked ground) where nothing else may
+  if (tiles.length === 0 || tiles.some((i) => map.occupant[i] || (map.baseBlocked[i] && !(opts.overWater && map.water[i])))) return null;
   const object: WorldObject = { id: ctx.state.world.nextObjectId++, type, x: at.x, y: at.y };
   slot(ctx, mapId).objects.push(object);
   changed(ctx, mapId);
@@ -113,6 +114,17 @@ export function removeObject(ctx: SimContext, mapId: string, id: number): WorldO
   changed(ctx, mapId);
   ctx.events.emit('objectRemoved', { mapId, object: object! });
   return object!;
+}
+
+/** Removes many objects at once (one rebuild of the map instead of one per object). */
+export function removeObjects(ctx: SimContext, mapId: string, ids: ReadonlySet<number>): number {
+  if (!ids.size) return 0;
+  const s = slot(ctx, mapId);
+  const gone = s.objects.filter((o) => ids.has(o.id));
+  s.objects = s.objects.filter((o) => !ids.has(o.id));
+  changed(ctx, mapId);
+  for (const object of gone) ctx.events.emit('objectRemoved', { mapId, object });
+  return gone.length;
 }
 
 /** Turns an object into another type in place (tree -> stump, sapling -> young tree). Resets its counters. */
@@ -139,14 +151,18 @@ export function rebuildMap(ctx: SimContext, mapId: string): void {
   const map: GameMap = ctx.maps.get(mapId);
   map.blocked.set(map.baseBlocked);
   map.occupant.fill(0);
+  const walkable: number[] = [];
   for (const o of objectsOf(ctx, mapId)) {
     const def = ctx.content.objects.get(o.type);
     if (!def) continue;
     for (const i of footprintTiles(map.width, map.height, map.tileSize, o, def)) {
       map.occupant[i] = o.id;
       if (def.solid) map.blocked[i] = 1;
+      if (def.walkable) walkable.push(i);
     }
   }
+  // a bridge makes the water under it walkable
+  for (const i of walkable) map.blocked[i] = 0;
 }
 
 // ------------------------------------------------------------------ internals

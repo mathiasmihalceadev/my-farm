@@ -38,8 +38,11 @@ declare module '../../core/types' {
   interface EventMap {
     /** A swing starts (animation, facing). */
     toolSwung: { tool: string; tile: TilePos; mapId: string };
-    /** The moment of impact. Listeners apply the tool's effect; energy is spent. */
-    toolUsed: { tool: string; slot: number; tile: TilePos; mapId: string; energyCost: number; outcome: ActionOutcome };
+    /**
+     * The moment of impact, once per tile the swing works (`area`). `tool` is the basic tool it counts as
+     * (a copper axe is an axe), `item` the tool itself; `power` hits for trees and rocks. Energy is spent once.
+     */
+    toolUsed: { tool: string; item: string; slot: number; tile: TilePos; mapId: string; energyCost: number; power: number; outcome: ActionOutcome };
     /** A non-tool item is used on a tile (seeds; later placeables). */
     itemUsed: { item: string; slot: number; tile: TilePos; mapId: string; outcome: ActionOutcome };
   }
@@ -96,8 +99,18 @@ export function createToolsSystem(): System {
       a.elapsed += dt;
       if (!a.impacted && a.elapsed >= cfg().impactSeconds - 1e-9) {
         a.impacted = true;
+        const def = c.content.items.get(a.tool)?.tool;
+        const kind = def?.base ?? a.tool;
         const energyCost = cfg().energyCost[a.tool] ?? 0;
-        c.events.emit('toolUsed', { tool: a.tool, slot: a.slot, tile: a.tile, mapId: a.mapId, energyCost, outcome: { handled: false } });
+        // better tools work the next tiles in the same direction too
+        const p = c.state.player;
+        const here = playerTile(p, c.maps.get(a.mapId).tileSize);
+        const dx = Math.sign(a.tile.x - here.x);
+        const dy = Math.sign(a.tile.y - here.y);
+        for (let k = 0; k < (def?.area ?? 1); k++) {
+          const tile = { x: a.tile.x + dx * k, y: a.tile.y + dy * k };
+          c.events.emit('toolUsed', { tool: kind, item: a.tool, slot: a.slot, tile, mapId: a.mapId, energyCost: k === 0 ? energyCost : 0, power: def?.power ?? 1, outcome: { handled: false } });
+        }
       }
       if (a.elapsed >= cfg().swingSeconds - 1e-9) c.state.tools.action = null;
     },
