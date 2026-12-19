@@ -36,6 +36,18 @@ export function chooseAnim(character: string, sheet: CharacterSheet, action: str
   return null;
 }
 
+/**
+ * Walk animation for a heading: diagonal rows (`walk-downright`, `walk-upright`, mirrored for
+ * left) when the sheet has them and both axes are set; otherwise the facing's walk row.
+ */
+export function chooseWalk(character: string, sheet: CharacterSheet, facing: Facing, heading: { x: number; y: number } | null): AnimChoice | null {
+  if (heading && heading.x !== 0 && heading.y !== 0) {
+    const row = heading.y > 0 ? 'walk-downright' : 'walk-upright';
+    if (sheet.rows.includes(row) && (heading.x > 0 || sheet.mirrorLeft)) return { key: animKey(character, row), flipX: heading.x < 0 };
+  }
+  return chooseAnim(character, sheet, 'walk', facing);
+}
+
 /** First frame index of a row (used as the idle pose). */
 export function firstFrameOf(scene: Phaser.Scene, character: string, sheet: CharacterSheet, row: string): number {
   const texture = scene.textures.get(textureKey.character(character));

@@ -29,6 +29,8 @@
     "scythe-right",
     "harvest",
     "eat",
-    "sleep"
+    "sleep",
+    "walk-downright",
+    "walk-upright"
   ]
 }

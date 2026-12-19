@@ -31,7 +31,7 @@ import {
 } from '../../sim';
 import { effectsVolume, playSfx, setLoopVolume, type AudioDirector } from '../audio';
 import { textureKey, type CharacterSheet } from '../assets';
-import { chooseAnim, firstFrameOf } from '../characters';
+import { chooseAnim, chooseWalk, firstFrameOf } from '../characters';
 import { DEPTH, GAME_HEIGHT, GAME_WIDTH, REG, TILE } from '../config';
 import { nightFactor } from '../dayNight';
 import { cameraBounds, followZoom } from '../scaling';
@@ -109,6 +109,8 @@ export class WorldScene extends Phaser.Scene {
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'space' | 'shift', Phaser.Input.Keyboard.Key>;
   private lastDir: Vec2 = { x: 0, y: 0 };
   private lastRun = false;
+  /** Last diagonal heading while walking (null: walking straight), for the diagonal walk rows. */
+  private heading: { x: number; y: number } | null = null;
   private mouseTile: TilePos | null = null;
   private renderedMapId = '';
   private renderedRev = -1;
@@ -982,9 +984,14 @@ export class WorldScene extends Phaser.Scene {
     }
     this.player.setPosition(Math.round(p.x), Math.round(p.y) + bob).setDepth(DEPTH.objects + p.y);
     this.playerShadow.setPosition(Math.round(p.x), Math.round(p.y) - 1);
-    if (this.swing) return;
+    if (this.swing) {
+      this.heading = null; // after a tool swing the farmer stands in the swing's facing
+      return;
+    }
     const walking = p.moving && !this.sim.paused;
-    const anim = chooseAnim('farmer', this.sheet, 'walk', p.facing);
+    // diagonal walking uses its own rows; standing still keeps the last diagonal pose
+    if (walking) this.heading = p.input.x !== 0 && p.input.y !== 0 ? { x: Math.sign(p.input.x), y: Math.sign(p.input.y) } : null;
+    const anim = chooseWalk('farmer', this.sheet, p.facing, this.heading);
     if (!anim) return;
     this.player.setFlipX(anim.flipX);
     if (walking) {

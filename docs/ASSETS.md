@@ -35,6 +35,8 @@ whoever makes it: generated from code, drawn by hand, or made with another tool.
   Row order: walk-down, walk-up, walk-right, walk-left (left may be a mirrored right; then omit the row and set `mirrorLeft: true`),
   then tool rows in the same direction order: hoe, axe, pickaxe, water, scythe
   (`hoe-down, hoe-up, hoe-right, axe-down, ..., scythe-right` with `mirrorLeft`). Rows are looked up by name.
+  Optional diagonal walk rows `walk-downright` and `walk-upright` (left mirrored), used while walking
+  diagonally; new rows are appended at the end so earlier row indices stay.
 - Walk: 4 frames at about 8 fps. Tool use: 4 frames at about 12 fps; the impact happens on frame 3.
 - Each sheet has a sibling JSON with frame size, rows and fps, for example:
 
