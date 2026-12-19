@@ -13,8 +13,10 @@ export interface PlayerState {
   moving: boolean;
   /** Current movement intent from input, -1..1 per axis. */
   input: Vec2;
-  /** Running (Shift held): faster walking, not while exhausted. */
+  /** Running (Shift held): faster walking that costs energy, not while exhausted. */
   running: boolean;
+  /** Seconds run since energy was last taken for running. */
+  runTime: number;
 }
 
 declare module '../../core/types' {
@@ -36,6 +38,8 @@ declare module '../../core/types' {
      */
     tileInteracted: { mapId: string; tile: TilePos; outcome: { handled: boolean } };
     playerTeleported: { mapId: string; x: number; y: number };
+    /** Running used up energy (every `balance.player.runEnergyEverySeconds` of running). */
+    playerExerted: { energyCost: number };
   }
 }
 
@@ -74,7 +78,7 @@ export function createPlayerSystem(): System {
       ctx = c;
       const mapId = ctx.content.world.startMap;
       const at = spawnPoint(ctx, mapId);
-      ctx.state.player = { mapId, x: at.x, y: at.y, facing: 'down', moving: false, input: { x: 0, y: 0 }, running: false };
+      ctx.state.player = { mapId, x: at.x, y: at.y, facing: 'down', moving: false, input: { x: 0, y: 0 }, running: false, runTime: 0 };
 
       ctx.commands.register('move', ({ dir, run }) => {
         if (!Number.isFinite(dir.x) || !Number.isFinite(dir.y)) return reject('invalidDirection');
@@ -128,7 +132,15 @@ export function createPlayerSystem(): System {
       const map = c.maps.get(p.mapId);
       const cfg = c.content.balance.player;
       const exhausted = c.state.energy !== undefined && c.state.energy.current <= 0;
-      const pace = exhausted ? c.content.balance.energy.exhaustedSpeedMultiplier : p.running ? cfg.runMultiplier : 1;
+      const running = p.running && !exhausted;
+      const pace = exhausted ? c.content.balance.energy.exhaustedSpeedMultiplier : running ? cfg.runMultiplier : 1;
+      if (running) {
+        p.runTime += dt;
+        if (p.runTime >= cfg.runEnergyEverySeconds) {
+          p.runTime -= cfg.runEnergyEverySeconds;
+          c.events.emit('playerExerted', { energyCost: cfg.runEnergyCost });
+        }
+      }
       const speed = cfg.speed * speedMultiplier(map, p, cfg.collider, cfg.pathSpeedMultiplier) * pace;
       const next = moveWithCollision(map, p, dir.x * speed * dt, dir.y * speed * dt, cfg.collider);
       p.x = next.x;

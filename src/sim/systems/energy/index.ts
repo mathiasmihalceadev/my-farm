@@ -51,6 +51,11 @@ export function createEnergySystem(): System {
         ctx.state.energy.restedTicks = 0;
         if (energyCost > 0) set(ctx.state.energy.current - energyCost);
       });
+      // running tires you like tool work: it costs energy and pauses the slow regeneration
+      ctx.events.on('playerExerted', ({ energyCost }) => {
+        ctx.state.energy.restedTicks = 0;
+        if (energyCost > 0) set(ctx.state.energy.current - energyCost);
+      });
       ctx.events.on('timeTick', () => {
         const e = ctx.state.energy;
         e.restedTicks += 1;

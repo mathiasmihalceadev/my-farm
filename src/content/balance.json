@@ -16,7 +16,9 @@
   "player": {
     "speed": 72,
     "pathSpeedMultiplier": 1.25,
-    "runMultiplier": 1.6,
+    "runMultiplier": 1.3,
+    "runEnergyCost": 1,
+    "runEnergyEverySeconds": 2,
     "collider": {
       "w": 10,
       "h": 6

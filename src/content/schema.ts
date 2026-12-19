@@ -24,7 +24,10 @@ export const BalanceSchema = z.object({
     speed: z.number().positive(),
     pathSpeedMultiplier: z.number().min(1),
     /** Speed multiplier while running (Shift held); no running while exhausted. */
-    runMultiplier: z.number().min(1).default(1.6),
+    runMultiplier: z.number().min(1).default(1.3),
+    /** Running costs `runEnergyCost` energy every `runEnergyEverySeconds` seconds of running. */
+    runEnergyCost: z.number().min(0).default(1),
+    runEnergyEverySeconds: z.number().positive().default(2),
     collider: z.object({ w: z.number().positive().max(16), h: z.number().positive().max(16) }),
   }),
   energy: z.object({
