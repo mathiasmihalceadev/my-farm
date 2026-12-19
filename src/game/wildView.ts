@@ -5,7 +5,9 @@ import { textureKey, type CharacterSheet } from './assets';
 import { DEPTH, TILE } from './config';
 
 /** View-only sheets that fly about: bees, butterflies, fireflies and the eagle's shadow. */
-export const FLYING_SHEETS = ['wild/bee', 'wild/butterfly-orange', 'wild/butterfly-white', 'wild/butterfly-yellow', 'wild/firefly', 'wild/eagle-soar'];
+export const FLYING_SHEETS = ['wild/bee', 'wild/butterflies', 'wild/firefly', 'wild/eagle-soar'];
+/** Rows of the butterflies sheet, one per colour. */
+const BUTTERFLIES = ['orange', 'white', 'yellow'];
 
 interface ActorView {
   sprite: Phaser.GameObjects.Sprite;
@@ -169,10 +171,11 @@ export class WildView {
       c.light?.destroy();
     }
     while (list.length < want) {
-      const sheet = kind === 'firefly' ? 'wild/firefly' : FLYING_SHEETS[1 + Math.floor(Math.random() * 3)]!;
+      const sheet = kind === 'firefly' ? 'wild/firefly' : 'wild/butterflies';
       if (!this.scene.textures.exists(textureKey.character(sheet))) return;
       const sprite = this.scene.add.sprite(0, 0, textureKey.character(sheet)).setAlpha(0);
-      if (this.scene.anims.exists(`${sheet}.fly`)) sprite.play(`${sheet}.fly`);
+      const row = kind === 'firefly' ? 'fly' : BUTTERFLIES[Math.floor(Math.random() * BUTTERFLIES.length)]!;
+      if (this.scene.anims.exists(`${sheet}.${row}`)) sprite.play(`${sheet}.${row}`);
       let light: Phaser.GameObjects.Image | null = null;
       if (kind === 'firefly' && this.scene.textures.exists(textureKey.spriteLight('wild/firefly'))) {
         light = this.scene.add.image(0, 0, textureKey.spriteLight('wild/firefly'), 0).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.lights);

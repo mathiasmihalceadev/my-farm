@@ -127,7 +127,8 @@ public/assets/
   trunk), `tree-acacia.png` (64×80). Young acacias use the oak's stage sprites.
 - `sprites/wild/<name>.png` + `<name>.json`: character sheets like the animals' (`frame`, `mirrorLeft`, `rows`),
   feet on the bottom edge; `wildlife.json` names the row for each pose (idle, walk, run, eat, curl). Flying
-  things (`bee`, `butterfly-*`, `firefly` with `firefly.light.png`, `eagle-soar`) have one `fly`/`soar` row.
+  things (`bee`, `firefly` with `firefly.light.png`, `eagle-soar`) have one `fly`/`soar` row; `butterflies` has
+  one row per colour (`orange`, `white`, `yellow`).
 - `ui/book.png` (160×112, an open book), drawn at twice its size; pages at x 13–75 and 84–146, y 7–93.
 - The rainbow is drawn in code; the rainbow's pot uses the old chest's open frame.
 - Audio: `music_codru`, `music_cave`, `amb_forest`, `amb_cave`, `sfx_buzz`, `sfx_owl`, `sfx_frog`, `sfx_rustle`
