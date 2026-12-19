@@ -24,13 +24,13 @@
       "id": "object.cart",
       "sprite": "cart",
       "size": [
-        96,
-        84
+        72,
+        64
       ],
       "collision": {
-        "x": -16,
+        "x": -12,
         "y": -32,
-        "w": 64,
+        "w": 48,
         "h": 32
       },
       "shadow": "silhouette",
