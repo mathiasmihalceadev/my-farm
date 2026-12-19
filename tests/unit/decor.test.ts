@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content';
 import en from '../../src/i18n/en.json';
 import ro from '../../src/i18n/ro.json';
-import { isBlocked, objectAt, type Simulation } from '../../src/sim';
+import { connectionMask, isBlocked, objectAt, type Simulation } from '../../src/sim';
 import { hold, noRegrowth, record, runSeconds, simOn, standOn, swing } from './helpers';
 
 const assets = fileURLToPath(new URL('../../public/assets', import.meta.url));
@@ -68,5 +68,16 @@ describe('decorations (v0.2)', () => {
     swing(sim, { x: 3, y: 3 });
     expect(objectAt(sim, M, { x: 3, y: 3 })).toBeUndefined();
     expect(sim.state.inventory.slots.some((s) => s?.item === 'place.lantern-post')).toBe(true);
+  });
+
+  it('a fence next to a building joins it (the building counts as a neighbour), not next to a bush or crate', () => {
+    const sim = noRegrowth(simOn(ROWS));
+    expect(place(sim, 'place.well', { x: 5, y: 3 }, { x: 5, y: 4 }).ok).toBe(true); // footprint 4-6 x 2-3
+    expect(place(sim, 'place.fence-wattle', { x: 3, y: 3 }, { x: 3, y: 4 }).ok).toBe(true);
+    expect(place(sim, 'place.fence-wattle', { x: 2, y: 3 }, { x: 2, y: 4 }).ok).toBe(true);
+    expect(connectionMask(sim, M, { x: 3, y: 3 })).toBe(2 | 8); // east: the well, west: the fence
+    expect(place(sim, 'place.crate', { x: 7, y: 5 }, { x: 7, y: 4 }).ok).toBe(true);
+    expect(place(sim, 'place.fence-wattle', { x: 8, y: 5 }, { x: 8, y: 4 }).ok).toBe(true);
+    expect(connectionMask(sim, M, { x: 8, y: 5 })).toBe(0);
   });
 });

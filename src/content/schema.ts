@@ -98,12 +98,17 @@ export const ObjectDefSchema = z.object({
   size: z.tuple([z.number().int().positive(), z.number().int().positive()]),
   /** Collision box in px relative to the anchor; tiles whose centre falls inside are blocked. */
   collision: z.object({ x: z.number(), y: z.number(), w: z.number().min(0), h: z.number().min(0) }),
+  /** Fences next to it connect to it (buildings, the cart, the well), so they meet its wall without a gap. */
+  fenceJoin: z.boolean().optional(),
+  /**
+   * Shadow under the object: [width, height] of a soft ellipse at its base, or "silhouette" for a raised
+   * building (on stilts, on wheels): its own shape flattened on the ground, so it reads as standing there.
+   */
+  shadow: z.union([z.tuple([z.number().positive(), z.number().positive()]), z.literal('silhouette')]).optional(),
   /** The watering can refills from it like from water (well). */
   waterSource: z.boolean().optional(),
   /** The sprite has a `<sprite>.light.png` glow layer drawn at night. */
   light: z.boolean().optional(),
-  /** Engine-drawn cast shadow ellipse [width, height] in px. */
-  shadow: z.tuple([z.number().positive(), z.number().positive()]).optional(),
   /** false: the footprint (collision box) marks the tile as occupied but does not block movement. */
   solid: z.boolean().default(true),
   /** The sprite is a sheet of `frames` frames of `size`, left to right (fence connections, gate states, chest lid). */

@@ -90,7 +90,9 @@ export function connectionMask(ctx: SimContext, mapId: string, tile: TilePos): n
   if (!group) return 0;
   return neighbourMask(tile, (x, y) => {
     const o = objectAt(ctx, mapId, { x, y });
-    return !!o && ctx.content.objects.get(o.type)?.connect === group;
+    const def = o && ctx.content.objects.get(o.type);
+    // same kind of fence, or a building a fence can run up to
+    return !!def && (def.connect === group || !!def.fenceJoin);
   });
 }
 

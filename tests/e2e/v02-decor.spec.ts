@@ -55,3 +55,19 @@ test('v0.2 decorations: page through the crafting tab, craft a post lantern, pla
     .toBe('object.lantern-post');
   expect(errors).toEqual([]);
 });
+
+test('v0.2 hotbar: hovering an item shows its name above the bar', async ({ page }) => {
+  const errors: string[] = [];
+  await startGame(page, errors);
+  expect(await page.evaluate(() => window.__MY_FARM__!.uiTarget('hotbar.label'))).toBeNull();
+  const slot = await page.evaluate(() => window.__MY_FARM__!.uiTarget('hotbar.0'));
+  const at = await gameToPage(page, slot!.x, slot!.y);
+  await page.mouse.move(at.x, at.y);
+  await expect.poll(() => page.evaluate(() => window.__MY_FARM__!.uiTarget('hotbar.label'))).not.toBeNull();
+  // an empty slot shows nothing
+  const empty = await page.evaluate(() => window.__MY_FARM__!.uiTarget('hotbar.11'));
+  const e = await gameToPage(page, empty!.x, empty!.y);
+  await page.mouse.move(e.x, e.y);
+  await expect.poll(() => page.evaluate(() => window.__MY_FARM__!.uiTarget('hotbar.label'))).toBeNull();
+  expect(errors).toEqual([]);
+});

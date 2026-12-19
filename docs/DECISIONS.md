@@ -4,6 +4,10 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-19 | The cart uses the owner's side-view Gemini cart (`tools/art/gemini/import_cart.py`, 96×84): body over the 4×2 footprint, handle overhanging one tile to the left | The diagonal cart did not match the top-down view |
+| 2026-12-19 | Raised buildings (coop, cart, well) cast a "silhouette" shadow: their own sprite flattened on the ground; the rest keep a soft ellipse | An ellipse at the base made stilted and wheeled buildings look like they float |
+| 2026-12-19 | Objects marked `fenceJoin` (house, coop, barn, cart, well, haystack, chest) count as fence neighbours; the renderer draws a short rail into the building, behind its wall | Fences meet buildings without a gap, whatever margin the building sprite has |
+| 2026-12-19 | Rain particles pause and resume with the game whatever the weather, and are cleared when rain stops | Rain ending during a pause (sleeping) left frozen drops on screen |
 | 2026-12-19 | Decorations (21) are crafted from wood, stone, fiber and hay and placed like fences; lanterns light up at night, arches are walked under, the well refills the watering can (`waterSource`) | Gives the materials from clearing a use; one placement system for everything |
 | 2026-12-19 | The crafting tab shows three columns of compact cards with pages, like the cart | 27 recipes no longer fit; pages scale to any number |
 | 2026-12-19 | Animals are bought at the cart as items with `onBuy: "adoptAnimal"`: the cart dispatches that command instead of filling the inventory, and charges only if it succeeds | The shop stays ignorant of animals; any future "delivered" purchase (a pet, a building upgrade) reuses the same hook |

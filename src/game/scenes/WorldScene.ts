@@ -12,6 +12,7 @@ import {
   isSwinging,
   isWater,
   isWet,
+  objectAt,
   objectTile,
   pathsOf,
   placementFootprint,
@@ -38,11 +39,18 @@ import type { UIScene } from './UIScene';
 interface ObjectView {
   type: string;
   image: Phaser.GameObjects.Image;
-  shadow?: Phaser.GameObjects.Ellipse;
+  shadow?: Phaser.GameObjects.Ellipse | Phaser.GameObjects.Image;
   light?: Phaser.GameObjects.Image;
   /** Fruit drawn over a fruit plant. */
   overlay?: Phaser.GameObjects.Image;
+  /** Fence rails reaching into a neighbouring building, behind its wall, so the fence meets it with no gap. */
+  stubs?: Phaser.GameObjects.Image[];
 }
+
+/** Fence sheet frame with rails both ways (east + west), used for the stubs into buildings. */
+const FENCE_RAIL_EW = 2 | 8;
+/** How far a stub reaches into the building's tile (px). */
+const STUB_REACH = 12;
 
 /** How an object looks right now: sheet frame and fruit overlay. */
 interface ObjectLook {
@@ -418,6 +426,20 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Shade under a raised building (stilts, wheels): its own silhouette, flattened onto the ground at its
+   * base and nudged right (light from the top left), so the shade has the building's shape.
+   */
+  private silhouetteShadow(o: WorldObject, sprite: string): Phaser.GameObjects.Image {
+    return this.add
+      .image(o.x + 2, o.y + 1, textureKey.sprite(sprite), 0)
+      .setOrigin(0.5, 1)
+      .setScale(1, 0.3)
+      .setTintFill(0x20150d)
+      .setAlpha(0.32)
+      .setDepth(DEPTH.shadows);
+  }
+
   // ------------------------------------------------------------------ weather
 
   private buildRain(): void {
@@ -452,13 +474,15 @@ export class WorldScene extends Phaser.Scene {
       this.rainTint.setFillStyle(this.rainTint.fillColor, rainy ? 0.22 : 0);
       if (rainy) this.rain.start();
       else this.rain.stop();
+      // a new day (or a loaded game) starts without the previous weather's drops
+      if (!rainy) this.rain.killAll();
       if (rainy) this.startRainSound();
       else this.stopRainSound();
     }
-    if (rainy) {
-      if (this.sim.paused && this.rain.active) this.rain.pause();
-      else if (!this.sim.paused && !this.rain.active) this.rain.resume();
-    }
+    // Drops freeze while the game is paused and fall again after, rain or not: a pause that ends on a
+    // dry morning (sleeping) must not leave the last drops hanging in the air.
+    if (this.sim.paused && this.rain.active) this.rain.pause();
+    else if (!this.sim.paused && !this.rain.active) this.rain.resume();
   }
 
   private startRainSound(): void {
@@ -495,6 +519,7 @@ export class WorldScene extends Phaser.Scene {
         this.objectViews.set(o.id, view);
       }
       this.applyLook(view, o, this.lookOf(o));
+      this.syncFenceStubs(view, o);
     }
     for (const [id, view] of this.objectViews) {
       if (seen.has(id)) continue;
@@ -510,7 +535,8 @@ export class WorldScene extends Phaser.Scene {
       type: o.type,
       image: this.add.image(o.x, o.y, textureKey.sprite(def.sprite)).setOrigin(0.5, 1).setDepth(DEPTH.objects + o.y),
     };
-    if (def.shadow) view.shadow = this.add.ellipse(o.x, o.y - 1, def.shadow[0], def.shadow[1], 0x20150d, 0.28).setDepth(DEPTH.shadows);
+    if (def.shadow === 'silhouette') view.shadow = this.silhouetteShadow(o, def.sprite);
+    else if (def.shadow) view.shadow = this.add.ellipse(o.x, o.y - 1, def.shadow[0], def.shadow[1], 0x20150d, 0.28).setDepth(DEPTH.shadows);
     const lightKey = textureKey.spriteLight(def.sprite);
     if (def.light && this.textures.exists(lightKey)) view.light = this.add.image(o.x, o.y, lightKey).setOrigin(0.5, 1).setDepth(DEPTH.lights).setAlpha(0);
     return view;
@@ -548,7 +574,30 @@ export class WorldScene extends Phaser.Scene {
     view.overlay.setPosition(view.image.x, view.image.y).setDepth(view.image.depth + 0.5);
   }
 
+  /** Rails from a fence into the building beside it (east or west), drawn just behind the building. */
+  private syncFenceStubs(view: ObjectView, o: WorldObject): void {
+    view.stubs?.forEach((s) => s.destroy());
+    delete view.stubs;
+    const def = this.content.objects.get(o.type);
+    if (!def?.connect || !def.frames || gateOf(this.content, o.type) || def.frames <= FENCE_RAIL_EW) return;
+    const tile = objectTile(this.sim, this.map.id, o);
+    for (const dx of [1, -1]) {
+      const n = objectAt(this.sim, this.map.id, { x: tile.x + dx, y: tile.y });
+      const ndef = n && this.content.objects.get(n.type);
+      if (!n || !ndef?.fenceJoin) continue;
+      const stub = this.add
+        .image(o.x + dx * TILE, o.y, textureKey.sprite(def.sprite), FENCE_RAIL_EW)
+        .setOrigin(0.5, 1)
+        .setDepth(DEPTH.objects + Math.min(n.y, o.y) - 0.5);
+      // east: the left part of the rail; west: the right part
+      const frameH = stub.frame.height;
+      stub.setCrop(dx > 0 ? 0 : TILE - STUB_REACH, 0, STUB_REACH, frameH);
+      (view.stubs ??= []).push(stub);
+    }
+  }
+
   private destroyView(view: ObjectView): void {
+    view.stubs?.forEach((s) => s.destroy());
     this.tweens.killTweensOf(view.image);
     view.overlay?.destroy();
     view.image.destroy();

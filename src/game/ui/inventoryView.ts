@@ -50,6 +50,10 @@ export class InventoryView implements Panel {
   private hotbar!: Phaser.GameObjects.Container;
   private hotbarSlots: SlotView[] = [];
   private hotbarRect!: Rect;
+  /** Name of the item under the pointer, shown above the hotbar while the panel is closed. */
+  private hotbarLabel!: { box: Phaser.GameObjects.Graphics; text: Phaser.GameObjects.Text; layer: Phaser.GameObjects.Container };
+  private hoverSlot: number | null = null;
+  private lastPointer = { x: -1, y: -1 };
   private selection!: Phaser.GameObjects.Graphics;
   private panel!: Phaser.GameObjects.Container;
   private panelRect!: Rect;
@@ -111,6 +115,36 @@ export class InventoryView implements Panel {
     this.selection = this.scene.add.graphics();
     this.hotbar.add(this.selection);
     this.hotbarSlots.forEach((v) => this.kit.target(`hotbar.${v.index}`, () => (this.hotbar.visible ? { x: v.x, y: v.y, w: S, h: S } : null)));
+    const box = this.scene.add.graphics();
+    const text = this.kit.text(0, 0, '', 7).setOrigin(0.5, 0.5);
+    this.hotbarLabel = { box, text, layer: this.scene.add.container(0, 0, [box, text]).setDepth(55).setVisible(false) };
+    this.kit.target('hotbar.label', () => (this.hotbarLabel.layer.visible ? { x: text.x - text.width / 2, y: text.y - 4, w: text.width, h: 8 } : null));
+  }
+
+  /** Shows the name of the hotbar item under the pointer (panel closed), or hides the label. */
+  private hoverHotbar(x: number, y: number): void {
+    this.lastPointer = { x, y };
+    const view = this.hotbar.visible && !this.isOpen ? this.hotbarSlots.find((v) => x >= v.x && x < v.x + S && y >= v.y && y < v.y + S) : undefined;
+    const stack = view ? this.sim.state.inventory.slots[view.index] : null;
+    const label = this.hotbarLabel;
+    if (!view || !stack) {
+      this.hoverSlot = null;
+      label.layer.setVisible(false);
+      return;
+    }
+    const name = this.itemName(stack.item);
+    if (this.hoverSlot === view.index && label.text.text === name && label.layer.visible) return;
+    this.hoverSlot = view.index;
+    label.text.setText(name);
+    const w = Math.ceil(label.text.width) + 8;
+    const h = 12;
+    const cx = Math.min(GAME_WIDTH - 2 - w / 2, Math.max(2 + w / 2, view.x + S / 2));
+    const top = this.hotbarRect.y - h - 2;
+    label.box.clear();
+    label.box.fillStyle(0xfaf8f0, 1).fillRect(Math.round(cx - w / 2), top, w, h);
+    label.box.lineStyle(1, 0x20150d, 1).strokeRect(Math.round(cx - w / 2) + 0.5, top + 0.5, w - 1, h - 1);
+    label.text.setPosition(Math.round(cx), top + h / 2);
+    label.layer.setVisible(true);
   }
 
   private buildPanel(): void {
@@ -266,6 +300,8 @@ export class InventoryView implements Panel {
     const show = (view: SlotView) => showStack(this.content, view, inv.slots[view.index], this.drag?.from === view.index);
     this.hotbarSlots.forEach(show);
     this.panelSlots.forEach(show);
+    // the hovered item may have been used up or swapped
+    if (this.hoverSlot !== null) this.hoverHotbar(this.lastPointer.x, this.lastPointer.y);
     const sel = this.hotbarSlots[inv.selected];
     this.selection.clear();
     if (sel) {
@@ -364,6 +400,7 @@ export class InventoryView implements Panel {
   }
 
   pointerMove(x: number, y: number): void {
+    this.hoverHotbar(x, y);
     if (!this.isOpen) return;
     if (this.tab === 'crafting') {
       const card = this.cards.find((c) => c.page === this.craftPage && inside(c.rect, x, y)) ?? null;
@@ -414,6 +451,7 @@ export class InventoryView implements Panel {
   setHotbarHidden(hidden: boolean): void {
     this.hotbarHidden = hidden;
     this.hotbar.setVisible(!hidden && !this.isOpen);
+    if (hidden) this.hoverHotbar(-1, -1);
   }
 
   open(): void {
@@ -421,6 +459,7 @@ export class InventoryView implements Panel {
     this.sim.dispatch({ type: 'pause', reason: INVENTORY_PAUSE });
     this.panel.setVisible(true);
     this.hotbar.setVisible(false);
+    this.hoverHotbar(-1, -1);
     this.showTab(this.tab);
     playSfx(this.scene, 'sfx_click', 0.3);
   }

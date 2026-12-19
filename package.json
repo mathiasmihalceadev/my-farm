@@ -11,7 +11,7 @@
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "assets": "cd tools/art/gemini && python3 import_buildings.py && python3 import_nature.py && python3 import_characters.py && python3 fix_bush.py && python3 make_animal_icons.py && python3 make_decor_icons.py && python3 make_title.py && cd ../../.. && python3 tools/art/make_tileset.py && node tools/build-farm-map.mjs",
+    "assets": "cd tools/art/gemini && python3 import_buildings.py && python3 import_cart.py && python3 import_nature.py && python3 import_characters.py && python3 fix_bush.py && python3 make_animal_icons.py && python3 make_decor_icons.py && python3 make_title.py && cd ../../.. && python3 tools/art/make_tileset.py && node tools/build-farm-map.mjs",
     "assets:legacy": "python3 tools/art/make_sprites.py && python3 tools/art/make_stage2.py && python3 tools/art/make_stage3.py && python3 tools/art/make_stage4.py && python3 tools/art/make_stage5.py && python3 tools/art/make_tileset.py && node tools/build-farm-map.mjs",
     "assets:audio": "python3 tools/art/make_audio.py && python3 tools/art/make_audio_stage2.py && python3 tools/art/make_audio_stage3.py && python3 tools/art/make_audio_stage4.py && python3 tools/art/make_audio_stage5.py",
     "assets:placeholders": "node tools/gen-placeholders.mjs && node tools/build-farm-map.mjs"

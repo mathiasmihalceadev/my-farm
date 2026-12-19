@@ -17,25 +17,24 @@
       "shadow": [
         100,
         10
-      ]
+      ],
+      "fenceJoin": true
     },
     {
       "id": "object.cart",
       "sprite": "cart",
       "size": [
-        80,
-        64
+        96,
+        84
       ],
       "collision": {
-        "x": -32,
+        "x": -16,
         "y": -32,
         "w": 64,
         "h": 32
       },
-      "shadow": [
-        60,
-        8
-      ]
+      "shadow": "silhouette",
+      "fenceJoin": true
     },
     {
       "id": "object.tree-oak",
@@ -395,7 +394,8 @@
       "shadow": [
         14,
         4
-      ]
+      ],
+      "fenceJoin": true
     },
     {
       "id": "object.tree-beech",
@@ -542,11 +542,9 @@
         "w": 48,
         "h": 32
       },
-      "shadow": [
-        44,
-        8
-      ],
-      "item": "place.coop"
+      "shadow": "silhouette",
+      "item": "place.coop",
+      "fenceJoin": true
     },
     {
       "id": "object.barn",
@@ -565,7 +563,8 @@
         88,
         10
       ],
-      "item": "place.barn"
+      "item": "place.barn",
+      "fenceJoin": true
     },
     {
       "id": "object.lantern-small",
@@ -934,7 +933,8 @@
       "shadow": [
         28,
         6
-      ]
+      ],
+      "fenceJoin": true
     },
     {
       "id": "object.well",
@@ -951,10 +951,8 @@
       },
       "item": "place.well",
       "waterSource": true,
-      "shadow": [
-        44,
-        6
-      ]
+      "shadow": "silhouette",
+      "fenceJoin": true
     }
   ]
 }
