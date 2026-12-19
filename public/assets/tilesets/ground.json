@@ -5,13 +5,13 @@
   "name": "ground",
   "image": "ground.png",
   "imagewidth": 128,
-  "imageheight": 256,
+  "imageheight": 352,
   "tilewidth": 16,
   "tileheight": 16,
   "margin": 0,
   "spacing": 0,
   "columns": 8,
-  "tilecount": 128,
+  "tilecount": 176,
   "tiles": [
     {
       "id": 0,
@@ -1116,6 +1116,534 @@
       "properties": [
         {
           "name": "path",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 122,
+      "type": "water-0@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 123,
+      "type": "water-1@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 124,
+      "type": "water-2@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 125,
+      "type": "water-3@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 126,
+      "type": "water-4@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 127,
+      "type": "water-5@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 128,
+      "type": "water-6@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 129,
+      "type": "water-7@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 130,
+      "type": "water-8@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 131,
+      "type": "water-9@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 132,
+      "type": "water-10@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 133,
+      "type": "water-11@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 134,
+      "type": "water-12@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 135,
+      "type": "water-13@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 136,
+      "type": "water-14@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 137,
+      "type": "water-15@1",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 138,
+      "type": "water-0@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 139,
+      "type": "water-1@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 140,
+      "type": "water-2@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 141,
+      "type": "water-3@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 142,
+      "type": "water-4@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 143,
+      "type": "water-5@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 144,
+      "type": "water-6@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 145,
+      "type": "water-7@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 146,
+      "type": "water-8@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 147,
+      "type": "water-9@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 148,
+      "type": "water-10@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 149,
+      "type": "water-11@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 150,
+      "type": "water-12@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 151,
+      "type": "water-13@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 152,
+      "type": "water-14@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 153,
+      "type": "water-15@2",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 154,
+      "type": "water-0@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 155,
+      "type": "water-1@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 156,
+      "type": "water-2@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 157,
+      "type": "water-3@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 158,
+      "type": "water-4@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 159,
+      "type": "water-5@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 160,
+      "type": "water-6@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 161,
+      "type": "water-7@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 162,
+      "type": "water-8@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 163,
+      "type": "water-9@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 164,
+      "type": "water-10@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 165,
+      "type": "water-11@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 166,
+      "type": "water-12@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 167,
+      "type": "water-13@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 168,
+      "type": "water-14@3",
+      "properties": [
+        {
+          "name": "water",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 169,
+      "type": "water-15@3",
+      "properties": [
+        {
+          "name": "water",
           "type": "bool",
           "value": true
         }

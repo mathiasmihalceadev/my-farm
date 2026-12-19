@@ -10,7 +10,7 @@ import type { MapSource } from '../map/map';
  *
  * Bump GENERATOR_VERSION when the output for the same seed changes (saves record it).
  */
-export const GENERATOR_VERSION = 1;
+export const GENERATOR_VERSION = 2;
 export const CHUNK = 32;
 /** Object IDs: chunk index × this + a counter within the chunk (stable per chunk). */
 const IDS_PER_CHUNK = 4096;
@@ -123,14 +123,17 @@ export class RegionShape {
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
     const s = this.stream(y);
     if (s && Math.abs(x + 0.5 - s.x) < s.w / 2) return true;
+    return this.isLake(x, y);
+  }
+
+  /** Inside the lake (calm water, where lily pads float). */
+  isLake(x: number, y: number): boolean {
     const l = this.lake;
-    if (l) {
-      const dx = x + 0.5 - l.cx;
-      const dy = (y + 0.5 - l.cy) * 1.25;
-      const wobble = 0.82 + fbm(this.seed + 9, x / 5, y / 5, 2) * 0.36;
-      if (Math.hypot(dx, dy) < l.r * wobble) return true;
-    }
-    return false;
+    if (!l) return false;
+    const dx = x + 0.5 - l.cx;
+    const dy = (y + 0.5 - l.cy) * 1.25;
+    const wobble = 0.82 + fbm(this.seed + 9, x / 5, y / 5, 2) * 0.36;
+    return Math.hypot(dx, dy) < l.r * wobble;
   }
 
   /** What a tile is underneath everything: the trail wins over water (a ford), shore borders water. */
@@ -244,11 +247,14 @@ export function generateChunk(
     for (let x = Math.max(1, x0); x < Math.min(W - 1, x0 + CHUNK); x++) {
       if (taken.has(y * W + x) || shape.nearEntry(x, y)) continue;
       const b = shape.base(x, y);
-      if (b === 'water' || b === 'path') continue;
+      if (b === 'path') continue;
       const forest = shape.isForest(x, y);
+      // lily pads keep a tile of open water from the bank
+      const calm = b === 'water' && shape.isLake(x, y) && [[0, -1], [1, 0], [0, 1], [-1, 0]].every(([dx, dy]) => shape.isWater(x + dx!, y + dy!));
       for (let k = 0; k < scatter.length; k++) {
         const s = scatter[k]!;
-        const ok = s.where === 'any' ? b === 'grass' : s.where === 'shore' ? b === 'shore' : b === 'grass' && (s.where === 'forest') === forest;
+        const ok =
+          s.where === 'lake' ? calm : s.where === 'any' ? b === 'grass' : s.where === 'shore' ? b === 'shore' : b === 'grass' && (s.where === 'forest') === forest;
         if (!ok || rand3(shape.seed + 100 + k, x, y) >= s.density) continue;
         const def = content.objects.get(s.object);
         const fw = def ? Math.max(1, Math.round(def.collision.w / 16)) : 1;

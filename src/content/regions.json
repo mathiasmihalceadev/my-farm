@@ -3,40 +3,136 @@
     {
       "id": "map.codru",
       "biome": "biome.codru",
-      "chunks": [12, 12],
-      "entry": { "side": "south", "exitZone": "to-farm", "entryZone": "from-farm" }
+      "chunks": [
+        12,
+        12
+      ],
+      "entry": {
+        "side": "south",
+        "exitZone": "to-farm",
+        "entryZone": "from-farm"
+      }
     }
   ],
   "biomes": [
     {
       "id": "biome.codru",
       "ground": {
-        "tiles": [["grass", 6], ["grass-2", 4]],
+        "tiles": [
+          [
+            "grass",
+            6
+          ],
+          [
+            "grass-2",
+            4
+          ]
+        ],
         "flowers": "grass-flowers",
         "flowersInClearings": 0.1
       },
-      "forest": { "scale": 0.045, "threshold": 0.42 },
+      "forest": {
+        "scale": 0.045,
+        "threshold": 0.42
+      },
       "trees": {
         "cell": 3,
         "inForest": 0.8,
         "inClearing": 0.08,
-        "types": [["object.tree-beech", 5], ["object.tree-oak", 3], ["object.tree-pine", 1], ["object.tree-birch", 1]]
+        "types": [
+          [
+            "object.tree-beech",
+            5
+          ],
+          [
+            "object.tree-oak",
+            3
+          ],
+          [
+            "object.tree-pine",
+            1
+          ],
+          [
+            "object.tree-birch",
+            1
+          ]
+        ]
       },
       "scatter": [
-        { "object": "object.bush-round", "density": 0.018, "where": "forest" },
-        { "object": "object.rock-big", "density": 0.003, "where": "any" },
-        { "object": "object.stone", "density": 0.012, "where": "any" },
-        { "object": "object.twig", "density": 0.02, "where": "forest" },
-        { "object": "object.weed", "density": 0.02, "where": "clearing" },
-        { "object": "object.grass-tall", "density": 0.05, "where": "clearing" },
-        { "object": "object.flower-chamomile", "density": 0.025, "where": "clearing" },
-        { "object": "object.flower-poppy", "density": 0.015, "where": "clearing" },
-        { "object": "object.flower-cornflower", "density": 0.015, "where": "clearing" },
-        { "object": "object.flower-buttercup", "density": 0.015, "where": "clearing" },
-        { "object": "object.reeds", "density": 0.25, "where": "shore" }
+        {
+          "object": "object.bush-round",
+          "density": 0.018,
+          "where": "forest"
+        },
+        {
+          "object": "object.rock-big",
+          "density": 0.003,
+          "where": "any"
+        },
+        {
+          "object": "object.stone",
+          "density": 0.012,
+          "where": "any"
+        },
+        {
+          "object": "object.twig",
+          "density": 0.02,
+          "where": "forest"
+        },
+        {
+          "object": "object.weed",
+          "density": 0.02,
+          "where": "clearing"
+        },
+        {
+          "object": "object.grass-tall",
+          "density": 0.05,
+          "where": "clearing"
+        },
+        {
+          "object": "object.flower-chamomile",
+          "density": 0.025,
+          "where": "clearing"
+        },
+        {
+          "object": "object.flower-poppy",
+          "density": 0.015,
+          "where": "clearing"
+        },
+        {
+          "object": "object.flower-cornflower",
+          "density": 0.015,
+          "where": "clearing"
+        },
+        {
+          "object": "object.flower-buttercup",
+          "density": 0.015,
+          "where": "clearing"
+        },
+        {
+          "object": "object.reeds",
+          "density": 0.25,
+          "where": "shore"
+        },
+        {
+          "object": "object.lily",
+          "density": 0.09,
+          "where": "lake"
+        }
       ],
-      "stream": { "width": [2, 3], "wander": 0.22 },
-      "lake": { "radius": [6, 9] }
+      "stream": {
+        "width": [
+          2,
+          3
+        ],
+        "wander": 0.22
+      },
+      "lake": {
+        "radius": [
+          6,
+          9
+        ]
+      }
     }
   ]
 }

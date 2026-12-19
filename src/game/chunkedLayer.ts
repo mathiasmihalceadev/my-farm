@@ -22,7 +22,12 @@ export const chunkKey = (cx: number, cy: number): string => `${cx},${cy}`;
  */
 export class ChunkedTileLayer {
   private readonly chunks = new Map<string, Phaser.Tilemaps.TilemapLayer>();
+  /** Animated tiles per chunk (water): each tile with its frames, cycled by animate(). */
+  private readonly animated = new Map<string, { tile: Phaser.Tilemaps.Tile; frames: number[] }[]>();
+  private frame = 0;
   private serial = 0;
+  /** Frames for animated tile IDs: tile ID → [frame 0 (itself), frame 1, ...]. */
+  animations: ReadonlyMap<number, number[]> = new Map();
 
   constructor(
     private readonly tilemap: Phaser.Tilemaps.Tilemap,
@@ -49,14 +54,25 @@ export class ChunkedTileLayer {
     if (!layer) return null;
     layer.setDepth(this.depth);
     const src = this.source;
+    const moving: { tile: Phaser.Tilemaps.Tile; frames: number[] }[] = [];
     if (src)
       for (let y = 0; y < h; y++)
         for (let x = 0; x < w; x++) {
           const gid = src(cx * this.size + x, cy * this.size + y);
-          if (gid > 0) layer.putTileAt(gid, x, y, false);
+          if (gid <= 0) continue;
+          const frames = this.animations.get(gid);
+          const tile = layer.putTileAt(frames ? frames[this.frame % frames.length]! : gid, x, y, false);
+          if (frames && tile) moving.push({ tile, frames });
         }
     this.chunks.set(chunkKey(cx, cy), layer);
+    if (moving.length) this.animated.set(chunkKey(cx, cy), moving);
     return layer;
+  }
+
+  /** Shows animation frame `frame` on every animated tile of the built chunks. */
+  animate(frame: number): void {
+    this.frame = frame;
+    for (const list of this.animated.values()) for (const a of list) a.tile.index = a.frames[frame % a.frames.length]!;
   }
 
   /** Streamed layers: builds the chunks in `wanted` that are missing and drops those not in `keep`. */
@@ -66,6 +82,7 @@ export class ChunkedTileLayer {
       if (keep.has(key)) continue;
       layer.destroy(true);
       this.chunks.delete(key);
+      this.animated.delete(key);
     }
   }
 
@@ -76,6 +93,7 @@ export class ChunkedTileLayer {
     if (!old) return;
     old.destroy(true);
     this.chunks.delete(key);
+    this.animated.delete(key);
     this.create(cx, cy);
   }
 
@@ -95,5 +113,6 @@ export class ChunkedTileLayer {
   destroy(): void {
     for (const layer of this.chunks.values()) layer.destroy(true);
     this.chunks.clear();
+    this.animated.clear();
   }
 }

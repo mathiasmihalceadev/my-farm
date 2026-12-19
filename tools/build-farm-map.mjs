@@ -380,6 +380,18 @@ for (let y = 1; y < H - 1; y++)
 // ---- v0.3: the north trail leads into the Codru (world.json links). Added last, so every ID above stays.
 collision[idx(OX + 17, 0)] = 0;
 zone('entry', 'from-codru', OX + 17, 2, 1, 1);
+// Lily pads on the pond (a tile of open water from the bank) and reeds along its shore.
+{
+  // (runs before the edge pass below, so the pond is still plain `water` here)
+  const W_ = gidOf('water');
+  const isW = (x, y) => inWorld(x, y) && ground[idx(x, y)] === W_;
+  for (let y = 1; y < H - 1; y++)
+    for (let x = 1; x < W - 1; x++) {
+      const r = rnd2();
+      if (isW(x, y) && isW(x + 1, y) && isW(x - 1, y) && isW(x, y + 1) && isW(x, y - 1) && r < 0.22) place('object.lily', x, y);
+      else if (ground[idx(x, y)] === gidOf('shore') && !owner[idx(x, y)] && !collision[idx(x, y)] && r < 0.3) place('object.reeds', x, y);
+    }
+}
 
 // Sort objects by anchor y so tools reading the file see draw order.
 objects.sort((a, b) => a.y - b.y || a.x - b.x);

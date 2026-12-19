@@ -89,6 +89,8 @@ interface CropView {
 
 /** Chunks around the camera that are built (ground layer, object sprites); a wider ring is kept before dropping. */
 const CHUNK_MARGIN = 1;
+/** How long each water animation frame shows (ms): slow, like a calm pond. */
+const WATER_FRAME_MS = 450;
 const CHUNK_KEEP = 2;
 
 /** Renders the current map, its objects and the player from simulation state; turns input into commands. */
@@ -122,6 +124,7 @@ export class WorldScene extends Phaser.Scene {
   private shownChunks = new Set<string>();
   private chunkRange = '';
   private objectsDirty = true;
+  private waterFrame = -1;
   private soilTiles = new Set<string>();
   private cropViews = new Map<string, CropView>();
   private renderedFarmRev = -1;
@@ -301,6 +304,7 @@ export class WorldScene extends Phaser.Scene {
     this.tileGids = this.collectTileGids(sets);
     const m = this.map;
     this.groundLayer = new ChunkedTileLayer(tm, tilesets, 'ground', DEPTH.ground, m.width, m.height, CHUNK, (x, y) => m.ground[y * m.width + x] ?? 0);
+    this.groundLayer.animations = this.tileAnimations(sets);
     this.soilLayer = new ChunkedTileLayer(tm, tilesets, 'soil', DEPTH.soil, m.width, m.height, CHUNK);
     // Placed paths and tilled soil never share a tile, so they share a depth.
     this.floorLayer = new ChunkedTileLayer(tm, tilesets, 'floor', DEPTH.soil, m.width, m.height, CHUNK);
@@ -386,6 +390,19 @@ export class WorldScene extends Phaser.Scene {
     const source = sources.find((m) => m.id === mapId);
     const refs = ((source?.map as { tilesets?: ({ firstgid: number; source?: string } & Partial<MapTileset>)[] } | undefined)?.tilesets ?? []);
     return refs.map((ref) => (ref.source ? { ...(source?.tilesets?.[ref.source] as MapTileset), firstgid: ref.firstgid } : (ref as MapTileset)));
+  }
+
+  /** Animated tiles from the tilesets: a tile `name` with frames `name@1`, `name@2`, ... (water). */
+  private tileAnimations(sets: MapTileset[]): Map<number, number[]> {
+    const byName = this.collectTileGids(sets);
+    const out = new Map<number, number[]>();
+    for (const [name, gid] of byName) {
+      if (name.includes('@')) continue;
+      const frames = [gid];
+      for (let k = 1; byName.has(`${name}@${k}`); k++) frames.push(byName.get(`${name}@${k}`)!);
+      if (frames.length > 1) out.set(gid, frames);
+    }
+    return out;
   }
 
   private collectTileGids(sets: MapTileset[]): Map<string, number> {
@@ -867,6 +884,12 @@ export class WorldScene extends Phaser.Scene {
     if (this.sim.state.player.mapId !== this.renderedMapId) this.buildMap();
     this.syncObjects();
     this.streamChunks();
+    // slow water: a new frame every WATER_FRAME_MS
+    const waterFrame = Math.floor(time / WATER_FRAME_MS);
+    if (waterFrame !== this.waterFrame) {
+      this.waterFrame = waterFrame;
+      this.groundLayer?.animate(waterFrame);
+    }
     this.syncFarm();
     this.syncFloor();
     this.syncWeather();
