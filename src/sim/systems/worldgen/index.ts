@@ -10,7 +10,7 @@ import type { MapSource } from '../map/map';
  *
  * Bump GENERATOR_VERSION when the output for the same seed changes (saves record it).
  */
-export const GENERATOR_VERSION = 2;
+export const GENERATOR_VERSION = 3;
 export const CHUNK = 32;
 /** Object IDs: chunk index × this + a counter within the chunk (stable per chunk). */
 const IDS_PER_CHUNK = 4096;
@@ -199,6 +199,18 @@ function groundType(shape: RegionShape, x: number, y: number): string {
  * Fills one chunk: ground and collision into the region arrays, objects appended (IDs stable per chunk).
  * Exported for tests and timing; generateRegion calls it for every chunk.
  */
+const NEIGHBOURS: readonly (readonly [number, number])[] = [
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+];
+
+/** Lake water with water on all four sides. */
+function calmAt(shape: RegionShape, x: number, y: number): boolean {
+  return shape.isLake(x, y) && NEIGHBOURS.every(([dx, dy]) => shape.isWater(x + dx, y + dy));
+}
+
 export function generateChunk(
   content: Content,
   shape: RegionShape,
@@ -249,22 +261,24 @@ export function generateChunk(
       const b = shape.base(x, y);
       if (b === 'path') continue;
       const forest = shape.isForest(x, y);
-      // lily pads keep a tile of open water from the bank
-      const calm = b === 'water' && shape.isLake(x, y) && [[0, -1], [1, 0], [0, 1], [-1, 0]].every(([dx, dy]) => shape.isWater(x + dx!, y + dy!));
+      // lily pads keep a tile of open water from the bank; reeds and rocks stand in the water along it
+      const calm = b === 'water' && calmAt(shape, x, y);
+      const bank = b === 'water' && !calm && NEIGHBOURS.some(([dx, dy]) => !shape.isWater(x + dx, y + dy));
       for (let k = 0; k < scatter.length; k++) {
         const s = scatter[k]!;
         const ok =
-          s.where === 'lake' ? calm : s.where === 'any' ? b === 'grass' : s.where === 'shore' ? b === 'shore' : b === 'grass' && (s.where === 'forest') === forest;
+          s.where === 'lake' ? calm : s.where === 'bank' ? bank : s.where === 'any' ? b === 'grass' : s.where === 'shore' ? b === 'shore' : b === 'grass' && (s.where === 'forest') === forest;
         if (!ok || rand3(shape.seed + 100 + k, x, y) >= s.density) continue;
         const def = content.objects.get(s.object);
         const fw = def ? Math.max(1, Math.round(def.collision.w / 16)) : 1;
         const fh = def ? Math.max(1, Math.round(def.collision.h / 16)) : 1;
         if (fw > 1 || fh > 1) {
-          // a big object stays inside its chunk, on free grass, off the trail
+          // a big object stays inside its chunk, on free grass (or calm water, for the lake), off the trail
           if (x + fw > Math.min(W - 1, x0 + CHUNK) || y + fh > Math.min(H - 1, y0 + CHUNK)) break;
           let free = true;
           for (let yy = y; yy < y + fh && free; yy++)
-            for (let xx = x; xx < x + fw && free; xx++) free = !taken.has(yy * W + xx) && shape.base(xx, yy) === 'grass' && !shape.treeAt(xx, yy) && !shape.nearTrail(xx, yy, 0);
+            for (let xx = x; xx < x + fw && free; xx++)
+              free = !taken.has(yy * W + xx) && (s.where === 'lake' ? calmAt(shape, xx, yy) : shape.base(xx, yy) === 'grass' && !shape.treeAt(xx, yy) && !shape.nearTrail(xx, yy, 0));
           if (!free) break;
         } else if (shape.nearTrail(x, y, 0)) break;
         put(s.object, x, y);

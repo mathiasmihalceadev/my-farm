@@ -983,6 +983,126 @@
         "h": 16
       },
       "solid": false
+    },
+    {
+      "id": "object.lily-pink",
+      "sprite": "water/lily-pink",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.lily-white",
+      "sprite": "water/lily-white",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.lily-cluster",
+      "sprite": "water/lily-cluster",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.cattail",
+      "sprite": "water/cattail",
+      "size": [
+        24,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.cattail-big",
+      "sprite": "water/cattail-big",
+      "size": [
+        40,
+        40
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.water-rock-small",
+      "sprite": "water/rock-small",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.water-rock",
+      "sprite": "water/rock",
+      "size": [
+        24,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.log-floating",
+      "sprite": "water/log",
+      "size": [
+        32,
+        24
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "solid": false
     }
   ]
 }

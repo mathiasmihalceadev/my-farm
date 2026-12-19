@@ -85,6 +85,8 @@ export class BootScene extends Phaser.Scene {
       for (const name of fruitOverlaySprites(grown.sprite, tree.fruit.max))
         if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
     }
+    // ambient ripple rings on water: three 24×16 frames
+    if (hasAsset(assetPath.sprite('fx/ripple'))) this.load.spritesheet(textureKey.sprite('fx/ripple'), assetPath.sprite('fx/ripple'), { frameWidth: 24, frameHeight: 16 });
     for (const name of ['coin', 'title', 'logo']) if (hasAsset(assetPath.ui(name))) this.load.image(textureKey.ui(name), assetPath.ui(name));
     for (const item of this.content.items.values()) {
       if (hasAsset(assetPath.item(item.id))) this.load.image(textureKey.item(item.id), assetPath.item(item.id));

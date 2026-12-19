@@ -36,6 +36,7 @@ import { DEPTH, GAME_HEIGHT, GAME_WIDTH, REG, TILE } from '../config';
 import { nightFactor } from '../dayNight';
 import { cameraBounds, followZoom } from '../scaling';
 import { AnimalsView } from '../animalsView';
+import { WaterRipples } from '../waterFx';
 import { ChunkedTileLayer, chunkKey, type MapTileset } from '../chunkedLayer';
 import type { UIScene } from './UIScene';
 
@@ -125,6 +126,7 @@ export class WorldScene extends Phaser.Scene {
   private chunkRange = '';
   private objectsDirty = true;
   private waterFrame = -1;
+  private ripples?: WaterRipples;
   private soilTiles = new Set<string>();
   private cropViews = new Map<string, CropView>();
   private renderedFarmRev = -1;
@@ -369,7 +371,8 @@ export class WorldScene extends Phaser.Scene {
       const def = defs.get(id);
       if (!def) continue;
       const [x, y] = key.split(',').map(Number) as [number, number];
-      const same = (nx: number, ny: number) => paths[`${nx},${ny}`] === id;
+      // the same path, or the map's own dirt path: placed paths run on into it without an edge
+      const same = (nx: number, ny: number) => paths[`${nx},${ny}`] === id || this.isMapPath(nx, ny);
       const mask = (same(x, y - 1) ? 0 : 1) | (same(x + 1, y) ? 0 : 2) | (same(x, y + 1) ? 0 : 4) | (same(x - 1, y) ? 0 : 8);
       const gid = this.tileGids.get(`${def.tile}-${mask}`) ?? this.tileGids.get(def.tile);
       if (gid && layer) {
@@ -380,6 +383,32 @@ export class WorldScene extends Phaser.Scene {
         this.floorImages.set(key, this.add.image(x * TILE, y * TILE, textureKey.floor(def.tile)).setOrigin(0).setDepth(DEPTH.soil));
       }
     }
+    // Dirt-path tiles of the map next to a placed path lose their edge on that side too:
+    // redrawn on the floor layer with a mask that counts placed paths as path.
+    const pathAt = (ax: number, ay: number) => this.isMapPath(ax, ay) || !!paths[`${ax},${ay}`];
+    const joints = new Set<string>();
+    for (const key of Object.keys(paths)) {
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        const nk = `${nx},${ny}`;
+        if (joints.has(nk) || paths[nk] || !this.isMapPath(nx, ny)) continue;
+        joints.add(nk);
+        const mask = (pathAt(nx, ny - 1) ? 0 : 1) | (pathAt(nx + 1, ny) ? 0 : 2) | (pathAt(nx, ny + 1) ? 0 : 4) | (pathAt(nx - 1, ny) ? 0 : 8);
+        const gid = this.tileGids.get(`path-dirt-${mask}`);
+        if (gid && layer) {
+          layer.putTileAt(gid, nx, ny);
+          this.floorTiles.add(nk);
+        }
+      }
+    }
+  }
+
+  /** A dirt-path tile drawn in the map itself (not a placed path). */
+  private isMapPath(x: number, y: number): boolean {
+    const m = this.map;
+    return x >= 0 && y >= 0 && x < m.width && y < m.height && m.path[y * m.width + x] === 1;
   }
 
   // ------------------------------------------------------------------ soil and crops
@@ -890,6 +919,7 @@ export class WorldScene extends Phaser.Scene {
       this.waterFrame = waterFrame;
       this.groundLayer?.animate(waterFrame);
     }
+    (this.ripples ??= new WaterRipples(this)).update(time, this.map, this.cameras.main.worldView);
     this.syncFarm();
     this.syncFloor();
     this.syncWeather();

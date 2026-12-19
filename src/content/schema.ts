@@ -301,8 +301,8 @@ export const BiomeSchema = z.object({
   forest: z.object({ scale: z.number().positive(), threshold: chance }),
   /** One tree candidate per `cell`×`cell` tiles (natural spacing), kept with the chance for its area. */
   trees: z.object({ cell: z.number().int().min(2), inForest: chance, inClearing: chance, types: weighted(objectId) }),
-  /** Small things scattered per tile: forest floor, clearings, anywhere, along water (shore), or on a lake. */
-  scatter: z.array(z.object({ object: objectId, density: chance, where: z.enum(['forest', 'clearing', 'any', 'shore', 'lake']) })),
+  /** Small things scattered per tile: forest floor, clearings, anywhere, on the shore, on calm lake water, or in the water along the bank. */
+  scatter: z.array(z.object({ object: objectId, density: chance, where: z.enum(['forest', 'clearing', 'any', 'shore', 'lake', 'bank']) })),
   /** A stream crossing the region from north to south; `wander` = how far it bends (fraction of the width). */
   stream: z.object({ width: z.tuple([z.number().int().positive(), z.number().int().positive()]), wander: chance }).optional(),
   lake: z.object({ radius: z.tuple([z.number().int().positive(), z.number().int().positive()]) }).optional(),

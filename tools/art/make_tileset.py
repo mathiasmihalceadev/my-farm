@@ -211,7 +211,10 @@ def soil(mask, seed, wet=False):
 
 def placed_path(kind, mask, seed):
     """Player-made paths, drawn like the dirt path: soft, uneven edges with grass leaning in.
-    Straw: packed earth strewn with hay. Wood: planks set in earth. Stone: cobbles set in earth."""
+    Straw: exactly the map's dirt path (same pixels, so the two join seamlessly).
+    Wood: planks set in earth. Stone: cobbles set in earth."""
+    if kind == "straw":
+        return path(mask, 40 + mask)
     r = random.Random(seed)
     under = grass(seed + 400, base=2, blades=40)
     t = blank()
@@ -244,23 +247,10 @@ def placed_path(kind, mask, seed):
                     lit = -(dx_ * .6 + dy_ * .8)
                     c = rc("stone", 5 if lit > .45 else (4 if lit > 0 else (3 if dd < .7 else 2)))
             put(t, x, y, c)
-    if kind == "straw":
-        # hay strands lying every which way on the earth
-        dirs = [(1, 0), (1, 1), (0, 1), (1, -1), (2, 1), (1, 2)]
-        for _ in range(13):
-            x, y = r.randrange(T), r.randrange(T)
-            dx, dy = r.choice(dirs)
-            n = r.randint(2, 4)
-            shade = r.choice([3, 4, 4, 5])
-            for k in range(n):
-                px, py = x + (dx * k) // max(1, abs(dx) + abs(dy) - 1), y + (dy * k) // max(1, abs(dx) + abs(dy) - 1)
-                if 0 <= px < T and 0 <= py < T and D(px, py) >= 2.0:
-                    put(t, px, py, rc("straw", shade if k else max(1, shade - 2)))
-    else:
-        for _ in range(3):  # pebbles in the earth
-            x, y = r.randrange(T - 1), r.randrange(T - 1)
-            if 1.8 <= D(x, y) < 2.6:
-                put(t, x, y, rc("stone", 4)); put(t, x + 1, y, rc("path", 1))
+    for _ in range(3):  # pebbles in the earth
+        x, y = r.randrange(T - 1), r.randrange(T - 1)
+        if 1.8 <= D(x, y) < 2.6:
+            put(t, x, y, rc("stone", 4)); put(t, x + 1, y, rc("path", 1))
     # grass tufts leaning into the edge, as on the dirt path
     for y in range(T):
         for x in range(T):

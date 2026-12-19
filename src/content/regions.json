@@ -115,9 +115,49 @@
           "where": "shore"
         },
         {
-          "object": "object.lily",
-          "density": 0.09,
+          "object": "object.log-floating",
+          "density": 0.006,
           "where": "lake"
+        },
+        {
+          "object": "object.lily-pink",
+          "density": 0.03,
+          "where": "lake"
+        },
+        {
+          "object": "object.lily-white",
+          "density": 0.03,
+          "where": "lake"
+        },
+        {
+          "object": "object.lily-cluster",
+          "density": 0.04,
+          "where": "lake"
+        },
+        {
+          "object": "object.lily",
+          "density": 0.04,
+          "where": "lake"
+        },
+        {
+          "object": "object.cattail-big",
+          "density": 0.05,
+          "where": "bank"
+        },
+        {
+          "object": "object.cattail",
+          "density": 0.12,
+          "where": "bank"
+        },
+        {
+          "object": "object.water-rock",
+          "density": 0.025,
+          "where": "bank"
+        },
+        {
+          "object": "object.water-rock-small",
+          "density": 0.04,
+          "where": "bank"
         }
       ],
       "stream": {
