@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import type { Content } from '../../content';
 import type { I18n, I18nKey } from '../../i18n';
-import { calendarOf, formatClock, taskProgress, type Simulation } from '../../sim';
+import { calendarOf, formatClock, questProgress, taskProgress, type Simulation } from '../../sim';
 import { playSfx } from '../audio';
 import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
 import { ChestView } from '../ui/chestView';
 import { CookingView } from '../ui/cookingView';
+import { DialogView } from '../ui/dialogView';
 import { FishingView } from '../ui/fishingView';
 import { MapView } from '../ui/mapView';
 import { InventoryView } from '../ui/inventoryView';
@@ -67,6 +68,9 @@ export class UIScene extends Phaser.Scene {
   private chest!: ChestView;
   private map!: MapView;
   private cooking!: CookingView;
+  private talk!: DialogView;
+  private journal!: Phaser.GameObjects.Container;
+  private journalRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
   private fishing!: FishingView;
   private moneyText!: Phaser.GameObjects.Text;
   private targets = new Map<string, () => Rect | null>();
@@ -121,6 +125,7 @@ export class UIScene extends Phaser.Scene {
     this.chest = new ChestView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.map = new MapView(kit, this.sim, this.i18n, this.content);
     this.cooking = new CookingView(kit, this.sim, this.i18n, this.content, hideHotbar);
+    this.talk = new DialogView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.fishing = new FishingView(kit, this.sim, (x, y) => {
       const wv = this.scene.get('World').cameras.main.worldView;
       return { x: x - wv.x, y: y - wv.y };
@@ -133,12 +138,13 @@ export class UIScene extends Phaser.Scene {
     kb.addKey(K.ENTER).on('down', () => {
       if (this.quitConfirm.isOpen) this.quitConfirm.answer(true);
       else if (this.dialog.visible) this.confirmSleep();
+      else if (this.talk.isOpen) this.talk.advance();
     });
     kb.addKey(K.Y).on('down', () => this.dialog.visible && this.confirmSleep());
     kb.addKey(K.ESC).on('down', () => this.onEscape());
     kb.addKey(K.N).on('down', () => this.dialog.visible && this.closeDialog());
     kb.addKey(K.E).on('down', () => {
-      if (this.menuOpen) return;
+      if (this.menuOpen || this.talk.isOpen) return;
       if (this.shop.isOpen || this.chest.isOpen || this.cooking.isOpen) this.openPanel()?.close();
       else if (!this.dialog.visible && !this.sleeping) this.inventory.toggle();
     });
@@ -146,7 +152,7 @@ export class UIScene extends Phaser.Scene {
       if (!this.menuOpen) this.toggleTasks();
     });
     kb.addKey(K.M).on('down', () => {
-      if (this.menuOpen || this.dialog.visible || this.sleeping) return;
+      if (this.menuOpen || this.dialog.visible || this.sleeping || this.talk.isOpen) return;
       const other = this.openPanel();
       if (other && other !== this.map) return;
       this.map.toggle();
@@ -213,6 +219,26 @@ export class UIScene extends Phaser.Scene {
         const key = e.first ? 'notice.fishFirst' : e.record ? 'notice.fishRecord' : 'notice.fishCaught';
         this.showNotice(this.i18n.t(key, { fish: name, size: e.size }));
       }),
+      this.sim.events.on('questAccepted', (e) => {
+        this.tasksDirty = true;
+        this.showNotice(this.i18n.t('notice.questAccepted', { quest: this.i18n.t(`quests.${e.quest}.title` as I18nKey) }));
+      }),
+      this.sim.events.on('questProgressed', (e) => {
+        this.tasksDirty = true;
+        this.showNotice(this.i18n.t('notice.questProgress', { quest: this.i18n.t(`quests.${e.quest}.title` as I18nKey), progress: e.progress, goal: e.goal }));
+      }),
+      this.sim.events.on('questCompleted', (e) => {
+        this.tasksDirty = true;
+        playSfx(this, 'sfx_task', 0.6);
+        const quest = this.i18n.t(`quests.${e.quest}.title` as I18nKey);
+        this.showNotice(e.money > 0 ? this.i18n.t('notice.questCompletedMoney', { quest, money: e.money }) : this.i18n.t('notice.questCompleted', { quest }));
+      }),
+      this.sim.events.on('recipeLearned', (e) => {
+        const r = this.content.recipes.get(e.recipe);
+        if (r) this.time.delayedCall(1600, () => this.showNotice(this.i18n.t('notice.recipeLearned', { dish: this.i18n.t(`items.${r.output.item}` as I18nKey) })));
+      }),
+      this.sim.events.on('escortStarted', (e) => this.showNotice(this.i18n.t('notice.escortStarted', { name: this.i18n.t(`npc.${e.npc}.name` as I18nKey) }))),
+      this.sim.events.on('inventoryChanged', () => (this.tasksDirty = true)),
       this.sim.events.on('dishCooked', (e) => this.showNotice(this.i18n.t('notice.dishCooked', { dish: this.i18n.t(`items.${e.item}` as I18nKey) }))),
       this.sim.events.on('wateringCanEmpty', () => this.showNotice(this.i18n.t('notice.canEmpty'))),
       this.sim.events.on('shopClosedNotice', (e) =>
@@ -267,6 +293,8 @@ export class UIScene extends Phaser.Scene {
       tasksOpen: () => this.tasksPanel.visible,
       mapOpen: () => this.map.isOpen,
       cookingOpen: () => this.cooking.isOpen,
+      talkOpen: () => this.talk.isOpen,
+      talkText: () => (this.talk.isOpen ? this.talk.text : ''),
       fishingPhase: () => this.sim.state.fishing.action?.phase ?? null,
       reelShown: () => this.fishing.isShown,
       money: () => this.moneyText.text,
@@ -317,7 +345,7 @@ export class UIScene extends Phaser.Scene {
 
   /** The open menu panel (shop, chest or inventory), if any. */
   private openPanel(): Panel | undefined {
-    return [this.map, this.shop, this.chest, this.cooking, this.inventory].find((p) => p.isOpen);
+    return [this.talk, this.map, this.shop, this.chest, this.cooking, this.inventory].find((p) => p.isOpen);
   }
 
   /** True if the pointer is over UI that takes the click (the world then ignores it). */
@@ -328,6 +356,8 @@ export class UIScene extends Phaser.Scene {
     if (this.dialog.visible || this.openPanel() || this.menuOpen) return true;
     const r = this.tasksRect;
     if (this.tasksPanel.visible && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return true;
+    const j = this.journalRect;
+    if (this.journal.visible && x >= j.x && y >= j.y && x < j.x + j.w && y < j.y + j.h) return true;
     const d = this.debugRect;
     if (this.debugMenu.visible && x >= d.x && y >= d.y && x < d.x + d.w && y < d.y + d.h) return true;
     return this.inventory.covers(x, y);
@@ -470,7 +500,45 @@ export class UIScene extends Phaser.Scene {
       this.taskRows.push({ id: task.id, check, name, progress, reward });
     });
     this.tasksPanel = this.add.container(0, 0, children).setDepth(70).setVisible(false);
+    this.journal = this.add.container(0, 0).setDepth(70).setVisible(false);
     this.refreshTasks();
+  }
+
+  /** Quest journal under the tasks: each quest taken, who gave it and how far along it is. */
+  private refreshJournal(): void {
+    this.journal.removeAll(true);
+    const s = this.sim.state.quests;
+    const active = Object.keys(s.active)
+      .map((id) => this.content.quests.get(id))
+      .filter((q) => !!q);
+    const x = this.tasksRect.x;
+    const y = this.tasksRect.y + this.tasksRect.h + 4;
+    const w = 196;
+    const rows: Phaser.GameObjects.GameObject[] = [];
+    let ry = y + 22;
+    if (!active.length) {
+      rows.push(this.text(x + 6, ry, this.i18n.t('journal.empty'), 6, '#6e5a44').setWordWrapWidth(w - 12));
+      ry += 18;
+    }
+    for (const q of active) {
+      const progress = questProgress(this.sim, q);
+      const ready = progress.every((p) => p.have >= p.need);
+      rows.push(this.text(x + 6, ry, this.i18n.t(`quests.${q.id}.title` as I18nKey), 7, ready ? '#5a6a24' : '#2b1a10'));
+      const from = this.i18n.t('journal.from', { npc: this.i18n.t(`npc.${q.giver}.name` as I18nKey) });
+      rows.push(this.text(x + w - 6, ry + 1, from, 6, '#6e5a44').setOrigin(1, 0));
+      const goal = this.text(x + 10, ry + 10, this.i18n.t(`quests.${q.id}.goal` as I18nKey), 6, '#4b3a2a').setWordWrapWidth(w - 50);
+      rows.push(goal);
+      const count = progress.map((p) => `${p.have}/${p.need}`).join(' · ');
+      if (q.goal.type !== 'escort') rows.push(this.text(x + w - 6, ry + 10, count, 6, ready ? '#5a6a24' : '#8a6a20').setOrigin(1, 0));
+      ry += 12 + Math.max(10, Math.ceil(goal.height)) + 3;
+    }
+    if (s.done.length) {
+      rows.push(this.text(x + 6, ry, this.i18n.t('journal.done', { count: s.done.length }), 6, '#6e5a44'));
+      ry += 10;
+    }
+    const h = ry - y + 6;
+    this.journalRect = { x, y, w, h };
+    this.journal.add([this.panel(x, y, w, h), this.text(x + 6, y + 4, this.i18n.t('journal.title'), 9), ...rows]);
   }
 
   private toggleTasks(): void {
@@ -483,6 +551,8 @@ export class UIScene extends Phaser.Scene {
 
   private refreshTasks(): void {
     this.tasksDirty = false;
+    this.journal.setVisible(this.tasksPanel.visible);
+    if (this.tasksPanel.visible) this.refreshJournal();
     for (const row of this.taskRows) {
       const p = taskProgress(this.sim, row.id);
       const bx = this.tasksRect.x + 6;
@@ -631,6 +701,7 @@ export class UIScene extends Phaser.Scene {
       },
       { label: () => this.i18n.t('debug.growTrees'), run: () => this.sim.dispatch({ type: 'debugGrowTrees' }) },
       { label: () => this.i18n.t('debug.animalProducts'), run: () => this.sim.dispatch({ type: 'debugAnimalProducts' }) },
+      { label: () => this.i18n.t('debug.summonNpcs'), run: () => this.sim.dispatch({ type: 'debugSummonNpcs' }) },
       {
         label: () => this.i18n.t('debug.saveNow'),
         run: () => void saveGame(this, this.sim).catch(() => this.showNotice(this.i18n.t('notice.saveFailed'))),
@@ -686,6 +757,9 @@ export class UIScene extends Phaser.Scene {
   override update(time: number): void {
     this.refreshHud();
     this.fishing.update(time);
+    this.talk.update(time, this.game.loop.delta);
+    // notices rise above the conversation box while someone is talking
+    this.notice.setY(this.talk.isOpen ? -62 : 0);
     if (this.tasksDirty && this.tasksPanel.visible) this.refreshTasks();
     this.map.update();
     this.menuShade.setVisible(this.menuOpen);

@@ -43,6 +43,7 @@ interface StockRow {
 /** The cart window: buy tab (stock list) and sell tab (the inventory). Opened and closed by the simulation's shop state. */
 export class ShopView implements Panel {
   private readonly scene: Phaser.Scene;
+  private title!: Phaser.GameObjects.Text;
   private container!: Phaser.GameObjects.Container;
   private rect!: Rect;
   private buyLayer!: Phaser.GameObjects.Container;
@@ -95,8 +96,8 @@ export class ShopView implements Panel {
     const y = Math.floor((GAME_HEIGHT - h) / 2) - 12;
     this.rect = { x, y, w, h };
     const bg = this.kit.panel(x, y, w, h);
-    const title = this.kit.text(x + 8, y + 4, this.i18n.t('shop.title'), 9);
-    this.container = this.scene.add.container(0, 0, [bg, title]).setDepth(60).setVisible(false);
+    this.title = this.kit.text(x + 8, y + 4, this.i18n.t('shop.title'), 9);
+    this.container = this.scene.add.container(0, 0, [bg, this.title]).setDepth(60).setVisible(false);
     this.setMoney = makeCoins(this.kit, this.container, x + 8, y + 24, 8);
 
     // Close button (top right).
@@ -226,6 +227,8 @@ export class ShopView implements Panel {
       this.shop = shop;
       this.buildRows(shop);
     }
+    // the cart, or the person who sells (the travelling merchant)
+    this.title.setText(shop.npc ? this.i18n.t(`npc.${shop.npc}.name` as I18nKey) : this.i18n.t('shop.title'));
     this.container.setVisible(true);
     this.onVisible(true);
     this.showTab('buy');

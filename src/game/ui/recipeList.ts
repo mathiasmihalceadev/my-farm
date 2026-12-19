@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { Content, RecipeDef } from '../../content';
 import type { I18n, I18nKey } from '../../i18n';
-import { craftProblem, inputCount, type Simulation } from '../../sim';
+import { craftProblem, inputCount, isRecipeKnown, type Simulation } from '../../sim';
 import { playSfx } from '../audio';
 import { textureKey } from '../assets';
 import { fitText } from './widgets';
@@ -16,7 +16,9 @@ interface RecipeCard {
   rect: Rect;
   bg: Phaser.GameObjects.Graphics;
   icon: Phaser.GameObjects.Image;
+  label: Phaser.GameObjects.Text;
   inputs: Phaser.GameObjects.Text[];
+  inputIcons: Phaser.GameObjects.Image[];
 }
 
 export interface RecipeListOptions {
@@ -89,16 +91,18 @@ export class RecipeList {
       fitText(label, rect.w - 21);
       const parts: Phaser.GameObjects.GameObject[] = [bg, icon, label];
       const step = Math.min(34, Math.floor((cw - 20) / Math.max(1, recipe.inputs.length)));
+      const inputIcons: Phaser.GameObjects.Image[] = [];
       const inputs = recipe.inputs.map((input, j) => {
         const ix = rect.x + 19 + j * step;
         const small = scene.add.image(ix + 4, rect.y + ch - 4, textureKey.item(inputIcon(content, input))).setScale(0.5);
         const t = kit.text(ix + 10, rect.y + ch - 4, '', 6).setOrigin(0, 0.5);
         parts.push(small, t);
+        inputIcons.push(small);
         return t;
       });
       layer.add(parts);
       kit.target(`${this.o.targetPrefix}.${recipe.id}`, () => (this.o.shown() && this.page === page ? rect : null));
-      return { recipe, page, parts, rect, bg, icon, inputs };
+      return { recipe, page, parts, rect, bg, icon, label, inputs, inputIcons };
     });
     // Pager: ‹ 1/3 › on the bottom line, right-aligned (the tooltip uses the left).
     const py = pagerY - 2;
@@ -145,7 +149,14 @@ export class RecipeList {
     const slots = sim.state.inventory.slots;
     for (const card of this.cards) {
       if (card.page !== this.page) continue;
-      const ok = craftProblem(content, slots, card.recipe) === null;
+      // a recipe not learned yet shows as a dark shape with "???"
+      const known = isRecipeKnown(sim, card.recipe);
+      card.label.setText(known ? this.name(card.recipe.output.item) : '???');
+      if (known) fitText(card.label, card.rect.w - 21);
+      card.icon.setTint(known ? 0xffffff : 0x20150d);
+      card.inputIcons.forEach((i) => i.setVisible(known));
+      card.inputs.forEach((t) => t.setVisible(known));
+      const ok = known && craftProblem(content, slots, card.recipe) === null;
       const { x, y, w, h } = card.rect;
       const hover = this.hover === card;
       card.bg.clear();
@@ -165,6 +176,7 @@ export class RecipeList {
 
   private describe(card: RecipeCard | null): string {
     if (!card) return '';
+    if (!isRecipeKnown(this.o.sim, card.recipe)) return this.o.i18n.t('craft.locked');
     const name = this.name(card.recipe.output.item);
     const tags = card.recipe.inputs.filter((i) => 'tag' in i).map((i) => this.o.i18n.t(`tags.${(i as { tag: string }).tag}` as I18nKey));
     const problem = craftProblem(this.o.content, this.o.sim.state.inventory.slots, card.recipe);

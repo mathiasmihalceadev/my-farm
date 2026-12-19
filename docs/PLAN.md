@@ -153,7 +153,7 @@ The full plan (features, six stages, decisions) is the owner's doc "My Farm – 
 - Accepted when: unit tests for zones, daily forage, picking, morning finds, poison, nettles, fog and its
   save, wild bushes fruiting; a browser test picking a find, getting stung and opening and closing the map.
 
-## Stage 3 — Fishing and cooking (on `v0.3-stage3`)
+## Stage 3 — Fishing and cooking (done on `v0.3-stage3`)
 - Fishing rod (cart, 250) and good rod (1800, wider bar, quicker bites); bait (worms) used automatically.
 - Cast with left click towards water (up to 3 tiles) or Space ahead; wait for the "!", strike in time; the
   mini-game: hold to lift the green bar and keep the fish inside until the catch fills.
@@ -166,3 +166,16 @@ The full plan (features, six stages, decisions) is the owner's doc "My Farm – 
 - Accepted when: unit tests for casting, reach, bites, the mini-game catch and escape, junk, bait,
   determinism, save, the fish tables, water kinds on the farm and in the Codru, cooking stations, tag inputs
   and lit fires going out; a browser test catching a fish in the farm pond and grilling it at a campfire.
+
+## Stage 4 — People and quests (on `v0.3-stage4`)
+- Six people in the Codru with their own places and days: Vasile the forester (by the trail, Mon-Sat), Granny
+  Floarea the herb woman (a clearing, Mon/Wed/Fri/Sat), Toma the fisherman (the lake shore, every day), Ilie the
+  shepherd (rocky hill, Tue/Thu/Sat/Sun), Haralambie the travelling merchant (stall by the trail, Fri-Sun), and
+  Ionuț, the lost grandson, who appears only for his quest (and Albița the goat for hers).
+- Right click to talk: portrait with moods, name and friendship hearts, typed lines, answers; time pauses.
+- Ten quests: worms for a rod, a pike (fish in brine recipe), the Old Catfish; beech wood and brambles for the
+  forester; herbs (herbal tea) then the lost child for the herb woman; the runaway goat and hay for the shepherd;
+  the merchant's parcel to the forester (sarmale). "!" and "?" over heads and on the map; journal under the tasks (T).
+- The merchant's shop: the good rod, truffles, strawberry seeds, saplings, clay, bait.
+- Accepted when: unit tests for places, hours, strolling, talking, friendship, each kind of quest, the merchant's
+  shop, saves and locked recipes; a browser test taking the fisherman's quest and handing in the worms.

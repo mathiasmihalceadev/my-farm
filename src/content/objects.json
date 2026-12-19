@@ -1869,6 +1869,24 @@
       ],
       "fenceJoin": true,
       "light": true
+    },
+    {
+      "id": "object.merchant-stall",
+      "sprite": "places/merchant-stall",
+      "size": [
+        48,
+        48
+      ],
+      "collision": {
+        "x": -24,
+        "y": -14,
+        "w": 48,
+        "h": 14
+      },
+      "shadow": [
+        44,
+        6
+      ]
     }
   ]
 }

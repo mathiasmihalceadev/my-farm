@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { Content } from '../../content';
 import type { I18n, I18nKey } from '../../i18n';
-import { fogGrid, isPath, isWater, objectsOf, type Simulation } from '../../sim';
+import { questMarker, fogGrid, isPath, isWater, objectsOf, type Simulation } from '../../sim';
 import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { playSfx } from '../audio';
@@ -208,6 +208,11 @@ export class MapView implements Panel {
       if (z.type === 'exit') add(MARKER.house, cx, cy);
       else if (z.type === 'water' && z.name === 'lake') add(MARKER.fish, cx, cy);
       else if (z.type === 'door') add(MARKER.house, cx, cy);
+    }
+    // people out today; a "?" for someone with a quest to offer or to hand in
+    for (const a of Object.values(this.sim.state.npcs.actors)) {
+      if (a.mapId !== mapId) continue;
+      add(questMarker(this.sim, a.id) ? MARKER.question : MARKER.npc, Math.floor(a.x / ts), Math.floor((a.y - 1) / ts));
     }
   }
 }

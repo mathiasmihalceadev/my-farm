@@ -265,6 +265,8 @@ export const RecipeDefSchema = z.object({
   inputs: z.array(recipeInput).min(1),
   /** Cooked at this station (campfire, oven) instead of in the crafting tab. */
   station: id('station').optional(),
+  /** Unknown until learned (a quest reward); others are known from the start. */
+  locked: z.boolean().optional(),
 });
 
 /** Cooking stations: right click lights the fire (it burns until morning) and opens the station's recipes. */
@@ -334,9 +336,11 @@ export const RecipesSchema = z.object({ recipes: z.array(RecipeDefSchema) });
 export const ShopDefSchema = z.object({
   id: id('shop'),
   /** Right click on this object (with the player at the zone) opens the shop. */
-  object: objectId,
+  object: objectId.optional(),
   /** Zone type the player must stand on or next to. */
-  zone: z.string().min(1),
+  zone: z.string().min(1).optional(),
+  /** Or: a person who sells (the travelling merchant), opened from the conversation with them. */
+  npc: id('npc').optional(),
   openMinute: minute,
   closeMinute: minute,
   /** Items for sale at their `buyPrice`; unlimited stock. */
@@ -466,7 +470,83 @@ export const TaskDefSchema = z.object({
 });
 export const TasksSchema = z.object({ tasks: z.array(TaskDefSchema) });
 
+const spotKind = z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket']);
+/** People of the world (npcs.json): where they stand, when they are there, how they look. */
+export const NpcDefSchema = z.object({
+  id: id('npc'),
+  /** Character sheet under public/assets/sprites with its JSON (idle and walk rows). */
+  sprite: spritePath,
+  /** Dialogue portrait ui/portraits/<name>.png: frames neutral, happy, worried. Absent: no portrait (an animal). */
+  portrait: z.string().regex(/^[a-z0-9-]+$/).optional(),
+  map: id('map'),
+  /**
+   * Their place, found once from the world seed: a free tile of this kind reachable from the way in, with
+   * `footprint` tiles free from it to the right and down (room for a stall), and how far (tiles) they stroll from it.
+   */
+  spot: z.object({
+    where: spotKind,
+    wander: z.number().int().min(0).default(3),
+    footprint: z.tuple([z.number().int().positive(), z.number().int().positive()]).default([1, 1]),
+    /** How far from the way in (tiles): near enough to find, far enough to walk to. */
+    distance: z.tuple([z.number().int().min(0), z.number().int().positive()]).default([16, 1000]),
+  }),
+  /** An object set up beside their place once (the merchant's stall), `dx`/`dy` tiles from it; talking to it talks to them. */
+  prop: z.object({ object: objectId, dx: z.number().int(), dy: z.number().int() }).optional(),
+  /** When they are there: weekdays (0 = Monday; absent = every day) and hours. Empty: only while a quest needs them. */
+  schedule: z.array(z.object({ days: z.array(z.number().int().min(0)).optional(), from: minute, to: minute })).default([]),
+  /** Walking speed in px per second. */
+  speed: z.number().positive().default(26),
+  /** Number of greeting lines `npc.<id>.greet.<n>` (one a day, in turn) and of lines once all their quests are done. */
+  greetings: z.number().int().min(1),
+  after: z.number().int().min(0).default(0),
+});
+export const NpcsSchema = z.object({
+  rules: z.object({
+    /** Friendship points: the most, per heart, and for the first talk of a day. */
+    friendshipMax: z.number().int().positive(),
+    perHeart: z.number().int().positive(),
+    talkFriendship: z.number().int().min(0),
+    /** An escorted companion is close enough to its goal within this many tiles. */
+    escortReach: z.number().positive(),
+  }),
+  npcs: z.array(NpcDefSchema),
+});
+
+/** Quests (quests.json): a person asks for something, the journal (T) tracks it, they reward it. */
+export const QuestDefSchema = z.object({
+  id: id('quest'),
+  giver: id('npc'),
+  /** Offered only after these quests are done. */
+  after: z.array(id('quest')).default([]),
+  goal: z.discriminatedUnion('type', [
+    /** Bring items (to the giver or to `to`). */
+    z.object({ type: z.literal('deliver'), items: z.array(recipeInput).min(1), to: id('npc').optional() }),
+    /** Something happens `count` times after accepting (an event matching `where`, as tasks count), then tell the giver. */
+    z.object({
+      type: z.literal('count'),
+      event: z.string().regex(/^[a-z][A-Za-z]+$/),
+      where: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+      count: z.number().int().positive(),
+    }),
+    /** Find someone (a person or an animal that appears for the quest) and lead them to the giver (or `to`). */
+    z.object({ type: z.literal('escort'), npc: id('npc'), to: id('npc').optional() }),
+  ]),
+  /** Handed over on accepting (a parcel to deliver). */
+  gives: z.array(itemCount).default([]),
+  reward: z.object({
+    money: z.number().int().min(0).default(0),
+    items: z.array(itemCount).default([]),
+    friendship: z.number().int().min(0).default(20),
+    recipes: z.array(id('recipe')).default([]),
+  }),
+});
+export const QuestsSchema = z.object({ quests: z.array(QuestDefSchema) });
+
 export type Balance = z.infer<typeof BalanceSchema>;
+export type NpcDef = z.infer<typeof NpcDefSchema>;
+export type NpcsDef = z.infer<typeof NpcsSchema>;
+export type QuestDef = z.infer<typeof QuestDefSchema>;
+export type SpotKind = z.infer<typeof spotKind>;
 export type FishingDef = z.infer<typeof FishingSchema>;
 export type FishDef = FishingDef['fish'][number];
 export type CookingDef = z.infer<typeof CookingSchema>;
@@ -512,4 +592,8 @@ export interface Content {
   fish: ReadonlyMap<string, FishDef>;
   /** Cooking stations by station ID. */
   stations: ReadonlyMap<string, CookingDef['stations'][number]>;
+  npcs: ReadonlyMap<string, NpcDef>;
+  npcRules: NpcsDef['rules'];
+  /** In list order (the order a person offers them). */
+  quests: ReadonlyMap<string, QuestDef>;
 }

@@ -28,9 +28,11 @@ interface LoadedMap {
  * save storage), then shows the title screen (or starts a new game with `?start=new`).
  */
 /** Every character sheet animals are drawn with (variants and their `bare` looks). */
+/** Character sheets besides the farmer's: farm animals and the people (and animals) of the world. */
 function animalSheets(content: Content): string[] {
   const out = new Set<string>();
   for (const a of content.animals.values()) for (const v of a.variants) for (const s of [v.sprite, v.bare]) if (s) out.add(s);
+  for (const n of content.npcs.values()) out.add(n.sprite);
   return [...out];
 }
 
@@ -100,6 +102,12 @@ export class BootScene extends Phaser.Scene {
     ];
     for (const [name, w, h] of sheets) if (hasAsset(assetPath.sprite(name))) this.load.spritesheet(textureKey.sprite(name), assetPath.sprite(name), { frameWidth: w, frameHeight: h });
     if (hasAsset(assetPath.sprite('fx/fish-shadow'))) this.load.image(textureKey.sprite('fx/fish-shadow'), assetPath.sprite('fx/fish-shadow'));
+    // conversations: the box, the name plate, the arrow, quest marks over heads, friendship hearts, portraits
+    for (const name of ['dialog', 'nameplate', 'next-arrow', 'quest-turnin']) if (hasAsset(assetPath.ui(name))) this.load.image(textureKey.ui(name), assetPath.ui(name));
+    if (hasAsset(assetPath.ui('quest-mark'))) this.load.spritesheet(textureKey.ui('quest-mark'), assetPath.ui('quest-mark'), { frameWidth: 8, frameHeight: 16 });
+    if (hasAsset(assetPath.ui('heart'))) this.load.spritesheet(textureKey.ui('heart'), assetPath.ui('heart'), { frameWidth: 16, frameHeight: 16 });
+    for (const n of this.content.npcs.values())
+      if (n.portrait && hasAsset(assetPath.portrait(n.portrait))) this.load.spritesheet(textureKey.portrait(n.portrait), assetPath.portrait(n.portrait), { frameWidth: 48, frameHeight: 48 });
     if (hasAsset(assetPath.ui('map-markers'))) this.load.spritesheet(textureKey.ui('map-markers'), assetPath.ui('map-markers'), { frameWidth: 16, frameHeight: 16 });
     for (const name of ['coin', 'title', 'logo']) if (hasAsset(assetPath.ui(name))) this.load.image(textureKey.ui(name), assetPath.ui(name));
     for (const item of this.content.items.values()) {

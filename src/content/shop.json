@@ -30,7 +30,6 @@
         "tool.pickaxe",
         "tool.scythe",
         "tool.fishing-rod",
-        "tool.fishing-rod-good",
         "item.bait",
         "item.hay",
         "place.coop",
@@ -41,6 +40,20 @@
         "animal.cow",
         "animal.sheep",
         "animal.pig"
+      ]
+    },
+    {
+      "id": "shop.merchant",
+      "npc": "npc.merchant",
+      "openMinute": 540,
+      "closeMinute": 1020,
+      "stock": [
+        "tool.fishing-rod-good",
+        "product.truffle",
+        "seed.strawberry",
+        "sapling.hazel",
+        "item.clay",
+        "item.bait"
       ]
     }
   ]

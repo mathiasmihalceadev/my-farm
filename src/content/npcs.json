@@ -1,0 +1,12 @@
+{
+  "rules": {"friendshipMax": 100, "perHeart": 20, "talkFriendship": 2, "escortReach": 3},
+  "npcs": [
+    {"id": "npc.forester", "sprite": "npc/forester", "portrait": "forester", "map": "map.codru", "spot": {"where": "trail", "wander": 4, "distance": [20, 110]}, "schedule": [{"days": [0, 1, 2, 3, 4, 5], "from": 480, "to": 1080}], "greetings": 3, "after": 2},
+    {"id": "npc.herbwoman", "sprite": "npc/herbwoman", "portrait": "herbwoman", "map": "map.codru", "spot": {"where": "clearing", "wander": 3, "distance": [24, 140]}, "schedule": [{"days": [0, 2, 4, 5], "from": 420, "to": 960}], "speed": 18, "greetings": 3, "after": 2},
+    {"id": "npc.fisherman", "sprite": "npc/fisherman", "portrait": "fisherman", "map": "map.codru", "spot": {"where": "lakeShore", "wander": 1, "distance": [16, 1000]}, "schedule": [{"from": 360, "to": 1200}], "greetings": 3, "after": 2},
+    {"id": "npc.shepherd", "sprite": "npc/shepherd", "portrait": "shepherd", "map": "map.codru", "spot": {"where": "rocky", "wander": 3, "distance": [40, 190]}, "schedule": [{"days": [1, 3, 5, 6], "from": 420, "to": 1140}], "greetings": 3, "after": 2},
+    {"id": "npc.merchant", "sprite": "npc/merchant", "portrait": "merchant", "map": "map.codru", "spot": {"where": "trail", "wander": 0, "footprint": [4, 1], "distance": [36, 100]}, "prop": {"object": "object.merchant-stall", "dx": 2, "dy": 0}, "schedule": [{"days": [4, 5, 6], "from": 540, "to": 1020}], "greetings": 3, "after": 1},
+    {"id": "npc.child", "sprite": "npc/child", "portrait": "child", "map": "map.codru", "spot": {"where": "deep", "wander": 0, "distance": [60, 180]}, "speed": 30, "greetings": 1},
+    {"id": "npc.goat", "sprite": "animals/goat", "map": "map.codru", "spot": {"where": "rocky", "wander": 2, "distance": [50, 200]}, "speed": 30, "greetings": 1}
+  ]
+}

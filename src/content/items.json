@@ -381,7 +381,8 @@
     {
       "id": "product.truffle",
       "category": "product",
-      "sellPrice": 200
+      "sellPrice": 200,
+      "buyPrice": 600
     },
     {
       "id": "place.lantern-small",
@@ -533,7 +534,8 @@
     {
       "id": "item.clay",
       "category": "material",
-      "sellPrice": 10
+      "sellPrice": 10,
+      "buyPrice": 15
     },
     {
       "id": "item.river-stone",
@@ -748,6 +750,11 @@
     {
       "id": "place.oven",
       "category": "placeable"
+    },
+    {
+      "id": "item.parcel",
+      "category": "material",
+      "maxStack": 1
     }
   ]
 }

@@ -27,6 +27,8 @@ import { createWeatherSystem } from './systems/weather';
 import { createWorldSystem } from './systems/world';
 import { createFishingSystem } from './systems/fishing';
 import { createCookingSystem } from './systems/cooking';
+import { createNpcsSystem } from './systems/npcs';
+import { createQuestsSystem } from './systems/quests';
 
 export { Simulation, SAVE_VERSION, STEP_MS } from './core/simulation';
 export type { SimContext, System } from './core/system';
@@ -75,7 +77,21 @@ export {
   generateRegions,
   type TilesetJson,
 } from './systems/worldgen';
-export { craftProblem, hasTag, inputCount, resolveInputs, type CraftProblem } from './systems/crafting';
+export { craftProblem, hasTag, inputCount, isRecipeKnown, resolveInputs, resolveItems, type CraftProblem, type CraftingState } from './systems/crafting';
+export {
+  heartsOf,
+  isNpcNear,
+  npcAt,
+  scheduledNow,
+  TALK_PAUSE,
+  type Dialogue,
+  type DialogueOption,
+  type Line,
+  type Mood,
+  type NpcActor,
+  type NpcsState,
+} from './systems/npcs';
+export { isQuestActive, isQuestAvailable, isQuestReady, questMarker, questProgress, turnInNpc, type QuestProgress, type QuestsState } from './systems/quests';
 export { COOKING_PAUSE, stationOfObject, type CookingState } from './systems/cooking';
 export {
   castTarget,
@@ -138,6 +154,9 @@ export function defaultSystems(): System[] {
     createToolsSystem(),
     createEnergySystem(),
     createEconomySystem(),
+    // People before everything that handles a right click: a person on a tile takes it.
+    createNpcsSystem(),
+    createQuestsSystem(),
     // Before clearing, trees, farming and building: an animal on a tile takes the click, a home with animals resists pick-up.
     createAnimalsSystem(),
     createClearingSystem(),

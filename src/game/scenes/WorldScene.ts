@@ -39,6 +39,7 @@ import { DEPTH, GAME_HEIGHT, GAME_WIDTH, REG, TILE } from '../config';
 import { nightFactor } from '../dayNight';
 import { cameraBounds, followZoom } from '../scaling';
 import { AnimalsView } from '../animalsView';
+import { NpcsView } from '../npcsView';
 import { WaterRipples } from '../waterFx';
 import { FishingFx } from '../fishingFx';
 import { ChunkedTileLayer, chunkKey, type MapTileset } from '../chunkedLayer';
@@ -143,6 +144,7 @@ export class WorldScene extends Phaser.Scene {
   private rain!: Phaser.GameObjects.Particles.ParticleEmitter;
   private rainTint!: Phaser.GameObjects.Rectangle;
   private animals: AnimalsView | null = null;
+  private npcs: NpcsView | null = null;
   /** Area the camera may show (the map, or a screen centred on a small map). */
   private view = { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
   private rainSound: Phaser.Sound.BaseSound | null = null;
@@ -322,6 +324,8 @@ export class WorldScene extends Phaser.Scene {
       this.stopRainSound();
       this.animals?.destroy();
       this.animals = null;
+      this.npcs?.destroy();
+      this.npcs = null;
       this.fishingFx = null;
       this.animated.clear();
     });
@@ -390,6 +394,8 @@ export class WorldScene extends Phaser.Scene {
     this.buildRain();
     this.animals?.destroy();
     this.animals = new AnimalsView(this, this.sim, this.map.id);
+    this.npcs?.destroy();
+    this.npcs = new NpcsView(this, this.sim, this.map.id);
     cam.centerOn(p.x, p.y - PLAYER_CENTER_OFFSET);
     cam.preRender();
     this.syncObjects();
@@ -1004,6 +1010,7 @@ export class WorldScene extends Phaser.Scene {
     this.syncWeather();
     this.syncGroundItems(time);
     this.animals?.sync(time);
+    this.npcs?.sync(time);
     this.syncPlayer();
     this.drawTarget();
     this.drawNight();

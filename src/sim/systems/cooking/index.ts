@@ -1,7 +1,7 @@
 import type { CookingDef } from '../../../content';
 import type { SimContext, System } from '../../core/system';
 import { OK, reject } from '../../core/types';
-import { makeRecipe } from '../crafting';
+import { isRecipeKnown, makeRecipe } from '../crafting';
 import { objectAt, objectById, objectTile, objectsOf, replaceObject } from '../world';
 
 type Station = CookingDef['stations'][number];
@@ -96,6 +96,7 @@ export function createCookingSystem(): System {
         const recipe = ctx.content.recipes.get(id);
         if (!recipe) return reject('unknownRecipe');
         if (recipe.station !== open.station) return reject('wrongStation');
+        if (!isRecipeKnown(ctx, recipe)) return reject('notLearned');
         // the fire may have been picked up meanwhile (it cannot while the window is open, but saves can be edited)
         if (!objectById(ctx, open.mapId, open.objectId)) return reject('stationGone');
         const problem = makeRecipe(ctx, recipe);

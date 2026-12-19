@@ -37,6 +37,8 @@ whoever makes it: generated from code, drawn by hand, or made with another tool.
   (`hoe-down, hoe-up, hoe-right, axe-down, ..., scythe-right` with `mirrorLeft`). Rows are looked up by name.
   Optional diagonal walk rows `walk-downright` and `walk-upright` (left mirrored), used while walking
   diagonally; new rows are appended at the end so earlier row indices stay.
+  People (`sprites/npc/<name>.png` + JSON): rows `idle-down`, `idle-up`, `idle-right`, `walk-down`, `walk-up`,
+  `walk-right` (left mirrored), optional `cry`; portraits `ui/portraits/<name>.png`, 48x48 frames neutral, happy, worried.
   Wanted next: fishing rows `fish-down`, `fish-up`, `fish-right` (cast, then holding the rod). Until they exist
   the game draws the rod and line in code over the standing frame (`src/game/fishingFx.ts`).
 - Walk: 4 frames at about 8 fps. Tool use: 4 frames at about 12 fps; the impact happens on frame 3.

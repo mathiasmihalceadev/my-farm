@@ -20,6 +20,9 @@ export interface GameHook {
   /** The map (M) is open. */
   mapOpen: () => boolean;
   cookingOpen: () => boolean;
+  talkOpen: () => boolean;
+  /** The line of the open conversation (in full, even while it is typed out). */
+  talkText: () => string;
   /** Phase of the fishing line (casting, waiting, bite, reeling), or null. */
   fishingPhase: () => string | null;
   /** The reeling mini-game is on screen. */

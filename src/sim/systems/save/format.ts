@@ -67,6 +67,7 @@ const OMITTED_FIELDS: Readonly<Record<string, readonly string[]>> = {
   time: ['timeScale'],
   player: ['moving', 'input', 'running', 'runTime'],
   fishing: ['action', 'hold'],
+  npcs: ['actors', 'talking'],
   inventory: ['ground'],
   world: ['maps', 'rev'],
   farming: ['maps', 'rev'],

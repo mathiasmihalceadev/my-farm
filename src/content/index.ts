@@ -14,9 +14,13 @@ import animalsJson from './animals.json';
 import regionsJson from './regions.json';
 import fishingJson from './fishing.json';
 import cookingJson from './cooking.json';
+import npcsJson from './npcs.json';
+import questsJson from './quests.json';
 import {
   AnimalsSchema,
   CookingSchema,
+  NpcsSchema,
+  QuestsSchema,
   FishingSchema,
   RegionsSchema,
   BalanceSchema,
@@ -34,7 +38,7 @@ import {
   type Content,
 } from './schema';
 
-export type { AnimalDef, AnimalsDef, Balance, CookingDef, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
+export type { AnimalDef, AnimalsDef, Balance, CookingDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -52,6 +56,8 @@ export interface RawContent {
   regions: unknown;
   fishing: unknown;
   cooking: unknown;
+  npcs: unknown;
+  quests: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -70,6 +76,8 @@ export const bundledContent: RawContent = {
   regions: regionsJson,
   fishing: fishingJson,
   cooking: cookingJson,
+  npcs: npcsJson,
+  quests: questsJson,
 };
 
 export class ContentError extends Error {}
@@ -187,7 +195,8 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     }
   }
   for (const shop of shops.values()) {
-    needObject('shop.json', shop.object);
+    if (shop.object) needObject('shop.json', shop.object);
+    if (!(shop.object && shop.zone) && !shop.npc) throw new ContentError(`shop.json: ${shop.id} needs "object" and "zone", or "npc"`);
     if (shop.closeMinute <= shop.openMinute) throw new ContentError(`shop.json: ${shop.id} must close after it opens`);
     for (const item of shop.stock) {
       needItem('shop.json', item);
@@ -287,9 +296,46 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     for (const s of f.spots) for (const k of s.waters) if (!waterKinds.has(k)) throw new ContentError(`fishing.json: ${f.item} bites in "${k}", which no water is`);
   }
   for (const j of fishing.junk) needItem('fishing.json', j.item);
+  // People and quests: places on maps that exist, quests between people that exist, rewards that exist.
+  const npcsFile = parse('npcs.json', NpcsSchema, raw.npcs);
+  const npcs = byKey('npcs.json', npcsFile.npcs, (n) => n.id);
+  for (const n of npcs.values()) {
+    if (!regions.has(n.map)) throw new ContentError(`npcs.json: ${n.id} lives on ${n.map}, which is not a generated region`);
+    if (n.prop) needObject('npcs.json', n.prop.object);
+  }
+  for (const shop of shops.values()) if (shop.npc && !npcs.has(shop.npc)) throw new ContentError(`shop.json: ${shop.id} is kept by unknown ${shop.npc}`);
+  const quests = byKey('quests.json', parse('quests.json', QuestsSchema, raw.quests).quests, (q) => q.id);
+  const needNpc = (q: string, npc: string) => {
+    if (!npcs.has(npc)) throw new ContentError(`quests.json: ${q} names unknown ${npc}`);
+  };
+  for (const q of quests.values()) {
+    needNpc(q.id, q.giver);
+    if (!npcs.get(q.giver)!.schedule.length) throw new ContentError(`quests.json: ${q.id} is given by ${q.giver}, who only appears for quests`);
+    for (const a of q.after) if (!quests.has(a)) throw new ContentError(`quests.json: ${q.id} comes after unknown ${a}`);
+    const g = q.goal;
+    if (g.type === 'deliver') {
+      if (g.to) needNpc(q.id, g.to);
+      for (const input of g.items) {
+        if ('item' in input) needItem('quests.json', input.item);
+        else if (!tags.has(input.tag)) throw new ContentError(`quests.json: ${q.id} asks for tag "${input.tag}", which no item has`);
+      }
+    } else if (g.type === 'escort') {
+      needNpc(q.id, g.npc);
+      if (g.to) needNpc(q.id, g.to);
+      if (npcs.get(g.npc)!.schedule.length) throw new ContentError(`quests.json: ${q.id} escorts ${g.npc}, who must have no schedule (it appears for the quest)`);
+    } else {
+      for (const value of Object.values(g.where ?? {}))
+        if (typeof value === 'string' && itemId.safeParse(value).success) needItem('quests.json', value);
+    }
+    for (const s of [...q.gives, ...q.reward.items]) needItem('quests.json', s.item);
+    for (const r of q.reward.recipes) {
+      if (!recipes.has(r)) throw new ContentError(`quests.json: ${q.id} teaches unknown ${r}`);
+      if (!recipes.get(r)!.locked) throw new ContentError(`quests.json: ${q.id} teaches ${r}, which is not locked`);
+    }
+  }
   for (const l of world.links)
     for (const end of [l.from, l.to]) if (!allMaps.has(end.map)) throw new ContentError(`world.json: link to unknown map ${end.map}`);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations };
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests };
 }
 
 /** Stack limit of an item: tools never stack. */

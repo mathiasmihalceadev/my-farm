@@ -131,6 +131,8 @@ export class TitleScene extends Phaser.Scene {
       tasksOpen: no,
       mapOpen: no,
       cookingOpen: no,
+      talkOpen: no,
+      talkText: () => '',
       fishingPhase: () => null,
       reelShown: no,
       money: () => '',
