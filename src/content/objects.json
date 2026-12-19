@@ -1789,6 +1789,86 @@
         26,
         6
       ]
+    },
+    {
+      "id": "object.campfire",
+      "sprite": "cooking/campfire",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -14,
+        "w": 16,
+        "h": 12
+      },
+      "item": "place.campfire"
+    },
+    {
+      "id": "object.campfire-lit",
+      "sprite": "cooking/campfire-lit",
+      "size": [
+        32,
+        32
+      ],
+      "frames": 2,
+      "animation": {
+        "fps": 6
+      },
+      "collision": {
+        "x": -8,
+        "y": -14,
+        "w": 16,
+        "h": 12
+      },
+      "item": "place.campfire",
+      "light": true
+    },
+    {
+      "id": "object.oven",
+      "sprite": "cooking/oven",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -14,
+        "w": 32,
+        "h": 14
+      },
+      "item": "place.oven",
+      "shadow": [
+        26,
+        5
+      ],
+      "fenceJoin": true
+    },
+    {
+      "id": "object.oven-lit",
+      "sprite": "cooking/oven-lit",
+      "size": [
+        32,
+        32
+      ],
+      "frames": 2,
+      "animation": {
+        "fps": 5
+      },
+      "collision": {
+        "x": -16,
+        "y": -14,
+        "w": 32,
+        "h": 14
+      },
+      "item": "place.oven",
+      "shadow": [
+        26,
+        5
+      ],
+      "fenceJoin": true,
+      "light": true
     }
   ]
 }

@@ -37,6 +37,8 @@ whoever makes it: generated from code, drawn by hand, or made with another tool.
   (`hoe-down, hoe-up, hoe-right, axe-down, ..., scythe-right` with `mirrorLeft`). Rows are looked up by name.
   Optional diagonal walk rows `walk-downright` and `walk-upright` (left mirrored), used while walking
   diagonally; new rows are appended at the end so earlier row indices stay.
+  Wanted next: fishing rows `fish-down`, `fish-up`, `fish-right` (cast, then holding the rod). Until they exist
+  the game draws the rod and line in code over the standing frame (`src/game/fishingFx.ts`).
 - Walk: 4 frames at about 8 fps. Tool use: 4 frames at about 12 fps; the impact happens on frame 3.
 - Each sheet has a sibling JSON with frame size, rows and fps, for example:
 

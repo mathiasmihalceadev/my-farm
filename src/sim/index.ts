@@ -25,6 +25,8 @@ import { createHazardsSystem } from './systems/hazards';
 import { createExplorationSystem } from './systems/exploration';
 import { createWeatherSystem } from './systems/weather';
 import { createWorldSystem } from './systems/world';
+import { createFishingSystem } from './systems/fishing';
+import { createCookingSystem } from './systems/cooking';
 
 export { Simulation, SAVE_VERSION, STEP_MS } from './core/simulation';
 export type { SimContext, System } from './core/system';
@@ -73,7 +75,21 @@ export {
   generateRegions,
   type TilesetJson,
 } from './systems/worldgen';
-export { craftProblem } from './systems/crafting';
+export { craftProblem, hasTag, inputCount, resolveInputs, type CraftProblem } from './systems/crafting';
+export { COOKING_PAUSE, stationOfObject, type CookingState } from './systems/cooking';
+export {
+  castTarget,
+  fishTable,
+  isFishing,
+  junkTable,
+  rodOf,
+  waterKindAt,
+  type FishingAction,
+  type FishingPhase,
+  type FishingState,
+  type FishRecord,
+  type ReelState,
+} from './systems/fishing';
 export { chestItems, chestSlotsOf, isChestEmpty, openChest, type SlotRef, type StorageState } from './systems/storage';
 export {
   connectionMask,
@@ -129,10 +145,12 @@ export function defaultSystems(): System[] {
     createForageSystem(),
     createHazardsSystem(),
     createExplorationSystem(),
+    createFishingSystem(),
     createFarmingSystem(),
     createWeatherSystem(),
     createShopSystem(),
     createCraftingSystem(),
+    createCookingSystem(),
     // Storage before building: a chest with items vetoes the pick-up.
     createStorageSystem(),
     createBuildingSystem(),

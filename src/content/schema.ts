@@ -2,12 +2,16 @@ import { z } from 'zod';
 
 const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}\\.[a-z0-9-]+$`), `must look like ${prefix}.some-name`);
 const minute = z.number().int().min(0).max(48 * 60);
+const chance01 = () => z.number().min(0).max(1);
 /** Any inventory item: materials, seeds, tools, food (later crops, placeables). */
-export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
+export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal|fish|dish|junk)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
 const objectId = id('object');
 const soundKey = z.string().regex(/^[a-z0-9_]+$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const itemCount = z.object({ item: itemId, count: z.number().int().positive() });
+const tag = z.string().regex(/^[a-z][a-z-]*$/);
+/** A recipe input: one item, or any items with a tag (`fish`: any fish; the cheapest go first). */
+const recipeInput = z.union([itemCount, z.object({ tag, count: z.number().int().positive() })]);
 
 export const BalanceSchema = z.object({
   time: z.object({
@@ -126,13 +130,17 @@ export const ObjectDefSchema = z.object({
   sting: z.number().int().positive().optional(),
   /** Objects with the same group connect to each other (fences and gates: frame = mask of connected neighbours). */
   connect: z.string().regex(/^[a-z0-9-]+$/).optional(),
+  /** The frames play in a loop at `fps` (a lit fire); the light layer, if any, has the same frames. */
+  animation: z.object({ fps: z.number().positive() }).optional(),
 });
 
 export const ObjectsSchema = z.object({ objects: z.array(ObjectDefSchema) });
 
 export const ItemDefSchema = z.object({
   id: itemId,
-  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable', 'product', 'animal']),
+  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable', 'product', 'animal', 'fish']),
+  /** Groups for recipes that take "any fish", "any mushroom" (`{ tag, count }` inputs). */
+  tags: z.array(tag).optional(),
   /**
    * Command the cart dispatches with `{ item }` instead of putting the bought item in the inventory
    * (animals: `adoptAnimal`). The purchase only goes through if the command succeeds.
@@ -150,7 +158,7 @@ export const ItemDefSchema = z.object({
       animation: z.string().regex(/^[a-z]+$/),
       sound: soundKey.optional(),
       /** What the tool does to the ground, besides hitting obstacles (obstacles.json lists tools by ID). */
-      action: z.enum(['till', 'water']).optional(),
+      action: z.enum(['till', 'water', 'fish']).optional(),
       /** Uses before a refill (watering can). */
       capacity: z.number().int().positive().optional(),
     })
@@ -254,7 +262,72 @@ export const CropsSchema = z.object({ crops: z.array(CropDefSchema) });
 export const RecipeDefSchema = z.object({
   id: id('recipe'),
   output: itemCount,
-  inputs: z.array(itemCount).min(1),
+  inputs: z.array(recipeInput).min(1),
+  /** Cooked at this station (campfire, oven) instead of in the crafting tab. */
+  station: id('station').optional(),
+});
+
+/** Cooking stations: right click lights the fire (it burns until morning) and opens the station's recipes. */
+export const CookingSchema = z.object({
+  stations: z.array(z.object({ id: id('station'), object: objectId, lit: objectId })).min(1),
+});
+
+const kind = z.string().regex(/^[a-z][a-z-]*$/);
+const hours = { from: minute.optional(), to: minute.optional() };
+/**
+ * Fishing: where the bobber lands decides the kind of water (`waters`, first match wins), and the kind,
+ * the hour and the weather decide which fish can bite. All times are in seconds of play.
+ */
+export const FishingSchema = z.object({
+  rules: z.object({
+    /** Farthest water tile (in tiles, any direction) the bobber reaches. */
+    castRange: z.number().int().positive(),
+    castSeconds: z.number().positive(),
+    castEnergy: z.number().int().min(0),
+    /** Wait before a bite, picked at random; bait and better rods shorten it. */
+    biteSeconds: z.tuple([z.number().positive(), z.number().positive()]),
+    /** Time to react to the "!" before the fish lets go. */
+    biteWindowSeconds: z.number().positive(),
+    /** Used from the inventory automatically: bites come sooner (wait × multiplier); one is used per hooked fish. */
+    bait: itemId,
+    baitMultiplier: z.number().positive().max(1),
+    junkChance: chance01(),
+    /** Mini-game, in meter heights (0..1) per second. Progress fills while the fish is in the bar. */
+    reel: z.object({
+      lift: z.number().positive(),
+      gravity: z.number().positive(),
+      maxSpeed: z.number().positive(),
+      bounce: z.number().min(0).max(1),
+      catchRate: z.number().positive(),
+      escapeRate: z.number().positive(),
+      startProgress: z.number().gt(0).lt(1),
+      /** Fish speed (meter heights per second) at difficulty 0 and 100. */
+      fishSpeed: z.tuple([z.number().positive(), z.number().positive()]),
+    }),
+  }),
+  /** Rods: bar = height of the green bar (part of the meter); biteMultiplier shortens the wait. */
+  rods: z.array(z.object({ item: itemId, bar: z.number().gt(0).lt(1), biteMultiplier: z.number().positive().max(1) })).min(1),
+  waters: z.array(z.object({ map: id('map').optional(), zone: z.string().min(1).optional(), kind })).min(1),
+  fish: z
+    .array(
+      z.object({
+        item: itemId,
+        /** 0 (lazy) .. 100 (fights hard): speed and how often it changes direction. */
+        difficulty: z.number().min(0).max(100),
+        motion: z.enum(['calm', 'mixed', 'dart', 'sinker', 'floater']),
+        /** Length in cm, picked at random; the biggest of each kind is remembered. */
+        size: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+        /** Caught only once (the legendary fish). */
+        once: z.boolean().optional(),
+        needsBait: z.boolean().optional(),
+        /** Where and when it bites: kinds of water, hours of the day (from..to), weather; `weight` among the fish that can bite. */
+        spots: z
+          .array(z.object({ waters: z.array(kind).min(1), ...hours, weather: z.enum(['sunny', 'rain']).optional(), weight: z.number().positive() }))
+          .min(1),
+      }),
+    )
+    .min(1),
+  junk: z.array(z.object({ item: itemId, weight: z.number().positive(), waters: z.array(kind).optional() })).default([]),
 });
 export const RecipesSchema = z.object({ recipes: z.array(RecipeDefSchema) });
 
@@ -394,6 +467,10 @@ export const TaskDefSchema = z.object({
 export const TasksSchema = z.object({ tasks: z.array(TaskDefSchema) });
 
 export type Balance = z.infer<typeof BalanceSchema>;
+export type FishingDef = z.infer<typeof FishingSchema>;
+export type FishDef = FishingDef['fish'][number];
+export type CookingDef = z.infer<typeof CookingSchema>;
+export type RecipeInput = z.infer<typeof recipeInput>;
 export type ObjectDef = z.infer<typeof ObjectDefSchema>;
 export type World = z.infer<typeof WorldSchema>;
 export type ItemDef = z.infer<typeof ItemDefSchema>;
@@ -430,4 +507,9 @@ export interface Content {
   /** Generated maps by map ID, and their biomes. */
   regions: ReadonlyMap<string, RegionDef>;
   biomes: ReadonlyMap<string, BiomeDef>;
+  fishing: FishingDef;
+  /** Fish by item ID. */
+  fish: ReadonlyMap<string, FishDef>;
+  /** Cooking stations by station ID. */
+  stations: ReadonlyMap<string, CookingDef['stations'][number]>;
 }

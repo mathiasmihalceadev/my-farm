@@ -19,6 +19,11 @@ export interface GameHook {
   tasksOpen: () => boolean;
   /** The map (M) is open. */
   mapOpen: () => boolean;
+  cookingOpen: () => boolean;
+  /** Phase of the fishing line (casting, waiting, bite, reeling), or null. */
+  fishingPhase: () => string | null;
+  /** The reeling mini-game is on screen. */
+  reelShown: () => boolean;
   /** Money shown in the HUD. */
   money: () => string;
   /** Centre (game pixels) of a named clickable UI area while it is visible: `shop.tab.sell`, `title.new`, `settings.lang.en`, ... */

@@ -63,7 +63,7 @@ export function createToolsSystem(): System {
 
       ctx.commands.register('useItem', ({ tile }) => {
         if (ctx.state.pause.length > 0) return reject('paused');
-        if (ctx.state.tools.action) return reject('busy');
+        if (ctx.state.tools.action || ctx.state.fishing?.action) return reject('busy');
         if (!tile || !Number.isInteger(tile.x) || !Number.isInteger(tile.y)) return reject('invalidTile');
         const p = ctx.state.player;
         const map = ctx.maps.get(p.mapId);
@@ -73,6 +73,8 @@ export function createToolsSystem(): System {
         const def = ctx.content.items.get(stack.item);
         if (!def) return reject('unknownItem');
 
+        // rods have their own command (cast, strike, reel in)
+        if (def.tool?.action === 'fish') return reject('useFishCommand');
         if (def.category === 'tool') {
           if (ctx.state.energy.current <= 0) return reject('noEnergy');
           ctx.state.tools.action = { tool: stack.item, slot: ctx.state.inventory.selected, tile: { x: tile.x, y: tile.y }, mapId: p.mapId, elapsed: 0, impacted: false };

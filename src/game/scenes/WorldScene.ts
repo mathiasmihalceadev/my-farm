@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { isEdible, type Content } from '../../content';
 import {
   anchorForTile,
+  castTarget,
   connectionMask,
   cropStage,
   frontTile,
@@ -15,9 +16,11 @@ import {
   objectAt,
   objectTile,
   pathsOf,
+  rodOf,
   placementFootprint,
   placementProblem,
   plantingProblem,
+  playerTile,
   soilOf,
   targetTile,
   treeForSeed,
@@ -37,6 +40,7 @@ import { nightFactor } from '../dayNight';
 import { cameraBounds, followZoom } from '../scaling';
 import { AnimalsView } from '../animalsView';
 import { WaterRipples } from '../waterFx';
+import { FishingFx } from '../fishingFx';
 import { ChunkedTileLayer, chunkKey, type MapTileset } from '../chunkedLayer';
 import type { UIScene } from './UIScene';
 
@@ -50,6 +54,9 @@ interface ObjectView {
   /** Fence rails reaching into a neighbouring building, behind its wall, so the fence meets it with no gap. */
   stubs?: Phaser.GameObjects.Image[];
 }
+
+/** How long a fresh catch is held up over the farmer's head. */
+const CATCH_SHOW_MS = 1300;
 
 /** Fence sheet frame with rails both ways (east + west), used for the stubs into buildings. */
 const FENCE_RAIL_EW = 2 | 8;
@@ -146,6 +153,13 @@ export class WorldScene extends Phaser.Scene {
   private floorTiles = new Set<string>();
   private renderedFloorRev = -1;
   private ghost!: Phaser.GameObjects.Image;
+  private fishingFx: FishingFx | null = null;
+  /** The reel button state last sent to the simulation (mini-game). */
+  private lastReel = false;
+  /** A fresh catch held up over the farmer's head. */
+  private caught: { until: number; icon: Phaser.GameObjects.Image } | null = null;
+  /** Objects whose frames play in a loop (lit fires), with their frame count and speed. */
+  private animated = new Map<ObjectView, { frames: number; fps: number }>();
 
   constructor() {
     super('World');
@@ -161,6 +175,8 @@ export class WorldScene extends Phaser.Scene {
     this.holdingUse = false;
     this.mouseTile = null;
     this.rainSound = null;
+    this.lastReel = false;
+    this.caught = null;
     followZoom(this, undefined, false);
     if (!this.textures.exists(FX_PIXEL)) {
       const g = this.make.graphics({}, false);
@@ -192,7 +208,9 @@ export class WorldScene extends Phaser.Scene {
       if (p.rightButtonDown()) this.rightClick();
       else if (p.leftButtonDown()) {
         this.holdingUse = true;
-        this.useItem(this.currentTarget());
+        // a rod casts towards the clicked tile, however far (the simulation keeps it within reach)
+        if (this.rodSelected()) this.fish(this.mouseTile ?? undefined);
+        else this.useItem(this.currentTarget());
       }
     });
     this.input.on('pointerup', () => (this.holdingUse = false));
@@ -232,7 +250,8 @@ export class WorldScene extends Phaser.Scene {
       ev.on('obstacleHit', (e) => this.onHit(e.objectId, e.type, e.tile)),
       ev.on('obstacleResisted', (e) => this.shake(e.objectId)),
       ev.on('obstacleCleared', (e) => this.onCleared(e.type, e.tile, e.leaves !== null)),
-      ev.on('itemsGained', (e) => this.popup(e.item, `+${e.count}`)),
+      // a fresh catch is held up over the farmer's head instead
+      ev.on('itemsGained', (e) => !this.sim.state.fishing.action && this.popup(e.item, `+${e.count}`)),
       ev.on('treePlanted', (e) => {
         playSfx(this, 'sfx_plant');
         this.burst(this.tileCentre(e.tile), 0x8a5a34, 4);
@@ -269,6 +288,30 @@ export class WorldScene extends Phaser.Scene {
         this.renderedRev = -1;
       }),
       ev.on('itemPickedUp', () => playSfx(this, 'sfx_pickup')),
+      ev.on('lineCast', () => playSfx(this, 'sfx_cast')),
+      ev.on('bobberLanded', (e) => {
+        playSfx(this, 'sfx_plop', 0.8);
+        this.fishingFx?.splash(e.tile.x * TILE + 8, e.tile.y * TILE + 10);
+      }),
+      ev.on('fishBit', () => {
+        playSfx(this, 'sfx_bite');
+        this.fishingFx?.bite(this.time.now);
+      }),
+      ev.on('fishHooked', () => playSfx(this, 'sfx_reel', 0.7)),
+      ev.on('fishCaught', (e) => {
+        playSfx(this, 'sfx_catch');
+        this.fishingFx?.splash(e.tile.x * TILE + 8, e.tile.y * TILE + 10);
+        this.holdUp(e.item);
+      }),
+      ev.on('fishEscaped', (e) => {
+        if (e.reason !== 'cancelled') playSfx(this, 'sfx_escape', 0.8);
+        this.fishingFx?.splash(e.tile.x * TILE + 8, e.tile.y * TILE + 10);
+      }),
+      ev.on('fireLit', (e) => {
+        playSfx(this, 'sfx_fire');
+        this.burst(this.tileCentre(e.tile), 0xf0a040, 8);
+      }),
+      ev.on('dishCooked', () => playSfx(this, 'sfx_cook', 0.8)),
       ev.on('itemEaten', (e) => {
         playSfx(this, 'sfx_eat');
         this.popup(e.item, e.energy > 0 ? `+${e.energy}` : `${e.energy}`, e.energy > 0 ? '#f0bc60' : '#d0503c');
@@ -279,6 +322,8 @@ export class WorldScene extends Phaser.Scene {
       this.stopRainSound();
       this.animals?.destroy();
       this.animals = null;
+      this.fishingFx = null;
+      this.animated.clear();
     });
   }
 
@@ -330,6 +375,9 @@ export class WorldScene extends Phaser.Scene {
     this.playerShadow = this.add.ellipse(0, 0, 12, 4, 0x20150d, 0.3).setDepth(DEPTH.shadows);
     this.player = this.add.sprite(p.x, p.y, textureKey.character('farmer')).setOrigin(0.5, 1);
     this.toolIcon = this.add.image(0, 0, '__DEFAULT').setVisible(false);
+    this.fishingFx = new FishingFx(this, this.sim, { objects: DEPTH.objects, overlay: DEPTH.rain - 1 });
+    this.caught = null;
+    this.animated.clear();
     const nightColor = Phaser.Display.Color.HexStringToColor(this.content.balance.dayNight.nightColor).color;
     // The camera follows the farmer inside the map; full-screen tints cover the whole camera area.
     this.view = cameraBounds(this.map.width * TILE, this.map.height * TILE);
@@ -663,7 +711,13 @@ export class WorldScene extends Phaser.Scene {
     if (def.shadow === 'silhouette') view.shadow = this.silhouetteShadow(o, def.sprite);
     else if (def.shadow) view.shadow = this.add.ellipse(o.x, o.y - 1, def.shadow[0], def.shadow[1], 0x20150d, 0.28).setDepth(DEPTH.shadows);
     const lightKey = textureKey.spriteLight(def.sprite);
-    if (def.light && this.textures.exists(lightKey)) view.light = this.add.image(o.x, o.y, lightKey).setOrigin(0.5, 1).setDepth(DEPTH.lights).setAlpha(0);
+    if (def.light && this.textures.exists(lightKey))
+      view.light = this.add
+        .image(o.x, o.y, lightKey, def.frames ? 0 : undefined)
+        .setOrigin(0.5, 1)
+        .setDepth(DEPTH.lights)
+        .setAlpha(0);
+    if (def.animation && def.frames) this.animated.set(view, { frames: def.frames, fps: def.animation.fps });
     return view;
   }
 
@@ -671,7 +725,7 @@ export class WorldScene extends Phaser.Scene {
   private lookOf(o: WorldObject): ObjectLook {
     const def = this.content.objects.get(o.type);
     let frame: number | null = null;
-    if (def?.frames) {
+    if (def?.frames && !def.animation) {
       const gate = gateOf(this.content, o.type);
       const tile = def.connect ? objectTile(this.sim, this.map.id, o) : null;
       const mask = tile ? connectionMask(this.sim, this.map.id, tile) : 0;
@@ -722,6 +776,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private destroyView(view: ObjectView): void {
+    this.animated.delete(view);
     view.stubs?.forEach((s) => s.destroy());
     this.tweens.killTweensOf(view.image);
     view.overlay?.destroy();
@@ -871,6 +926,17 @@ export class WorldScene extends Phaser.Scene {
     return stack ? this.content.items.get(stack.item)?.category : undefined;
   }
 
+  private rodSelected(): boolean {
+    const inv = this.sim.state.inventory;
+    return !!rodOf(this.content, inv.slots[inv.selected]?.item);
+  }
+
+  /** The rod button: cast, reel the line in, strike (the simulation decides by the phase). */
+  private fish(tile?: TilePos): void {
+    if (this.sim.paused) return;
+    this.sim.dispatch(tile ? { type: 'fish', tile } : { type: 'fish' });
+  }
+
   private useItem(tile: TilePos): void {
     if (this.sim.paused) return;
     this.sim.dispatch({ type: 'useItem', tile });
@@ -880,6 +946,11 @@ export class WorldScene extends Phaser.Scene {
   private actInFront(): void {
     if (this.sim.paused) return;
     const tile = this.frontTile();
+    if (this.rodSelected()) {
+      // with the line out, Space is the rod button; otherwise a door ahead still opens
+      if (this.sim.state.fishing.action || !this.sim.dispatch({ type: 'interact', tile }).ok) this.fish();
+      return;
+    }
     if (!this.sim.dispatch({ type: 'interact', tile }).ok) this.useItem(tile);
   }
 
@@ -894,7 +965,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Holding the mouse button or Space keeps swinging the selected tool. */
   private repeatUse(): void {
-    if (this.sim.paused || isSwinging(this.sim) || this.selectedCategory() !== 'tool' || this.sim.state.energy.current <= 0) return;
+    if (this.sim.paused || isSwinging(this.sim) || this.selectedCategory() !== 'tool' || this.rodSelected() || this.sim.state.energy.current <= 0) return;
     if (this.holdingUse && this.input.activePointer.leftButtonDown()) this.useItem(this.currentTarget());
     else if (this.keys.space.isDown) this.useItem(this.frontTile());
   }
@@ -916,6 +987,8 @@ export class WorldScene extends Phaser.Scene {
     }
     this.sim.update(delta);
     this.repeatUse();
+    this.syncReel();
+    this.animateObjects(time);
     if (this.sim.state.player.mapId !== this.renderedMapId) this.buildMap();
     this.syncObjects();
     this.streamChunks();
@@ -984,6 +1057,26 @@ export class WorldScene extends Phaser.Scene {
     }
     this.player.setPosition(Math.round(p.x), Math.round(p.y) + bob).setDepth(DEPTH.objects + p.y);
     this.playerShadow.setPosition(Math.round(p.x), Math.round(p.y) - 1);
+    const feet = { x: Math.round(p.x), y: Math.round(p.y) };
+    const fishing = this.fishingFx?.sync(this.time.now, feet, this.map.id) ?? false;
+    if (this.caught && (this.time.now > this.caught.until || p.moving)) {
+      this.caught.icon.destroy();
+      this.caught = null;
+    }
+    if (this.caught) {
+      const t = (this.caught.until - this.time.now) / CATCH_SHOW_MS;
+      this.caught.icon.setPosition(feet.x, feet.y - 34 - Math.round(Math.sin((1 - t) * Math.PI * 3) * 1.5)).setDepth(DEPTH.rain - 1);
+    }
+    if (fishing || this.caught) {
+      // standing still, facing the water (the rod is drawn by FishingFx)
+      this.heading = null;
+      const idle = chooseAnim('farmer', this.sheet, 'walk', p.facing);
+      if (idle) {
+        this.player.anims.stop();
+        this.player.setFlipX(idle.flipX).setFrame(firstFrameOf(this, 'farmer', this.sheet, idle.key.slice('farmer.'.length)));
+      }
+      return;
+    }
     if (this.swing) {
       this.heading = null; // after a tool swing the farmer stands in the swing's facing
       return;
@@ -1006,6 +1099,33 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** Mini-game: holding the mouse button or Space lifts the bar; the state is sent when it changes. */
+  private syncReel(): void {
+    const a = this.sim.state.fishing.action;
+    const pressed = (this.holdingUse && this.input.activePointer.leftButtonDown()) || this.keys.space.isDown;
+    const hold = a?.phase === 'reeling' && pressed && !this.sim.paused;
+    if (hold === this.lastReel) return;
+    this.lastReel = hold;
+    this.sim.dispatch({ type: 'reel', hold });
+  }
+
+  /** Lit fires and other looping objects: the frame for this moment, the glow in step. */
+  private animateObjects(time: number): void {
+    for (const [view, a] of this.animated) {
+      const frame = Math.floor((time * a.fps) / 1000) % a.frames;
+      if (view.image.frame.name !== String(frame)) view.image.setFrame(frame);
+      if (view.light && view.light.frame.name !== String(frame) && view.light.texture.frameTotal > a.frames) view.light.setFrame(frame);
+    }
+  }
+
+  /** The catch, held up over the farmer's head for a moment. */
+  private holdUp(item: string): void {
+    this.caught?.icon.destroy();
+    const key = textureKey.item(item);
+    if (!this.textures.exists(key)) return;
+    this.caught = { until: this.time.now + CATCH_SHOW_MS, icon: this.add.image(0, 0, key) };
+  }
+
   /** Whether the selected item is placed or planted on a tile, and if it fits there. */
   private placementAt(tile: TilePos): { ok: boolean; object?: string } | null {
     const inv = this.sim.state.inventory;
@@ -1024,7 +1144,14 @@ export class WorldScene extends Phaser.Scene {
     const t = this.currentTarget();
     this.target.clear();
     this.ghost.setVisible(false);
-    if (this.sim.paused) return;
+    if (this.sim.paused || this.sim.state.fishing.action) return;
+    if (this.rodSelected()) {
+      // where the bobber would land: a ring on the water
+      const p = this.sim.state.player;
+      const land = castTarget(this.content, this.map, playerTile(p, TILE), p.facing, this.mouseTile ?? undefined);
+      if (land) this.target.lineStyle(1, 0xfaf8f0, 0.8).strokeEllipse(land.x * TILE + 8, land.y * TILE + 9, 11, 6);
+      return;
+    }
     const place = this.placementAt(t);
     if (!place) {
       this.target.lineStyle(1, 0xfaf8f0, 0.85).strokeRect(t.x * TILE + 0.5, t.y * TILE + 0.5, TILE - 1, TILE - 1);

@@ -142,7 +142,7 @@ The full plan (features, six stages, decisions) is the owner's doc "My Farm – 
 - All 21 Gemini sheets for v0.3 cleaned and imported by `tools/art/gemini/import_v03_*.py` (nature, characters,
   animals, places, items), with manifests and a review page (`tools/art/gemini/build_review.py`).
 
-## Stage 2 — The Codru (on `v0.3-stage2`)
+## Stage 2 — The Codru (done on `v0.3-stage2`)
 - Zones from the generator: deep forest, rocky ground, thickets, the water's edge; zone-specific trees
   (old beeches, willows, hornbeams, dead trees) and plants (ferns, leaf piles, boulders, nettles, brambles,
   clay, river stones, wild blueberry, raspberry and hazel bushes that fruit).
@@ -152,3 +152,17 @@ The full plan (features, six stages, decisions) is the owner's doc "My Farm – 
 - Map with fog (M): the Codru clears as you walk; saved.
 - Accepted when: unit tests for zones, daily forage, picking, morning finds, poison, nettles, fog and its
   save, wild bushes fruiting; a browser test picking a find, getting stung and opening and closing the map.
+
+## Stage 3 — Fishing and cooking (on `v0.3-stage3`)
+- Fishing rod (cart, 250) and good rod (1800, wider bar, quicker bites); bait (worms) used automatically.
+- Cast with left click towards water (up to 3 tiles) or Space ahead; wait for the "!", strike in time; the
+  mini-game: hold to lift the green bar and keep the fish inside until the catch fills.
+- Fish by water, hour and weather: farm pond and Codru lake (crucian carp, bream, perch, carp, pike in rain
+  or lake mornings), stream (chub, trout, barbel in the evening or rain, grayling on sunny mornings), catfish
+  at night in the lake, the legendary Old Catfish (rain, night, bait, once). Junk: old boots, algae.
+- Biggest catch of each fish remembered (saved) for the encyclopedia.
+- Campfire (8 stone, 6 wood) and clay oven (15 clay, 20 stone, 5 river stones): right click lights them
+  (until morning) and opens their recipes; raw fish give a little energy, dishes much more.
+- Accepted when: unit tests for casting, reach, bites, the mini-game catch and escape, junk, bait,
+  determinism, save, the fish tables, water kinds on the farm and in the Codru, cooking stations, tag inputs
+  and lit fires going out; a browser test catching a fish in the farm pond and grilling it at a campfire.

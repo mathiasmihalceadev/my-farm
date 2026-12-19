@@ -103,6 +103,14 @@
     {
       "item": "place.well",
       "object": "object.well"
+    },
+    {
+      "item": "place.campfire",
+      "object": "object.campfire"
+    },
+    {
+      "item": "place.oven",
+      "object": "object.oven"
     }
   ],
   "paths": [

@@ -6,6 +6,8 @@ import { playSfx } from '../audio';
 import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
 import { ChestView } from '../ui/chestView';
+import { CookingView } from '../ui/cookingView';
+import { FishingView } from '../ui/fishingView';
 import { MapView } from '../ui/mapView';
 import { InventoryView } from '../ui/inventoryView';
 import { SettingsView } from '../ui/settingsView';
@@ -30,6 +32,8 @@ const REJECT_NOTICES: Record<string, I18nKey> = {
   'noHome.barn': 'notice.noHome.barn',
   'homeFull.coop': 'notice.homeFull.coop',
   'homeFull.barn': 'notice.homeFull.barn',
+  noWater: 'notice.noWater',
+  noFish: 'notice.noFish',
 };
 
 interface DebugItem {
@@ -62,6 +66,8 @@ export class UIScene extends Phaser.Scene {
   private shop!: ShopView;
   private chest!: ChestView;
   private map!: MapView;
+  private cooking!: CookingView;
+  private fishing!: FishingView;
   private moneyText!: Phaser.GameObjects.Text;
   private targets = new Map<string, () => Rect | null>();
   private debugRect = { x: 0, y: 0, w: 0, h: 0 };
@@ -114,6 +120,11 @@ export class UIScene extends Phaser.Scene {
     this.shop = new ShopView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.chest = new ChestView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.map = new MapView(kit, this.sim, this.i18n, this.content);
+    this.cooking = new CookingView(kit, this.sim, this.i18n, this.content, hideHotbar);
+    this.fishing = new FishingView(kit, this.sim, (x, y) => {
+      const wv = this.scene.get('World').cameras.main.worldView;
+      return { x: x - wv.x, y: y - wv.y };
+    });
     followZoom(this, (zoom) => this.w.setResolution(zoom));
 
     const kb = this.input.keyboard!;
@@ -128,7 +139,7 @@ export class UIScene extends Phaser.Scene {
     kb.addKey(K.N).on('down', () => this.dialog.visible && this.closeDialog());
     kb.addKey(K.E).on('down', () => {
       if (this.menuOpen) return;
-      if (this.shop.isOpen || this.chest.isOpen) this.openPanel()?.close();
+      if (this.shop.isOpen || this.chest.isOpen || this.cooking.isOpen) this.openPanel()?.close();
       else if (!this.dialog.visible && !this.sleeping) this.inventory.toggle();
     });
     kb.addKey(K.T).on('down', () => {
@@ -153,6 +164,7 @@ export class UIScene extends Phaser.Scene {
     );
     this.input.on('wheel', (_p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
       if (this.shop.isOpen) this.shop.wheel(dy);
+      else if (this.cooking.wheel(dy)) return;
       else if (this.inventory.wheel(dy)) return;
       else if (!this.openPanel() && !this.dialog.visible && !this.menuOpen && dy !== 0) this.inventory.cycle(Math.sign(dy));
     });
@@ -186,6 +198,22 @@ export class UIScene extends Phaser.Scene {
       this.sim.events.on('itemDropped', () => this.showNotice(this.i18n.t('notice.inventoryFull'))),
       this.sim.events.on('itemEaten', (e) => e.energy < 0 && this.showNotice(this.i18n.t('notice.poisoned'))),
       this.sim.events.on('playerStung', () => this.showNotice(this.i18n.t('notice.stung'))),
+      // the first few times, how the mini-game works
+      this.sim.events.on('fishHooked', () => {
+        const caught = Object.values(this.sim.state.fishing.records).reduce((n, r) => n + r.caught, 0);
+        if (caught < 3) this.showNotice(this.i18n.t('fishing.hint'));
+      }),
+      this.sim.events.on('fishEscaped', (e) => {
+        if (e.reason !== 'cancelled') this.showNotice(this.i18n.t(e.reason === 'missed' ? 'notice.fishMissed' : 'notice.fishLost'));
+      }),
+      this.sim.events.on('fishCaught', (e) => {
+        const name = this.i18n.t(`items.${e.item}` as I18nKey);
+        if (e.junk) return this.showNotice(this.i18n.t('notice.junkCaught', { item: name }));
+        if (this.content.fish.get(e.item)?.once) return this.showNotice(this.i18n.t('notice.legendaryCaught'));
+        const key = e.first ? 'notice.fishFirst' : e.record ? 'notice.fishRecord' : 'notice.fishCaught';
+        this.showNotice(this.i18n.t(key, { fish: name, size: e.size }));
+      }),
+      this.sim.events.on('dishCooked', (e) => this.showNotice(this.i18n.t('notice.dishCooked', { dish: this.i18n.t(`items.${e.item}` as I18nKey) }))),
       this.sim.events.on('wateringCanEmpty', () => this.showNotice(this.i18n.t('notice.canEmpty'))),
       this.sim.events.on('shopClosedNotice', (e) =>
         this.showNotice(this.i18n.t('notice.shopClosed', { open: formatClock(e.openMinute), close: formatClock(e.closeMinute) })),
@@ -238,6 +266,9 @@ export class UIScene extends Phaser.Scene {
       pauseOpen: () => this.menuOpen,
       tasksOpen: () => this.tasksPanel.visible,
       mapOpen: () => this.map.isOpen,
+      cookingOpen: () => this.cooking.isOpen,
+      fishingPhase: () => this.sim.state.fishing.action?.phase ?? null,
+      reelShown: () => this.fishing.isShown,
       money: () => this.moneyText.text,
       uiTarget: (name) => {
         const rect = this.targets.get(name)?.();
@@ -275,6 +306,7 @@ export class UIScene extends Phaser.Scene {
     else if (this.pauseMenu.visible) this.closePauseMenu();
     else if (this.openPanel()) this.openPanel()!.close();
     else if (this.dialog.visible) this.closeDialog();
+    else if (this.sim.state.fishing.action) this.sim.dispatch({ type: 'stopFishing' });
     else if (!this.sleeping) this.openPauseMenu();
   }
 
@@ -285,7 +317,7 @@ export class UIScene extends Phaser.Scene {
 
   /** The open menu panel (shop, chest or inventory), if any. */
   private openPanel(): Panel | undefined {
-    return [this.map, this.shop, this.chest, this.inventory].find((p) => p.isOpen);
+    return [this.map, this.shop, this.chest, this.cooking, this.inventory].find((p) => p.isOpen);
   }
 
   /** True if the pointer is over UI that takes the click (the world then ignores it). */
@@ -651,8 +683,9 @@ export class UIScene extends Phaser.Scene {
     this.refreshDebug();
   }
 
-  override update(): void {
+  override update(time: number): void {
     this.refreshHud();
+    this.fishing.update(time);
     if (this.tasksDirty && this.tasksPanel.visible) this.refreshTasks();
     this.map.update();
     this.menuShade.setVisible(this.menuOpen);

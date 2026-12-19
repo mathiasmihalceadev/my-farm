@@ -26,6 +26,19 @@
     {"id": "recipe.trough-hay", "output": {"item": "place.trough-hay", "count": 1}, "inputs": [{"item": "item.wood", "count": 6}, {"item": "item.hay", "count": 4}]},
     {"id": "recipe.trough-water", "output": {"item": "place.trough-water", "count": 1}, "inputs": [{"item": "item.wood", "count": 6}, {"item": "item.stone", "count": 2}]},
     {"id": "recipe.haystack", "output": {"item": "place.haystack", "count": 1}, "inputs": [{"item": "item.hay", "count": 10}]},
-    {"id": "recipe.well", "output": {"item": "place.well", "count": 1}, "inputs": [{"item": "item.stone", "count": 30}, {"item": "item.wood", "count": 10}]}
+    {"id": "recipe.well", "output": {"item": "place.well", "count": 1}, "inputs": [{"item": "item.stone", "count": 30}, {"item": "item.wood", "count": 10}]},
+    {"id": "recipe.campfire", "output": {"item": "place.campfire", "count": 1}, "inputs": [{"item": "item.stone", "count": 8}, {"item": "item.wood", "count": 6}]},
+    {"id": "recipe.oven", "output": {"item": "place.oven", "count": 1}, "inputs": [{"item": "item.clay", "count": 15}, {"item": "item.stone", "count": 20}, {"item": "item.river-stone", "count": 5}]},
+    {"id": "recipe.grilled-fish", "output": {"item": "dish.grilled-fish", "count": 1}, "inputs": [{"tag": "fish", "count": 1}], "station": "station.campfire"},
+    {"id": "recipe.skewer", "output": {"item": "dish.skewer", "count": 1}, "inputs": [{"tag": "mushroom", "count": 2}], "station": "station.campfire"},
+    {"id": "recipe.fish-brine", "output": {"item": "dish.fish-brine", "count": 1}, "inputs": [{"tag": "fish", "count": 1}, {"item": "item.wild-garlic", "count": 1}, {"item": "crop.tomato", "count": 1}], "station": "station.campfire"},
+    {"id": "recipe.fish-soup", "output": {"item": "dish.fish-soup", "count": 1}, "inputs": [{"tag": "fish", "count": 2}, {"item": "crop.potato", "count": 1}, {"item": "crop.onion", "count": 1}], "station": "station.campfire"},
+    {"id": "recipe.mushroom-stew", "output": {"item": "dish.mushroom-stew", "count": 1}, "inputs": [{"tag": "mushroom", "count": 3}, {"item": "crop.onion", "count": 1}], "station": "station.campfire"},
+    {"id": "recipe.herbal-tea", "output": {"item": "dish.herbal-tea", "count": 1}, "inputs": [{"item": "item.st-johns-wort", "count": 1}, {"item": "item.chamomile", "count": 1}], "station": "station.campfire"},
+    {"id": "recipe.roasted-hazelnuts", "output": {"item": "dish.roasted-hazelnuts", "count": 1}, "inputs": [{"item": "food.hazelnut", "count": 5}], "station": "station.campfire"},
+    {"id": "recipe.blueberry-jam", "output": {"item": "dish.blueberry-jam", "count": 1}, "inputs": [{"item": "food.blueberry", "count": 6}], "station": "station.oven"},
+    {"id": "recipe.polenta", "output": {"item": "dish.polenta", "count": 1}, "inputs": [{"item": "crop.corn", "count": 2}], "station": "station.oven"},
+    {"id": "recipe.porridge", "output": {"item": "dish.porridge", "count": 1}, "inputs": [{"item": "crop.wheat", "count": 2}, {"item": "product.milk", "count": 1}], "station": "station.oven"},
+    {"id": "recipe.sarmale", "output": {"item": "dish.sarmale", "count": 1}, "inputs": [{"item": "crop.cabbage", "count": 1}, {"item": "crop.onion", "count": 1}, {"item": "crop.tomato", "count": 1}, {"item": "item.wild-garlic", "count": 1}], "station": "station.oven"}
   ]
 }

@@ -12,8 +12,12 @@ import buildingJson from './building.json';
 import tasksJson from './tasks.json';
 import animalsJson from './animals.json';
 import regionsJson from './regions.json';
+import fishingJson from './fishing.json';
+import cookingJson from './cooking.json';
 import {
   AnimalsSchema,
+  CookingSchema,
+  FishingSchema,
   RegionsSchema,
   BalanceSchema,
   BuildingSchema,
@@ -30,7 +34,7 @@ import {
   type Content,
 } from './schema';
 
-export type { AnimalDef, AnimalsDef, Balance, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
+export type { AnimalDef, AnimalsDef, Balance, CookingDef, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -46,6 +50,8 @@ export interface RawContent {
   tasks: unknown;
   animals: unknown;
   regions: unknown;
+  fishing: unknown;
+  cooking: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -62,6 +68,8 @@ export const bundledContent: RawContent = {
   tasks: tasksJson,
   animals: animalsJson,
   regions: regionsJson,
+  fishing: fishingJson,
+  cooking: cookingJson,
 };
 
 export class ContentError extends Error {}
@@ -119,7 +127,8 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   for (const item of items.values()) {
     if ((item.category === 'tool') !== !!item.tool) throw new ContentError(`items.json: ${item.id} must have "tool" exactly when its category is tool`);
     if (item.category === 'food' && !item.energy) throw new ContentError(`items.json: food ${item.id} needs "energy"`);
-    if (item.energy && item.category !== 'food' && item.category !== 'crop') throw new ContentError(`items.json: only food and crops can have "energy" (${item.id})`);
+    if (item.energy && item.category !== 'food' && item.category !== 'crop' && item.category !== 'fish')
+      throw new ContentError(`items.json: only food, crops and fish can have "energy" (${item.id})`);
     if (item.tool?.action === 'water' && !item.tool.capacity) throw new ContentError(`items.json: watering tool ${item.id} needs "capacity"`);
     if (item.category === 'tool' && (item.maxStack ?? 1) !== 1) throw new ContentError(`items.json: tool ${item.id} cannot stack`);
   }
@@ -169,7 +178,14 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   for (const o of objects.values()) {
     if (o.item) needItem('objects.json', o.item);
   }
-  for (const r of recipes.values()) for (const s of [r.output, ...r.inputs]) needItem('recipes.json', s.item);
+  const tags = new Set([...items.values()].flatMap((i) => i.tags ?? []));
+  for (const r of recipes.values()) {
+    needItem('recipes.json', r.output.item);
+    for (const input of r.inputs) {
+      if ('item' in input) needItem('recipes.json', input.item);
+      else if (!tags.has(input.tag)) throw new ContentError(`recipes.json: ${r.id} uses tag "${input.tag}", which no item has`);
+    }
+  }
   for (const shop of shops.values()) {
     needObject('shop.json', shop.object);
     if (shop.closeMinute <= shop.openMinute) throw new ContentError(`shop.json: ${shop.id} must close after it opens`);
@@ -241,9 +257,39 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     }
   }
   const allMaps = new Set([...world.maps.map((m) => m.id), ...regions.keys()]);
+  // Cooking: stations are objects with a lit look that picks up as the same item; recipes name stations that exist.
+  const cooking = parse('cooking.json', CookingSchema, raw.cooking);
+  const stations = byKey('cooking.json', cooking.stations, (s) => s.id);
+  for (const st of stations.values()) {
+    needObject('cooking.json', st.object);
+    needObject('cooking.json', st.lit);
+    if (objects.get(st.object)?.item !== objects.get(st.lit)?.item) throw new ContentError(`cooking.json: ${st.lit} must pick up as the same item as ${st.object}`);
+  }
+  for (const r of recipes.values()) if (r.station && !stations.has(r.station)) throw new ContentError(`recipes.json: ${r.id} uses unknown station ${r.station}`);
+  // Fishing: rods are fishing tools, every fish and junk item exists, every kind of water a fish needs is defined.
+  const fishing = parse('fishing.json', FishingSchema, raw.fishing);
+  const fish = byKey('fishing.json', fishing.fish, (f) => f.item);
+  const rf = fishing.rules;
+  needItem('fishing.json', rf.bait);
+  if (rf.biteSeconds[1] < rf.biteSeconds[0]) throw new ContentError('fishing.json: biteSeconds max < min');
+  const rodItems = new Set(fishing.rods.map((r) => r.item));
+  for (const item of items.values())
+    if ((item.tool?.action === 'fish') !== rodItems.has(item.id)) throw new ContentError(`fishing.json / items.json: ${item.id} must be in "rods" exactly when its tool action is "fish"`);
+  const waterKinds = new Set<string>();
+  for (const w of fishing.waters) {
+    if (w.map && !allMaps.has(w.map)) throw new ContentError(`fishing.json: water on unknown map ${w.map}`);
+    waterKinds.add(w.kind);
+  }
+  for (const f of fish.values()) {
+    needItem('fishing.json', f.item);
+    if (items.get(f.item)?.category !== 'fish') throw new ContentError(`fishing.json: ${f.item} must have category "fish"`);
+    if (f.size[1] < f.size[0]) throw new ContentError(`fishing.json: ${f.item} size max < min`);
+    for (const s of f.spots) for (const k of s.waters) if (!waterKinds.has(k)) throw new ContentError(`fishing.json: ${f.item} bites in "${k}", which no water is`);
+  }
+  for (const j of fishing.junk) needItem('fishing.json', j.item);
   for (const l of world.links)
     for (const end of [l.from, l.to]) if (!allMaps.has(end.map)) throw new ContentError(`world.json: link to unknown map ${end.map}`);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes };
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations };
 }
 
 /** Stack limit of an item: tools never stack. */

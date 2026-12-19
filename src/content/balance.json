@@ -133,6 +133,22 @@
       {
         "item": "item.fiber",
         "count": 10
+      },
+      {
+        "item": "tool.fishing-rod",
+        "count": 1
+      },
+      {
+        "item": "item.bait",
+        "count": 20
+      },
+      {
+        "item": "place.campfire",
+        "count": 1
+      },
+      {
+        "item": "place.oven",
+        "count": 1
       }
     ],
     "seedKit": [

@@ -77,7 +77,11 @@ export class BootScene extends Phaser.Scene {
         if (def.frames) this.load.spritesheet(textureKey.sprite(def.sprite), assetPath.sprite(def.sprite), { frameWidth: def.size[0], frameHeight: def.size[1] });
         else this.load.image(textureKey.sprite(def.sprite), assetPath.sprite(def.sprite));
       }
-      if (def.light && hasAsset(assetPath.spriteLight(def.sprite))) this.load.image(textureKey.spriteLight(def.sprite), assetPath.spriteLight(def.sprite));
+      if (def.light && hasAsset(assetPath.spriteLight(def.sprite))) {
+        // the glow of an animated or multi-frame sprite has the same frames
+        if (def.frames) this.load.spritesheet(textureKey.spriteLight(def.sprite), assetPath.spriteLight(def.sprite), { frameWidth: def.size[0], frameHeight: def.size[1] });
+        else this.load.image(textureKey.spriteLight(def.sprite), assetPath.spriteLight(def.sprite));
+      }
     }
     for (const tree of this.content.trees.values()) {
       const grown = tree.fruit && this.content.objects.get(tree.stages[tree.stages.length - 1]!.object);
@@ -87,7 +91,15 @@ export class BootScene extends Phaser.Scene {
     }
     // ambient ripple rings on water: three 24×16 frames
     if (hasAsset(assetPath.sprite('fx/ripple'))) this.load.spritesheet(textureKey.sprite('fx/ripple'), assetPath.sprite('fx/ripple'), { frameWidth: 24, frameHeight: 16 });
-    for (const name of ['map-panel']) if (hasAsset(assetPath.ui(name))) this.load.image(textureKey.ui(name), assetPath.ui(name));
+    for (const name of ['map-panel', 'fish-meter', 'fish-zone', 'fish-icon', 'alert', 'progress-frame', 'progress-fill'])
+      if (hasAsset(assetPath.ui(name))) this.load.image(textureKey.ui(name), assetPath.ui(name));
+    // fishing: the bobber (floating, dipped), splash rings and the shadow of a fish
+    const sheets: [string, number, number][] = [
+      ['fx/bobber', 8, 8],
+      ['fx/splash', 16, 16],
+    ];
+    for (const [name, w, h] of sheets) if (hasAsset(assetPath.sprite(name))) this.load.spritesheet(textureKey.sprite(name), assetPath.sprite(name), { frameWidth: w, frameHeight: h });
+    if (hasAsset(assetPath.sprite('fx/fish-shadow'))) this.load.image(textureKey.sprite('fx/fish-shadow'), assetPath.sprite('fx/fish-shadow'));
     if (hasAsset(assetPath.ui('map-markers'))) this.load.spritesheet(textureKey.ui('map-markers'), assetPath.ui('map-markers'), { frameWidth: 16, frameHeight: 16 });
     for (const name of ['coin', 'title', 'logo']) if (hasAsset(assetPath.ui(name))) this.load.image(textureKey.ui(name), assetPath.ui(name));
     for (const item of this.content.items.values()) {

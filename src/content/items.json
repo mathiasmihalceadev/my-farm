@@ -66,6 +66,26 @@
       "buyPrice": 300
     },
     {
+      "id": "tool.fishing-rod",
+      "category": "tool",
+      "tool": {
+        "animation": "fish",
+        "sound": "sfx_cast",
+        "action": "fish"
+      },
+      "buyPrice": 250
+    },
+    {
+      "id": "tool.fishing-rod-good",
+      "category": "tool",
+      "tool": {
+        "animation": "fish",
+        "sound": "sfx_cast",
+        "action": "fish"
+      },
+      "buyPrice": 1800
+    },
+    {
       "id": "food.apple",
       "category": "food",
       "sellPrice": 50,
@@ -451,13 +471,19 @@
       "id": "food.porcini",
       "category": "food",
       "sellPrice": 60,
-      "energy": 30
+      "energy": 30,
+      "tags": [
+        "mushroom"
+      ]
     },
     {
       "id": "food.chanterelle",
       "category": "food",
       "sellPrice": 40,
-      "energy": 20
+      "energy": 20,
+      "tags": [
+        "mushroom"
+      ]
     },
     {
       "id": "food.deathcap",
@@ -522,7 +548,8 @@
     {
       "id": "item.bait",
       "category": "material",
-      "sellPrice": 3
+      "sellPrice": 3,
+      "buyPrice": 8
     },
     {
       "id": "sapling.blueberry",
@@ -538,6 +565,189 @@
       "id": "sapling.hazel",
       "category": "sapling",
       "buyPrice": 300
+    },
+    {
+      "id": "fish.crucian-carp",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 30,
+      "energy": 8
+    },
+    {
+      "id": "fish.bream",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 45,
+      "energy": 10
+    },
+    {
+      "id": "fish.perch",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 55,
+      "energy": 10
+    },
+    {
+      "id": "fish.carp",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 80,
+      "energy": 14
+    },
+    {
+      "id": "fish.pike",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 140,
+      "energy": 18
+    },
+    {
+      "id": "fish.chub",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 40,
+      "energy": 8
+    },
+    {
+      "id": "fish.trout",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 95,
+      "energy": 14
+    },
+    {
+      "id": "fish.barbel",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 75,
+      "energy": 12
+    },
+    {
+      "id": "fish.grayling",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 120,
+      "energy": 14
+    },
+    {
+      "id": "fish.catfish",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 220,
+      "energy": 22
+    },
+    {
+      "id": "fish.catfish-legendary",
+      "category": "fish",
+      "tags": [
+        "legendary"
+      ],
+      "maxStack": 1,
+      "sellPrice": 1500
+    },
+    {
+      "id": "junk.boot",
+      "category": "material",
+      "sellPrice": 1
+    },
+    {
+      "id": "junk.algae",
+      "category": "material",
+      "sellPrice": 5
+    },
+    {
+      "id": "dish.grilled-fish",
+      "category": "food",
+      "sellPrice": 70,
+      "energy": 45
+    },
+    {
+      "id": "dish.skewer",
+      "category": "food",
+      "sellPrice": 60,
+      "energy": 40
+    },
+    {
+      "id": "dish.fish-brine",
+      "category": "food",
+      "sellPrice": 150,
+      "energy": 80
+    },
+    {
+      "id": "dish.fish-soup",
+      "category": "food",
+      "sellPrice": 190,
+      "energy": 95
+    },
+    {
+      "id": "dish.mushroom-stew",
+      "category": "food",
+      "sellPrice": 150,
+      "energy": 75
+    },
+    {
+      "id": "dish.herbal-tea",
+      "category": "food",
+      "sellPrice": 55,
+      "energy": 35
+    },
+    {
+      "id": "dish.roasted-hazelnuts",
+      "category": "food",
+      "sellPrice": 55,
+      "energy": 35
+    },
+    {
+      "id": "dish.blueberry-jam",
+      "category": "food",
+      "sellPrice": 130,
+      "energy": 50
+    },
+    {
+      "id": "dish.polenta",
+      "category": "food",
+      "sellPrice": 80,
+      "energy": 50
+    },
+    {
+      "id": "dish.porridge",
+      "category": "food",
+      "sellPrice": 90,
+      "energy": 55
+    },
+    {
+      "id": "dish.sarmale",
+      "category": "food",
+      "sellPrice": 240,
+      "energy": 110
+    },
+    {
+      "id": "place.campfire",
+      "category": "placeable"
+    },
+    {
+      "id": "place.oven",
+      "category": "placeable"
     }
   ]
 }

@@ -1,0 +1,54 @@
+{
+  "rules": {
+    "castRange": 3,
+    "castSeconds": 0.55,
+    "castEnergy": 3,
+    "biteSeconds": [
+      3,
+      11
+    ],
+    "biteWindowSeconds": 1.1,
+    "bait": "item.bait",
+    "baitMultiplier": 0.5,
+    "junkChance": 0.07,
+    "reel": {
+      "lift": 2.6,
+      "gravity": 1.9,
+      "maxSpeed": 1.5,
+      "bounce": 0.35,
+      "catchRate": 0.3,
+      "escapeRate": 0.2,
+      "startProgress": 0.3,
+      "fishSpeed": [
+        0.22,
+        1.05
+      ]
+    }
+  },
+  "rods": [
+    {"item": "tool.fishing-rod", "bar": 0.3, "biteMultiplier": 1},
+    {"item": "tool.fishing-rod-good", "bar": 0.36, "biteMultiplier": 0.8}
+  ],
+  "waters": [
+    {"map": "map.farm", "kind": "pond"},
+    {"map": "map.codru", "zone": "lake", "kind": "lake"},
+    {"map": "map.codru", "kind": "stream"}
+  ],
+  "fish": [
+    {"item": "fish.crucian-carp", "difficulty": 12, "motion": "calm", "size": [10, 25], "spots": [{"waters": ["pond", "lake"], "weight": 10}]},
+    {"item": "fish.bream", "difficulty": 25, "motion": "calm", "size": [20, 45], "spots": [{"waters": ["pond", "lake"], "from": 360, "to": 1260, "weight": 7}]},
+    {"item": "fish.perch", "difficulty": 35, "motion": "dart", "size": [15, 35], "spots": [{"waters": ["pond", "lake"], "from": 360, "to": 1200, "weight": 6}]},
+    {"item": "fish.carp", "difficulty": 45, "motion": "mixed", "size": [30, 75], "spots": [{"waters": ["pond", "lake"], "weight": 5}]},
+    {"item": "fish.pike", "difficulty": 62, "motion": "dart", "size": [40, 100], "spots": [{"waters": ["pond", "lake"], "weather": "rain", "weight": 3}, {"waters": ["lake"], "from": 360, "to": 600, "weight": 2}]},
+    {"item": "fish.chub", "difficulty": 25, "motion": "mixed", "size": [15, 40], "spots": [{"waters": ["stream"], "weight": 9}]},
+    {"item": "fish.trout", "difficulty": 50, "motion": "dart", "size": [20, 45], "spots": [{"waters": ["stream"], "from": 360, "to": 1140, "weight": 5}]},
+    {"item": "fish.barbel", "difficulty": 45, "motion": "sinker", "size": [25, 60], "spots": [{"waters": ["stream"], "from": 1080, "to": 1560, "weight": 5}, {"waters": ["stream"], "weather": "rain", "weight": 3}]},
+    {"item": "fish.grayling", "difficulty": 60, "motion": "floater", "size": [25, 45], "spots": [{"waters": ["stream"], "from": 360, "to": 720, "weather": "sunny", "weight": 3}]},
+    {"item": "fish.catfish", "difficulty": 75, "motion": "sinker", "size": [80, 180], "spots": [{"waters": ["lake"], "from": 1200, "to": 1560, "weight": 2}]},
+    {"item": "fish.catfish-legendary", "difficulty": 98, "motion": "dart", "size": [240, 260], "once": true, "needsBait": true, "spots": [{"waters": ["lake"], "from": 1320, "to": 1560, "weather": "rain", "weight": 0.6}]}
+  ],
+  "junk": [
+    {"item": "junk.boot", "weight": 3},
+    {"item": "junk.algae", "weight": 5, "waters": ["pond", "lake"]}
+  ]
+}

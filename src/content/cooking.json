@@ -1,0 +1,6 @@
+{
+  "stations": [
+    {"id": "station.campfire", "object": "object.campfire", "lit": "object.campfire-lit"},
+    {"id": "station.oven", "object": "object.oven", "lit": "object.oven-lit"}
+  ]
+}
