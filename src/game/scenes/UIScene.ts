@@ -70,6 +70,8 @@ export class UIScene extends Phaser.Scene {
   private tasksPanel!: Phaser.GameObjects.Container;
   private taskRows: { id: string; check: Phaser.GameObjects.Graphics; name: Phaser.GameObjects.Text; progress: Phaser.GameObjects.Text; reward: Phaser.GameObjects.Text }[] = [];
   private tasksDirty = true;
+  /** The player opened the tasks panel this session (no need for the hint). */
+  private tasksSeen = false;
   private savedToast!: Phaser.GameObjects.Text;
   private tasksRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
   private menuShade!: Phaser.GameObjects.Rectangle;
@@ -242,7 +244,11 @@ export class UIScene extends Phaser.Scene {
     if (data.reopen === 'settings') {
       this.openPauseMenu();
       this.openSettings();
-    } else if (data.newGame) this.time.delayedCall(1200, () => this.showNotice(this.i18n.t('notice.tasksHint')));
+    } else if (data.newGame)
+      // the hint is pointless (and would hide other notices) once the player has opened the tasks
+      this.time.delayedCall(1200, () => {
+        if (!this.tasksSeen) this.showNotice(this.i18n.t('notice.tasksHint'));
+      });
   }
 
   /** Pause menu, its settings or the quit question is showing. */
@@ -425,6 +431,7 @@ export class UIScene extends Phaser.Scene {
 
   private toggleTasks(): void {
     this.tasksPanel.setVisible(!this.tasksPanel.visible);
+    this.tasksSeen = true;
     if (this.tasksPanel.visible) this.debugMenu.setVisible(false);
     playSfx(this, 'sfx_click', 0.3);
     this.refreshTasks();
