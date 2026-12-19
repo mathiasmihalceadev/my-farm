@@ -1,0 +1,754 @@
+[
+ {
+  "file": "sprites/codru/tree-beech-old-1.png",
+  "kind": "sprite",
+  "size": [
+   80,
+   96
+  ],
+  "source": "v03_01_nature.jpg #1",
+  "notes": "old-beech scale 0.1416; object 80x84"
+ },
+ {
+  "file": "sprites/codru/tree-beech-old-2.png",
+  "kind": "sprite",
+  "size": [
+   80,
+   96
+  ],
+  "source": "v03_01_nature.jpg #2",
+  "notes": "old-beech scale 0.1416; object 72x91"
+ },
+ {
+  "file": "sprites/codru/tree-willow.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   80
+  ],
+  "source": "v03_01_nature.jpg #3",
+  "notes": "own scale 0.1080 (oak-sized); object 56x62; trunk on the centre column"
+ },
+ {
+  "file": "sprites/codru/tree-hornbeam.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   80
+  ],
+  "source": "v03_01_nature.jpg #4",
+  "notes": "own scale 0.1006 (oak-sized); object 34x62; trunk on the centre column"
+ },
+ {
+  "file": "sprites/codru/tree-dead.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   80
+  ],
+  "source": "v03_01_nature.jpg #5",
+  "notes": "own scale 0.1080 (oak-sized); object 46x62; trunk on the centre column"
+ },
+ {
+  "file": "sprites/codru/bush-hazel.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_01_nature.jpg #6",
+  "notes": "bush scale 0.1135"
+ },
+ {
+  "file": "sprites/codru/bramble.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_01_nature.jpg #7",
+  "notes": "bush scale 0.1135"
+ },
+ {
+  "file": "sprites/codru/nettle.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_01_nature.jpg #8",
+  "notes": "small-plant scale 0.0640; object 15x12"
+ },
+ {
+  "file": "sprites/codru/nettle-tall.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   24
+  ],
+  "source": "v03_01_nature.jpg #9",
+  "notes": "small-plant scale 0.0640; object 16x17"
+ },
+ {
+  "file": "sprites/codru/fern.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_01_nature.jpg #10",
+  "notes": "small-plant scale 0.0640; object 16x12"
+ },
+ {
+  "file": "sprites/codru/leaf-pile.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_01_nature.jpg #11",
+  "notes": "small-plant scale 0.0640; object 15x9"
+ },
+ {
+  "file": "sprites/codru/fern-big.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   24
+  ],
+  "source": "v03_01_nature.jpg #12",
+  "notes": "big-plant scale 0.0825; object 26x22"
+ },
+ {
+  "file": "sprites/codru/leaf-pile-big.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   16
+  ],
+  "source": "v03_01_nature.jpg #13",
+  "notes": "big-plant scale 0.0825; object 25x16"
+ },
+ {
+  "file": "sprites/codru/boulder-mossy.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_01_nature.jpg #14",
+  "notes": "fitted to canvas; object 32x27"
+ },
+ {
+  "file": "sprites/codru/rock-mossy.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_01_nature.jpg #15",
+  "notes": "fitted to canvas; object 16x12"
+ },
+ {
+  "file": "sprites/codru/river-stones.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_01_nature.jpg #16",
+  "notes": "fitted to canvas; object 16x10"
+ },
+ {
+  "file": "sprites/codru/stump-big.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_01_nature.jpg #17",
+  "notes": "fitted to canvas; object 32x25"
+ },
+ {
+  "file": "sprites/codru/log-fallen.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   32
+  ],
+  "source": "v03_01_nature.jpg #18",
+  "notes": "fitted to canvas; object 64x28"
+ },
+ {
+  "file": "sprites/codru/clay-patch.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_01_nature.jpg #19",
+  "notes": "flat 16x16 ground patch, irregular rounded edge, no outline"
+ },
+ {
+  "file": "sprites/codru/burrow.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_01_nature.jpg #20",
+  "notes": "fitted to canvas; object 16x8"
+ },
+ {
+  "file": "sprites/codru/forage-porcini.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #1",
+  "notes": "forage scale 0.0691; object 13x11"
+ },
+ {
+  "file": "sprites/codru/forage-chanterelle.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #2",
+  "notes": "forage scale 0.0691; object 13x11"
+ },
+ {
+  "file": "sprites/codru/forage-deathcap.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #3",
+  "notes": "forage scale 0.0691; object 9x12"
+ },
+ {
+  "file": "sprites/codru/forage-acorns.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #4",
+  "notes": "forage scale 0.0691; object 11x7"
+ },
+ {
+  "file": "sprites/codru/forage-st-johns-wort.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #5",
+  "notes": "forage scale 0.0691; object 13x13"
+ },
+ {
+  "file": "sprites/codru/forage-wild-garlic.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #6",
+  "notes": "forage scale 0.0691; object 15x12"
+ },
+ {
+  "file": "sprites/codru/forage-feather.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #7",
+  "notes": "forage scale 0.0691; object 10x11"
+ },
+ {
+  "file": "sprites/codru/forage-worms.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #8",
+  "notes": "forage scale 0.0691; object 15x9"
+ },
+ {
+  "file": "sprites/codru/bush-blueberry.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_02_forage.jpg #9",
+  "notes": "bush scale 0.0755; bare bush"
+ },
+ {
+  "file": "sprites/codru/bush-blueberry-fruit-1.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_02_forage.jpg #10",
+  "notes": "overlay: berries only, cut from the fruited drawing, aligned on the bare bush (offset (0, 0))"
+ },
+ {
+  "file": "sprites/codru/bush-blueberry-fruit-2.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_02_forage.jpg #10",
+  "notes": "overlay: berries only, cut from the fruited drawing, aligned on the bare bush (offset (0, 0))"
+ },
+ {
+  "file": "sprites/codru/bush-blueberry-fruit-3.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_02_forage.jpg #10",
+  "notes": "overlay: berries only, cut from the fruited drawing, aligned on the bare bush (offset (0, 0))"
+ },
+ {
+  "file": "sprites/codru/bush-raspberry.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_02_forage.jpg #11",
+  "notes": "bush scale 0.0755; its dark berries painted out"
+ },
+ {
+  "file": "sprites/codru/bush-raspberry-fruit-1.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_02_forage.jpg #12",
+  "notes": "overlay: red berries only, aligned on the bare bush (offset (0, 0))"
+ },
+ {
+  "file": "sprites/codru/bush-raspberry-fruit-2.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_02_forage.jpg #12",
+  "notes": "overlay: red berries only, aligned on the bare bush (offset (0, 0))"
+ },
+ {
+  "file": "sprites/codru/bush-raspberry-fruit-3.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_02_forage.jpg #12",
+  "notes": "overlay: red berries only, aligned on the bare bush (offset (0, 0))"
+ },
+ {
+  "file": "sprites/codru/bush-hazel-nuts.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_02_forage.jpg #13",
+  "notes": "bush scale 0.0755; nuts painted out (bare hazel planted on the farm)"
+ },
+ {
+  "file": "sprites/codru/bush-hazel-nuts-fruit-1.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_02_forage.jpg #13",
+  "notes": "overlay: hazelnuts only, same drawing as the bare bush"
+ },
+ {
+  "file": "sprites/codru/bush-hazel-nuts-fruit-2.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_02_forage.jpg #13",
+  "notes": "overlay: hazelnuts only, same drawing as the bare bush"
+ },
+ {
+  "file": "sprites/codru/bush-hazel-nuts-fruit-3.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_02_forage.jpg #13",
+  "notes": "overlay: hazelnuts only, same drawing as the bare bush"
+ },
+ {
+  "file": "items/food.porcini.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #19",
+  "notes": "icon scale 0.1077; 11x13"
+ },
+ {
+  "file": "items/food.chanterelle.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #20",
+  "notes": "icon scale 0.1077; 13x13"
+ },
+ {
+  "file": "items/food.deathcap.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #21",
+  "notes": "icon scale 0.1077; 11x13"
+ },
+ {
+  "file": "items/food.blueberry.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #22",
+  "notes": "icon scale 0.1077; 13x11"
+ },
+ {
+  "file": "items/food.raspberry.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #23",
+  "notes": "icon scale 0.1077; 13x13"
+ },
+ {
+  "file": "items/food.hazelnut.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #24",
+  "notes": "icon scale 0.1077; 13x12"
+ },
+ {
+  "file": "items/item.acorn.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #25",
+  "notes": "icon scale 0.1077; 10x10"
+ },
+ {
+  "file": "items/item.st-johns-wort.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #26",
+  "notes": "icon scale 0.1077; 13x14"
+ },
+ {
+  "file": "items/item.wild-garlic.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #27",
+  "notes": "icon scale 0.1077; 13x14"
+ },
+ {
+  "file": "items/item.chamomile.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #28",
+  "notes": "icon scale 0.1077; 13x14"
+ },
+ {
+  "file": "items/item.clay.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #29",
+  "notes": "icon scale 0.1077; 12x11"
+ },
+ {
+  "file": "items/item.river-stone.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #30",
+  "notes": "icon scale 0.1077; 11x8"
+ },
+ {
+  "file": "items/item.beech-wood.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #31",
+  "notes": "icon scale 0.1077; 13x13"
+ },
+ {
+  "file": "items/item.bait.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #32",
+  "notes": "icon scale 0.1077; 12x14"
+ },
+ {
+  "file": "items/sapling.blueberry.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #33",
+  "notes": "icon scale 0.1077; 10x14"
+ },
+ {
+  "file": "items/sapling.raspberry.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #34",
+  "notes": "icon scale 0.1077; 12x14"
+ },
+ {
+  "file": "items/sapling.hazel.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_02_forage.jpg #35",
+  "notes": "icon scale 0.1077; 11x14"
+ },
+ {
+  "file": "sprites/fence-stone-auto.png",
+  "kind": "sheet",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_12_extras.jpg #1-#8",
+  "frames": 16,
+  "notes": "frame = N1 E2 S4 W8 of neighbours that are fence or gate; lone tile = pillar"
+ },
+ {
+  "file": "sprites/gate-stone.png",
+  "kind": "sheet",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_12_extras.jpg #9-#10",
+  "frames": 4,
+  "notes": "horizontal closed, horizontal open, vertical closed, vertical open"
+ },
+ {
+  "file": "sprites/decor/lantern-iron.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_12_extras.jpg #12",
+  "notes": "unlit lantern, scale 0.0984"
+ },
+ {
+  "file": "sprites/decor/lantern-iron.light.png",
+  "kind": "light",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_12_extras.jpg #13",
+  "notes": "glow pixels of the lit lantern only"
+ },
+ {
+  "file": "sprites/decor/table-beech.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_12_extras.jpg #14",
+  "notes": "furniture scale 0.0856; object 26x17"
+ },
+ {
+  "file": "sprites/decor/chair-beech.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_12_extras.jpg #15",
+  "notes": "furniture scale 0.0856; object 8x16"
+ },
+ {
+  "file": "sprites/decor/bench-beech.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   16
+  ],
+  "source": "v03_12_extras.jpg #16",
+  "notes": "furniture scale 0.0856; object 24x15"
+ },
+ {
+  "file": "sprites/decor/shelf-beech.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_12_extras.jpg #17",
+  "notes": "furniture scale 0.0856; object 21x24"
+ },
+ {
+  "file": "sprites/codru/bush-blueberry-stage-0.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_12_extras.jpg #18",
+  "notes": "stage scale 0.1050; object 6x7"
+ },
+ {
+  "file": "sprites/codru/bush-blueberry-stage-1.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_12_extras.jpg #19",
+  "notes": "stage scale 0.1050; object 12x16"
+ },
+ {
+  "file": "sprites/codru/bush-blueberry-stage-2.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_12_extras.jpg #20",
+  "notes": "stage scale 0.1050; object 21x22"
+ },
+ {
+  "file": "sprites/codru/bush-raspberry-stage-0.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_12_extras.jpg #22",
+  "notes": "stage scale 0.1050; object 7x10"
+ },
+ {
+  "file": "sprites/codru/bush-raspberry-stage-1.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_12_extras.jpg #23",
+  "notes": "stage scale 0.1050; object 14x17"
+ },
+ {
+  "file": "sprites/codru/bush-raspberry-stage-2.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_12_extras.jpg #24",
+  "notes": "stage scale 0.1050; object 24x24"
+ },
+ {
+  "file": "sprites/codru/bush-hazel-stage-0.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_12_extras.jpg #26",
+  "notes": "stage scale 0.1050; object 8x10"
+ },
+ {
+  "file": "sprites/codru/bush-hazel-stage-1.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_12_extras.jpg #27",
+  "notes": "stage scale 0.1050; object 15x19"
+ },
+ {
+  "file": "sprites/codru/bush-hazel-stage-2.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_12_extras.jpg #28",
+  "notes": "stage scale 0.1050; object 22x26"
+ },
+ {
+  "file": "sprites/codru/tree-fallen.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   32
+  ],
+  "source": "v03_12_extras.jpg #30",
+  "notes": "fitted; object 64x30"
+ }
+]

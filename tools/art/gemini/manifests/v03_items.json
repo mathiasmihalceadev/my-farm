@@ -1,0 +1,1109 @@
+[
+ {
+  "file": "items/tool.hoe-copper.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (668,134)",
+  "notes": "scale 0.0645, colours hybrid, transposed (head top-right like the other tools)"
+ },
+ {
+  "file": "items/tool.axe-copper.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (920,143)",
+  "notes": "scale 0.0645, colours hybrid"
+ },
+ {
+  "file": "items/tool.pickaxe-copper.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1186,143)",
+  "notes": "scale 0.0645, colours hybrid"
+ },
+ {
+  "file": "items/tool.watering-can-copper.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1430,147)",
+  "notes": "scale 0.0645, colours hybrid"
+ },
+ {
+  "file": "items/tool.scythe-copper.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1698,136)",
+  "notes": "scale 0.0645, colours hybrid"
+ },
+ {
+  "file": "items/tool.hoe-iron.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (668,497)",
+  "notes": "scale 0.0645, colours hybrid, transposed (head top-right like the other tools)"
+ },
+ {
+  "file": "items/tool.axe-iron.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (920,506)",
+  "notes": "scale 0.0645, colours hybrid"
+ },
+ {
+  "file": "items/tool.pickaxe-iron.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1186,507)",
+  "notes": "scale 0.0645, colours hybrid"
+ },
+ {
+  "file": "items/tool.watering-can-iron.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1430,511)",
+  "notes": "scale 0.0645, colours hybrid"
+ },
+ {
+  "file": "items/tool.scythe-iron.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1697,500)",
+  "notes": "scale 0.0645, colours hybrid"
+ },
+ {
+  "file": "items/item.ore-copper.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (262,889)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/item.ore-iron.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (494,885)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/item.coal.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (736,894)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/item.quartz.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (971,876)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/item.bar-copper.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1187,889)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/item.bar-iron.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1420,889)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/item.plank-beech.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1657,880)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/item.brick.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1895,890)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/item.flour.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (2132,871)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/item.map-piece-1.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (28,1244)",
+  "notes": "scale 0.0688, colours hybrid"
+ },
+ {
+  "file": "items/item.map-piece-2.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (262,1244)",
+  "notes": "scale 0.0688, colours hybrid"
+ },
+ {
+  "file": "items/item.map-piece-3.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (494,1244)",
+  "notes": "scale 0.0688, colours hybrid"
+ },
+ {
+  "file": "items/item.map-piece-4.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (729,1244)",
+  "notes": "scale 0.0688, colours hybrid"
+ },
+ {
+  "file": "items/item.map-full.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (952,1243)",
+  "notes": "scale 0.0688, colours hybrid"
+ },
+ {
+  "file": "items/item.key-old.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1198,1234)",
+  "notes": "scale 0.0688, colours hybrid"
+ },
+ {
+  "file": "items/item.journal.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1424,1238)",
+  "notes": "scale 0.0688, colours hybrid"
+ },
+ {
+  "file": "items/relic.ring.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1680,1253)",
+  "notes": "scale 0.0688, colours hybrid"
+ },
+ {
+  "file": "items/relic.figurine.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (1924,1221)",
+  "notes": "scale 0.0688, colours hybrid"
+ },
+ {
+  "file": "items/relic.coin.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (2147,1254)",
+  "notes": "scale 0.0688, colours hybrid"
+ },
+ {
+  "file": "items/relic.bracelet.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_06_icons.jpg (2365,1248)",
+  "notes": "scale 0.0688, colours hybrid"
+ },
+ {
+  "file": "items/fish.crucian-carp.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 1 (87,228)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/fish.bream.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 1 (438,227)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/fish.perch.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 1 (801,237)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/fish.carp.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 1 (1153,237)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/fish.pike.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 1 (1515,267)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/fish.trout.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 1 (1877,248)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/fish.chub.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 1 (2240,248)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/fish.barbel.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 2 (278,660)",
+  "notes": "scale 0.0573, colours hybrid"
+ },
+ {
+  "file": "items/fish.grayling.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 2 (630,650)",
+  "notes": "scale 0.0573, colours hybrid"
+ },
+ {
+  "file": "items/fish.catfish.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 2 (981,599)",
+  "notes": "scale 0.0573, colours hybrid"
+ },
+ {
+  "file": "items/fish.catfish-legendary.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 2 (1333,599)",
+  "notes": "scale 0.0573, colours hybrid"
+ },
+ {
+  "file": "items/junk.boot.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 2 (1706,610)",
+  "notes": "scale 0.0573, colours hybrid"
+ },
+ {
+  "file": "items/junk.algae.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 2 (2048,609)",
+  "notes": "scale 0.0573, colours hybrid"
+ },
+ {
+  "file": "sprites/fx/bobber.png",
+  "kind": "sheet",
+  "size": [
+   8,
+   8
+  ],
+  "source": "v03_07_fish.jpg row 3 #1-2",
+  "frames": 2,
+  "notes": "2 frames 8x8, scale 0.0491"
+ },
+ {
+  "file": "sprites/fx/splash.png",
+  "kind": "sheet",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 3 #3-5",
+  "frames": 3,
+  "notes": "3 frames 16x16, scale 0.0653, no outline (water)"
+ },
+ {
+  "file": "sprites/fx/fish-shadow.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   8
+  ],
+  "source": "v03_07_fish.jpg row 3 #6",
+  "notes": "solid #20150d silhouette; the game draws it translucent"
+ },
+ {
+  "file": "ui/alert.png",
+  "kind": "ui",
+  "size": [
+   8,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 3 #7"
+ },
+ {
+  "file": "items/tool.fishing-rod-good.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_07_fish.jpg row 3 #8",
+  "notes": "colours own; the fishing line is redrawn 1 px wide (lost when scaled)"
+ },
+ {
+  "file": "sprites/cooking/campfire.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_10_cooking.jpg row 1 #1",
+  "notes": "scale 0.0970 (oven 32 px tall)"
+ },
+ {
+  "file": "sprites/cooking/campfire-lit.png",
+  "kind": "sheet",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_10_cooking.jpg row 1 #2-3",
+  "frames": 2,
+  "notes": "scale 0.0970 (oven 32 px tall)"
+ },
+ {
+  "file": "sprites/cooking/campfire-lit.light.png",
+  "kind": "light",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_10_cooking.jpg row 1 #2-3",
+  "frames": 2,
+  "notes": "fire pixels only"
+ },
+ {
+  "file": "sprites/cooking/campfire-pot.png",
+  "kind": "sheet",
+  "size": [
+   32,
+   48
+  ],
+  "source": "v03_10_cooking.jpg row 1 #4-5",
+  "frames": 2,
+  "notes": "scale 0.0970 (oven 32 px tall)"
+ },
+ {
+  "file": "sprites/cooking/campfire-pot.light.png",
+  "kind": "light",
+  "size": [
+   32,
+   48
+  ],
+  "source": "v03_10_cooking.jpg row 1 #4-5",
+  "frames": 2,
+  "notes": "fire pixels only"
+ },
+ {
+  "file": "sprites/cooking/spit-roast.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_10_cooking.jpg row 1 #6",
+  "notes": "scale 0.0970 (oven 32 px tall)"
+ },
+ {
+  "file": "sprites/cooking/oven.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_10_cooking.jpg row 1 #7",
+  "notes": "scale 0.0970 (oven 32 px tall)"
+ },
+ {
+  "file": "sprites/cooking/oven-lit.png",
+  "kind": "sheet",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_10_cooking.jpg row 1 #8-9",
+  "frames": 2,
+  "notes": "scale 0.0970 (oven 32 px tall)"
+ },
+ {
+  "file": "sprites/cooking/oven-lit.light.png",
+  "kind": "light",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_10_cooking.jpg row 1 #8-9",
+  "frames": 2,
+  "notes": "fire pixels only"
+ },
+ {
+  "file": "sprites/decor/table-kitchen.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   24
+  ],
+  "source": "v03_10_cooking.jpg row 2 #3",
+  "notes": "colours hybrid; the bowl drawn on it is kept"
+ },
+ {
+  "file": "items/kitchen.cutting-board.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 2 (10,922)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/kitchen.cutting-board-veg.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 2 (226,916)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/kitchen.dough.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 2 (874,916)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/kitchen.bread-peel.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 2 (1078,899)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/food.bread.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 2 (1298,920)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/kitchen.jug.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 2 (1759,901)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/item.firewood.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 2 (1944,917)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/kitchen.pan.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 2 (2165,903)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/kitchen.mortar.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 2 (2395,904)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/dish.grilled-fish.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 3 (12,1225)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/dish.skewer.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 3 (224,1227)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/dish.fish-soup.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 3 (445,1237)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/dish.mushroom-stew.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 3 (659,1255)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/dish.polenta.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 3 (870,1263)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/dish.sarmale.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 3 (1084,1260)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/dish.roast.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 3 (1299,1254)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/dish.honey-pie.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 3 (1516,1250)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/dish.blueberry-jam.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 3 (1762,1243)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/dish.herbal-tea.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 3 (1966,1240)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/dish.porridge.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 3 (2171,1263)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/dish.roast-chicken.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking.jpg row 3 (2372,1241)",
+  "notes": "scale 0.0757, colours hybrid"
+ },
+ {
+  "file": "items/dish.fish-brine.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking_old.jpg row 2 #2",
+  "notes": "scale 0.0938, colours hybrid; pink glow removed (object = what its dark outline encloses, magenta cast removed inside)"
+ },
+ {
+  "file": "items/dish.roasted-hazelnuts.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking_old.jpg row 2 #8",
+  "notes": "scale 0.0938, colours hybrid; pink glow removed (object = what its dark outline encloses, magenta cast removed inside)"
+ },
+ {
+  "file": "items/dish.raspberry-pie.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_10_cooking_old.jpg row 2 #10",
+  "notes": "scale 0.0938, colours hybrid; pink glow removed (object = what its dark outline encloses, magenta cast removed inside)"
+ },
+ {
+  "file": "sprites/bees/hive.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_08_bees.jpg row 1",
+  "notes": "scale 0.0920 (shared by both hives), colours own"
+ },
+ {
+  "file": "sprites/bees/hive-full.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_08_bees.jpg row 1",
+  "notes": "scale 0.0920 (shared by both hives), colours own"
+ },
+ {
+  "file": "sprites/bees/wild-hive.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   48
+  ],
+  "source": "v03_08_bees.jpg row 1 #3",
+  "notes": "colours hybrid; floating bees dropped"
+ },
+ {
+  "file": "sprites/bees/swarm-box.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_08_bees.jpg row 1 #4",
+  "notes": "colours hybrid"
+ },
+ {
+  "file": "sprites/bees/tree-acacia.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   80
+  ],
+  "source": "v03_08_bees.jpg row 1 #8",
+  "notes": "colours own"
+ },
+ {
+  "file": "items/honey.acacia.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_08_bees.jpg row 2 (430,978)",
+  "notes": "scale 0.1004, colours hybrid"
+ },
+ {
+  "file": "items/honey.sunflower.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_08_bees.jpg row 2 (658,978)",
+  "notes": "scale 0.1004, colours hybrid"
+ },
+ {
+  "file": "items/honey.wildflower.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_08_bees.jpg row 2 (885,978)",
+  "notes": "scale 0.1004, colours hybrid"
+ },
+ {
+  "file": "items/item.honeycomb.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_08_bees.jpg row 2 (1103,989)",
+  "notes": "scale 0.1004, colours hybrid"
+ },
+ {
+  "file": "items/item.beeswax.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_08_bees.jpg row 2 (1333,995)",
+  "notes": "scale 0.1004, colours hybrid"
+ },
+ {
+  "file": "items/item.candle.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_08_bees.jpg row 2 (1589,992)",
+  "notes": "scale 0.1004, colours hybrid"
+ },
+ {
+  "file": "items/place.swarm-box.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_08_bees.jpg row 2 (1794,984)",
+  "notes": "scale 0.1004, colours hybrid"
+ },
+ {
+  "file": "items/place.hive.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_08_bees.jpg row 2 (2025,978)",
+  "notes": "scale 0.1004, colours hybrid"
+ },
+ {
+  "file": "ui/dialog.png",
+  "kind": "ui",
+  "size": [
+   48,
+   48
+  ],
+  "source": "v03_11b_ui.jpg row 1 #1",
+  "notes": "9-slice 48x48 (corners 16x16), colours own"
+ },
+ {
+  "file": "ui/map-panel.png",
+  "kind": "ui",
+  "size": [
+   48,
+   48
+  ],
+  "source": "v03_11b_ui.jpg row 3 #1",
+  "notes": "9-slice 48x48 (corners 16x16), colours own"
+ },
+ {
+  "file": "ui/nameplate.png",
+  "kind": "ui",
+  "size": [
+   48,
+   16
+  ],
+  "source": "v03_11b_ui.jpg row 1 #2",
+  "notes": "stretched in the middle to 48 px, colours own"
+ },
+ {
+  "file": "ui/next-arrow.png",
+  "kind": "ui",
+  "size": [
+   8,
+   8
+  ],
+  "source": "v03_11b_ui.jpg row 1 #3"
+ },
+ {
+  "file": "ui/quest-mark.png",
+  "kind": "ui",
+  "size": [
+   8,
+   16
+  ],
+  "source": "v03_11b_ui.jpg row 1 #4-5",
+  "frames": 2,
+  "notes": "scale 0.1778"
+ },
+ {
+  "file": "ui/quest-turnin.png",
+  "kind": "ui",
+  "size": [
+   8,
+   16
+  ],
+  "source": "v03_11b_ui.jpg row 1 #6",
+  "notes": "the '?' is wider than tall-thin '!': fitted to 8 px wide"
+ },
+ {
+  "file": "ui/heart.png",
+  "kind": "ui",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_11b_ui.jpg row 1 #7-8",
+  "frames": 2,
+  "notes": "full, empty; scale 0.1596"
+ },
+ {
+  "file": "ui/fish-meter.png",
+  "kind": "ui",
+  "size": [
+   24,
+   112
+  ],
+  "source": "v03_11b_ui.jpg row 2 #1",
+  "notes": "24 px wide, middle rows repeated to 112, colours own"
+ },
+ {
+  "file": "ui/fish-zone.png",
+  "kind": "ui",
+  "size": [
+   16,
+   24
+  ],
+  "source": "v03_11b_ui.jpg row 2 #2",
+  "notes": "16 px wide, middle rows adjusted to 24, colours own"
+ },
+ {
+  "file": "ui/fish-icon.png",
+  "kind": "ui",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_11b_ui.jpg row 2 #3"
+ },
+ {
+  "file": "ui/progress-frame.png",
+  "kind": "ui",
+  "size": [
+   8,
+   112
+  ],
+  "source": "v03_11b_ui.jpg row 2 #4",
+  "notes": "8 px wide, middle rows repeated to 112"
+ },
+ {
+  "file": "ui/progress-fill.png",
+  "kind": "ui",
+  "size": [
+   8,
+   112
+  ],
+  "source": "v03_11b_ui.jpg row 2 #5",
+  "notes": "green fill covering the whole inner face of progress-frame (the game crops it), transparent elsewhere"
+ },
+ {
+  "file": "ui/map-markers.png",
+  "kind": "ui",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_11b_ui.jpg row 3 #2-10",
+  "frames": 9,
+  "notes": "farmhouse, cross, cave, mill, campfire, fish, npc face, question mark, player arrow; scale 0.1364"
+ },
+ {
+  "file": "ui/book.png",
+  "kind": "ui",
+  "size": [
+   160,
+   112
+  ],
+  "source": "v03_11b_ui.jpg row 3 #11",
+  "notes": "colours own"
+ },
+ {
+  "file": "ui/map-piece-empty.png",
+  "kind": "ui",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_11b_ui.jpg row 3 #12"
+ }
+]
