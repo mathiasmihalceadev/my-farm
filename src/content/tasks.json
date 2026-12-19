@@ -73,6 +73,87 @@
         "count": 5
       },
       "reward": 150
+    },
+    {
+      "id": "task.codru-forage",
+      "goal": {
+        "event": "foraged",
+        "where": {
+          "mapId": "map.codru"
+        },
+        "sum": "count",
+        "count": 20
+      },
+      "reward": 150
+    },
+    {
+      "id": "task.porcini",
+      "goal": {
+        "event": "foraged",
+        "where": {
+          "item": "food.porcini"
+        },
+        "sum": "count",
+        "count": 3
+      },
+      "reward": 120
+    },
+    {
+      "id": "task.catch-fish",
+      "goal": {
+        "event": "fishCaught",
+        "where": {
+          "junk": false
+        },
+        "count": 10
+      },
+      "reward": 200
+    },
+    {
+      "id": "task.fallen-tree",
+      "goal": {
+        "event": "obstacleCleared",
+        "where": {
+          "type": "object.tree-fallen"
+        },
+        "count": 1
+      },
+      "reward": 100
+    },
+    {
+      "id": "task.catch-swarm",
+      "goal": {
+        "event": "swarmCaught",
+        "count": 1
+      },
+      "reward": 100
+    },
+    {
+      "id": "task.first-honey",
+      "goal": {
+        "event": "honeyHarvested",
+        "count": 1
+      },
+      "reward": 150
+    },
+    {
+      "id": "task.wild-animals",
+      "goal": {
+        "event": "encyclopediaEntry",
+        "where": {
+          "category": "book.animals"
+        },
+        "count": 5
+      },
+      "reward": 200
+    },
+    {
+      "id": "task.special-places",
+      "goal": {
+        "event": "placeFound",
+        "count": 4
+      },
+      "reward": 250
     }
   ]
 }

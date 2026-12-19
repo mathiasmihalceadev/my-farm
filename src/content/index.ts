@@ -17,10 +17,18 @@ import cookingJson from './cooking.json';
 import npcsJson from './npcs.json';
 import questsJson from './quests.json';
 import placesJson from './places.json';
+import beesJson from './bees.json';
+import surprisesJson from './surprises.json';
+import wildlifeJson from './wildlife.json';
+import encyclopediaJson from './encyclopedia.json';
 import {
   AnimalsSchema,
   CookingSchema,
   NpcsSchema,
+  BeesSchema,
+  SurprisesSchema,
+  WildlifeSchema,
+  EncyclopediaSchema,
   PlacesSchema,
   QuestsSchema,
   FishingSchema,
@@ -38,9 +46,10 @@ import {
   WorldSchema,
   itemId,
   type Content,
+  type MapMood,
 } from './schema';
 
-export type { AnimalDef, AnimalsDef, Balance, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
+export type { AnimalDef, AnimalsDef, Balance, BeesDef, SurpriseDef, WildSpeciesDef, MapMood, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -61,6 +70,10 @@ export interface RawContent {
   npcs: unknown;
   quests: unknown;
   places: unknown;
+  bees: unknown;
+  surprises: unknown;
+  wildlife: unknown;
+  encyclopedia: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -82,6 +95,10 @@ export const bundledContent: RawContent = {
   npcs: npcsJson,
   quests: questsJson,
   places: placesJson,
+  bees: beesJson,
+  surprises: surprisesJson,
+  wildlife: wildlifeJson,
+  encyclopedia: encyclopediaJson,
 };
 
 export class ContentError extends Error {}
@@ -339,6 +356,40 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   for (const r of placesFile.relics.items) needItem('places.json', r);
   for (const [o] of placesFile.cave.ores) needObject('places.json', o);
   if (!allMaps.has(placesFile.cave.map)) throw new ContentError(`places.json: cave map ${placesFile.cave.map} is unknown`);
+  // Bees and surprises: their objects, items and crops exist.
+  const bees = parse('bees.json', BeesSchema, raw.bees);
+  for (const o of [bees.hive.empty, bees.hive.active, bees.hive.full, bees.wildHive.object]) needObject('bees.json', o);
+  for (const i of [bees.hive.colony, bees.wax.item, bees.wildHive.honeycomb.item, bees.wildHive.swarmBox, bees.wildHive.colony]) needItem('bees.json', i);
+  for (const h of bees.honeys) {
+    needItem('bees.json', h.item);
+    for (const o of h.objects ?? []) needObject('bees.json', o);
+    for (const c of h.crops ?? []) if (!crops.has(c)) throw new ContentError(`bees.json: unknown crop ${c}`);
+  }
+  if (bees.honeys[bees.honeys.length - 1]!.objects || bees.honeys[bees.honeys.length - 1]!.crops) throw new ContentError('bees.json: the last honey must have no condition');
+  const surprises = byKey('surprises.json', parse('surprises.json', SurprisesSchema, raw.surprises).surprises, (s) => s.id);
+  for (const s of surprises.values()) {
+    needObject('surprises.json', s.object);
+    if (!regions.has(s.map)) throw new ContentError(`surprises.json: ${s.id} is on ${s.map}, which is not a generated region`);
+    for (const i of s.reward?.items ?? []) needItem('surprises.json', i.item);
+  }
+  // Wildlife and the encyclopedia: regions, drops and entries exist.
+  const wildFile = parse('wildlife.json', WildlifeSchema, raw.wildlife);
+  const species = byKey('wildlife.json', wildFile.species, (s) => s.id);
+  for (const r of wildFile.rules.regions) if (!regions.has(r)) throw new ContentError(`wildlife.json: ${r} is not a generated region`);
+  for (const s of species.values()) {
+    if (s.drop) needItem('wildlife.json', s.drop);
+    for (const [a, b] of s.hours) if (b <= a || b > 1440) throw new ContentError(`wildlife.json: ${s.id} has a bad hour window ${a}-${b}`);
+  }
+  const encyclopedia = parse('encyclopedia.json', EncyclopediaSchema, raw.encyclopedia).categories;
+  const entrySeen = new Set<string>();
+  for (const c of encyclopedia) {
+    for (const e of c.entries) {
+      if (entrySeen.has(e)) throw new ContentError(`encyclopedia.json: ${e} is listed twice`);
+      entrySeen.add(e);
+      if (e.startsWith('wild.') ? !species.has(e) : !items.has(e)) throw new ContentError(`encyclopedia.json: unknown entry ${e}`);
+    }
+    for (const i of c.reward.items) needItem('encyclopedia.json', i.item);
+  }
   for (const q of quests.values()) {
     needNpc(q.id, q.giver);
     if (!npcs.get(q.giver)!.schedule.length) throw new ContentError(`quests.json: ${q.id} is given by ${q.giver}, who only appears for quests`);
@@ -366,7 +417,7 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   }
   for (const l of world.links)
     for (const end of [l.from, l.to]) if (!allMaps.has(end.map)) throw new ContentError(`world.json: link to unknown map ${end.map}`);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave };
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia };
 }
 
 /** Stack limit of an item: tools never stack. */
@@ -380,4 +431,9 @@ export function maxStackOf(content: Content, itemId: string): number {
 /** True if the item can be eaten (food, edible crops). */
 export function isEdible(content: Content, itemId: string): boolean {
   return (content.items.get(itemId)?.energy ?? 0) > 0;
+}
+
+/** How a map feels (music, ambience, shade, fog): from world.json for drawn maps, regions.json for generated ones. */
+export function moodOf(content: Content, mapId: string): MapMood {
+  return content.world.maps.find((m) => m.id === mapId)?.mood ?? content.regions.get(mapId)?.mood ?? {};
 }

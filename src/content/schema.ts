@@ -4,7 +4,7 @@ const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}\\.[a-z0-9
 const minute = z.number().int().min(0).max(48 * 60);
 const chance01 = () => z.number().min(0).max(1);
 /** Any inventory item: materials, seeds, tools, food (later crops, placeables). */
-export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal|fish|dish|junk|relic)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
+export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal|fish|dish|junk|relic|honey)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
 const objectId = id('object');
 const soundKey = z.string().regex(/^[a-z0-9_]+$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -92,6 +92,8 @@ export const BalanceSchema = z.object({
     startMoney: z.number().int().min(0),
     passOutMoneyLossFraction: z.number().min(0).max(1),
     passOutMoneyLossMax: z.number().int().min(0),
+    /** Passing out away from the home map loses this share of each thing found that day (forage, fish). */
+    passOutFindsLossFraction: z.number().min(0).max(1),
   }),
   dayNight: z.object({
     duskStartMinute: minute,
@@ -371,10 +373,23 @@ export const BuildingSchema = z.object({
   chests: z.array(z.object({ object: objectId, slots: z.number().int().positive() })),
 });
 
+/** How a map feels: its music and ambience loops, how much darker it is by day, how thick its morning fog. */
+const MapMoodSchema = z.object({
+  music: z.string().regex(/^music_[a-z0-9_]+$/).optional(),
+  /** Ambience loops by day and by night (the same one for both underground). */
+  ambDay: z.string().regex(/^amb_[a-z0-9_]+$/).optional(),
+  ambNight: z.string().regex(/^amb_[a-z0-9_]+$/).optional(),
+  /** Extra shade by day (0: open sky). */
+  shade: z.number().min(0).max(1).optional(),
+  /** Morning fog strength (0: none), densest near water. */
+  fog: z.number().min(0).max(1).optional(),
+});
+export type MapMood = z.infer<typeof MapMoodSchema>;
+
 const mapZone = z.object({ map: id('map'), zone: z.string().min(1) });
 export const WorldSchema = z.object({
   /** Maps drawn in Tiled. Generated maps come from regions.json. */
-  maps: z.array(z.object({ id: id('map'), file: z.string().min(1), dark: z.boolean().optional() })).min(1),
+  maps: z.array(z.object({ id: id('map'), file: z.string().min(1), dark: z.boolean().optional(), mood: MapMoodSchema.optional() })).min(1),
   startMap: id('map'),
   homeMap: id('map'),
   /** Walking into the `from` exit zone takes the player to the `to` zone (any map, drawn or generated). */
@@ -460,6 +475,7 @@ export const RegionSchema = z.object({
   chunks: z.tuple([z.number().int().positive(), z.number().int().positive()]),
   /** The way in: an exit zone on the edge (back where you came from) and the entry zone just inside. */
   entry: z.object({ side: z.enum(['north', 'south', 'east', 'west']), exitZone: z.string().min(1), entryZone: z.string().min(1) }),
+  mood: MapMoodSchema.optional(),
 });
 export const RegionsSchema = z.object({ regions: z.array(RegionSchema), biomes: z.array(BiomeSchema) });
 
@@ -600,7 +616,111 @@ export const PlacesSchema = z.object({
   }),
 });
 
+/** Bees (bees.json): hives get a colony from a wild swarm and make honey whose kind depends on what grows near. */
+export const BeesSchema = z.object({
+  hive: z.object({
+    /** Without bees, with a colony, with honey ready. */
+    empty: objectId,
+    active: objectId,
+    full: objectId,
+    /** The item that gives an empty hive its bees. */
+    colony: itemId,
+    everyDays: z.number().int().positive(),
+    /** Tiles around the hive the bees fly to (what grows there decides the honey). */
+    radius: z.number().int().positive(),
+  }),
+  /** Kinds of honey, first match wins: near one of these objects or crops; the last one has no condition. */
+  honeys: z.array(z.object({ item: itemId, objects: z.array(objectId).optional(), crops: z.array(id('crop')).optional() })).min(1),
+  wax: z.object({ item: itemId, chance: z.number().min(0).max(1) }),
+  /** A wild hive: honeycomb (the bees sting), or with a swarm box its swarm, the first colony. */
+  wildHive: z.object({ object: objectId, honeycomb: itemCount, swarmBox: itemId, colony: itemId, sting: z.number().int().min(0) }),
+});
+
+/** Daily surprises (surprises.json): something appears in a region for a few days, rolled each morning. */
+export const SurprisesSchema = z.object({
+  surprises: z.array(
+    z.object({
+      id: id('surprise'),
+      object: objectId,
+      map: id('map'),
+      /** Where: on the trail (across it), or a kind of ground. */
+      where: z.enum(['trail', 'clearing', 'forest', 'deep', 'rocky', 'waterside', 'thicket']),
+      /** Chance each morning, and after a rainy day (a storm). */
+      chance: z.number().min(0).max(1),
+      afterRain: z.number().min(0).max(1).optional(),
+      /** Only on a sunny day (the rainbow after rain). */
+      sunny: z.boolean().optional(),
+      days: z.number().int().positive(),
+      /** Something drawn in the sky over it while it lasts. */
+      sky: z.enum(['rainbow']).optional(),
+      /** Right click takes it (the rainbow's pot of coins). */
+      reward: z.object({ money: z.number().int().min(0).default(0), items: z.array(itemCount).default([]) }).optional(),
+    }),
+  ),
+});
+
+/** Wild animals of the generated regions (wildlife.json): they come near the player, wander, flee and are gone. */
+const minuteWindow = z.tuple([minute, minute]);
+export const WildlifeSchema = z.object({
+  rules: z.object({
+    regions: z.array(id('map')),
+    /** At most this many animals around the player at once. */
+    maxNear: z.number().int().min(0),
+    spawnEverySeconds: z.number().positive(),
+    /** Tiles from the player: animals appear between these distances and are gone past `despawnRadius`. */
+    spawnRadius: z.tuple([z.number().positive(), z.number().positive()]),
+    despawnRadius: z.number().positive(),
+    /** Closer than this the animal counts as seen (encyclopedia). */
+    seeRadius: z.number().positive(),
+    /** Closer than this (more when running) the animal is startled. */
+    startleRadius: z.number().positive(),
+    startleRadiusRunning: z.number().positive(),
+    fleeSeconds: z.number().positive(),
+    /** Chance a startled animal that has a drop leaves it behind. */
+    dropChance: z.number().min(0).max(1),
+  }),
+  species: z.array(
+    z.object({
+      id: id('wild'),
+      sprite: z.string().min(1),
+      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing'])).min(1),
+      /** Minute windows of the day when it is about (a window may not wrap past midnight: split it). */
+      hours: z.array(minuteWindow).min(1),
+      weight: z.number().positive(),
+      /** Speeds in pixels per second (0: it does not walk / it does not run away). */
+      walk: z.number().min(0),
+      run: z.number().min(0),
+      /** Sheet rows for each pose. */
+      rows: z.object({ idle: z.string(), walk: z.string().optional(), run: z.string().optional(), eat: z.string().optional(), curl: z.string().optional() }),
+      /** Curls up instead of running away (hedgehog). */
+      curls: z.boolean().optional(),
+      /** Flees into water (frog) or flies off over everything (owl). */
+      swims: z.boolean().optional(),
+      flies: z.boolean().optional(),
+      /** Sometimes left behind when startled (a feather, a hazelnut). */
+      drop: itemId.optional(),
+    }),
+  ),
+});
+
+/** Encyclopedia (encyclopedia.json): things found or seen, by category, with a reward for each full category. */
+export const EncyclopediaSchema = z.object({
+  categories: z.array(
+    z.object({
+      id: id('book'),
+      /** Item ids (found) or wild animal ids (seen). */
+      entries: z.array(z.string().regex(/^[a-z]+\.[a-z0-9-]+$/)).min(1),
+      reward: z.object({ money: z.number().int().min(0).default(0), items: z.array(itemCount).default([]) }),
+    }),
+  ),
+});
+
 export type Balance = z.infer<typeof BalanceSchema>;
+export type WildlifeDef = z.infer<typeof WildlifeSchema>;
+export type WildSpeciesDef = WildlifeDef['species'][number];
+export type EncyclopediaDef = z.infer<typeof EncyclopediaSchema>;
+export type BeesDef = z.infer<typeof BeesSchema>;
+export type SurpriseDef = z.infer<typeof SurprisesSchema>['surprises'][number];
 export type PlaceDef = z.infer<typeof PlaceDefSchema>;
 export type PlacesDef = z.infer<typeof PlacesSchema>;
 export type NpcDef = z.infer<typeof NpcDefSchema>;
@@ -660,4 +780,8 @@ export interface Content {
   placeRules: PlacesDef['rules'];
   relics: PlacesDef['relics'];
   cave: PlacesDef['cave'];
+  bees: BeesDef;
+  surprises: ReadonlyMap<string, SurpriseDef>;
+  wildlife: { rules: WildlifeDef['rules']; species: ReadonlyMap<string, WildSpeciesDef> };
+  encyclopedia: EncyclopediaDef['categories'];
 }

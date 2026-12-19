@@ -10,6 +10,7 @@ import { CookingView } from '../ui/cookingView';
 import { DialogView } from '../ui/dialogView';
 import { FishingView } from '../ui/fishingView';
 import { MapView } from '../ui/mapView';
+import { BookView } from '../ui/bookView';
 import { InventoryView } from '../ui/inventoryView';
 import { SettingsView } from '../ui/settingsView';
 import { ShopView } from '../ui/shopView';
@@ -67,6 +68,9 @@ export class UIScene extends Phaser.Scene {
   private shop!: ShopView;
   private chest!: ChestView;
   private map!: MapView;
+  private book!: BookView;
+  /** The "press B" hint is shown once, at the first encyclopedia entry. */
+  private bookHinted = false;
   private cooking!: CookingView;
   private talk!: DialogView;
   private journal!: Phaser.GameObjects.Container;
@@ -125,6 +129,7 @@ export class UIScene extends Phaser.Scene {
     this.shop = new ShopView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.chest = new ChestView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.map = new MapView(kit, this.sim, this.i18n, this.content);
+    this.book = new BookView(kit, this.sim, this.i18n, this.content);
     this.cooking = new CookingView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.talk = new DialogView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.fishing = new FishingView(kit, this.sim, (x, y) => {
@@ -152,6 +157,12 @@ export class UIScene extends Phaser.Scene {
     });
     kb.addKey(K.T).on('down', () => {
       if (!this.menuOpen) this.toggleTasks();
+    });
+    kb.addKey(K.B).on('down', () => {
+      if (this.menuOpen || this.dialog.visible || this.sleeping || this.talk.isOpen) return;
+      const other = this.openPanel();
+      if (other && other !== this.book) return;
+      this.book.toggle();
     });
     kb.addKey(K.M).on('down', () => {
       if (this.menuOpen || this.dialog.visible || this.sleeping || this.talk.isOpen) return;
@@ -253,6 +264,37 @@ export class UIScene extends Phaser.Scene {
       this.sim.events.on('lookoutClimbed', () => this.showNotice(this.i18n.t('notice.lookout'))),
       this.sim.events.on('treasureRevealed', () => this.showNotice(this.i18n.t('notice.treasureRevealed'))),
       this.sim.events.on('relicsCompleted', (e) => this.time.delayedCall(2500, () => this.showNotice(this.i18n.t('notice.relicsCompleted', { money: e.money })))),
+      this.sim.events.on('hiveChecked', (e) => this.showNotice(e.empty ? this.i18n.t('notice.hiveEmpty') : this.i18n.t('notice.hiveBusy', { days: e.days }))),
+      this.sim.events.on('hiveColonized', () => this.showNotice(this.i18n.t('notice.hiveColonized'))),
+      this.sim.events.on('honeyHarvested', (e) => {
+        const honey = this.i18n.t(`items.${e.honey}` as I18nKey);
+        this.showNotice(e.wax ? this.i18n.t('notice.honeyWax', { honey }) : this.i18n.t('notice.honeyHarvested', { honey }));
+      }),
+      this.sim.events.on('swarmCaught', () => this.showNotice(this.i18n.t('notice.swarmCaught'))),
+      this.sim.events.on('wildHiveRobbed', (e) => this.showNotice(this.i18n.t(e.empty ? 'notice.wildHiveEmpty' : 'notice.wildHive'))),
+      this.sim.events.on('surpriseAppeared', (e) => {
+        // news of the storm and of the rainbow reaches the farm; the wild hive is found by chance
+        const key = { 'surprise.fallen-tree': 'notice.surprise.fallen-tree', 'surprise.rainbow': 'notice.surprise.rainbow' }[e.surprise];
+        if (key) this.time.delayedCall(1500, () => this.showNotice(this.i18n.t(key as I18nKey)));
+      }),
+      this.sim.events.on('surpriseFound', (e) => this.showNotice(this.i18n.t('notice.surpriseFound', { reward: this.rewardText(e.money, e.items) }))),
+      this.sim.events.on('wildStartled', (e) => {
+        if (e.drop) this.showNotice(this.i18n.t('notice.wildDrop', { item: this.i18n.t(`items.${e.drop}` as I18nKey) }));
+      }),
+      this.sim.events.on('encyclopediaEntry', (e) => {
+        const entry = this.i18n.t((e.entry.startsWith('wild.') ? `wild.${e.entry}` : `items.${e.entry}`) as I18nKey);
+        this.showNotice(this.i18n.t('notice.bookEntry', { entry, found: e.found, total: e.total }));
+        if (!this.bookHinted) {
+          this.bookHinted = true;
+          this.time.delayedCall(2600, () => this.showNotice(this.i18n.t('notice.bookHint')));
+        }
+      }),
+      this.sim.events.on('encyclopediaCompleted', (e) =>
+        this.time.delayedCall(2000, () =>
+          this.showNotice(this.i18n.t('notice.bookCompleted', { category: this.i18n.t(`book.${e.category}` as I18nKey), reward: this.rewardText(e.money, e.items) })),
+        ),
+      ),
+      this.sim.events.on('findsLost', () => this.time.delayedCall(1200, () => this.showNotice(this.i18n.t('notice.findsLost')))),
       this.sim.events.on('dishCooked', (e) => this.showNotice(this.i18n.t('notice.dishCooked', { dish: this.i18n.t(`items.${e.item}` as I18nKey) }))),
       this.sim.events.on('wateringCanEmpty', () => this.showNotice(this.i18n.t('notice.canEmpty'))),
       this.sim.events.on('shopClosedNotice', (e) =>
@@ -306,6 +348,7 @@ export class UIScene extends Phaser.Scene {
       pauseOpen: () => this.menuOpen,
       tasksOpen: () => this.tasksPanel.visible,
       mapOpen: () => this.map.isOpen,
+      bookOpen: () => this.book.isOpen,
       cookingOpen: () => this.cooking.isOpen,
       talkOpen: () => this.talk.isOpen,
       talkText: () => (this.talk.isOpen ? this.talk.text : ''),
@@ -383,7 +426,7 @@ export class UIScene extends Phaser.Scene {
 
   /** The open menu panel (shop, chest or inventory), if any. */
   private openPanel(): Panel | undefined {
-    return [this.talk, this.map, this.shop, this.chest, this.cooking, this.inventory].find((p) => p.isOpen);
+    return [this.talk, this.map, this.book, this.shop, this.chest, this.cooking, this.inventory].find((p) => p.isOpen);
   }
 
   /** True if the pointer is over UI that takes the click (the world then ignores it). */
@@ -523,7 +566,7 @@ export class UIScene extends Phaser.Scene {
     const tasks = [...this.content.tasks.values()];
     const x = 4;
     const y = 4;
-    const w = 168;
+    const w = 196;
     const h = 22 + tasks.length * 12 + 10;
     this.tasksRect = { x, y, w, h };
     const children: Phaser.GameObjects.GameObject[] = [this.panel(x, y, w, h), this.text(x + 6, y + 4, this.i18n.t('tasks.title'), 9)];
@@ -549,8 +592,9 @@ export class UIScene extends Phaser.Scene {
     const active = Object.keys(s.active)
       .map((id) => this.content.quests.get(id))
       .filter((q) => !!q);
-    const x = this.tasksRect.x;
-    const y = this.tasksRect.y + this.tasksRect.h + 4;
+    // beside the tasks: the list is long enough to fill the height
+    const x = this.tasksRect.x + this.tasksRect.w + 4;
+    const y = this.tasksRect.y;
     const w = 196;
     const rows: Phaser.GameObjects.GameObject[] = [];
     let ry = y + 22;
@@ -577,6 +621,13 @@ export class UIScene extends Phaser.Scene {
     const h = ry - y + 6;
     this.journalRect = { x, y, w, h };
     this.journal.add([this.panel(x, y, w, h), this.text(x + 6, y + 4, this.i18n.t('journal.title'), 9), ...rows]);
+  }
+
+  /** "300 coins, 2× Quartz". */
+  private rewardText(money: number, items: readonly { item: string; count: number }[]): string {
+    const parts = money > 0 ? [`${money}`] : [];
+    for (const i of items) parts.push(`${i.count}× ${this.i18n.t(`items.${i.item}` as I18nKey)}`);
+    return parts.join(', ');
   }
 
   private toggleTasks(): void {

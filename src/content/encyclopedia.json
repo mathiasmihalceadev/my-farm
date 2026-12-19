@@ -1,0 +1,90 @@
+{
+  "categories": [
+    {
+      "id": "book.mushrooms",
+      "entries": [
+        "food.porcini",
+        "food.chanterelle",
+        "food.deathcap"
+      ],
+      "reward": {
+        "money": 300,
+        "items": [
+          {
+            "item": "dish.mushroom-stew",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "book.plants",
+      "entries": [
+        "item.acorn",
+        "item.chamomile",
+        "item.st-johns-wort",
+        "item.wild-garlic",
+        "food.hazelnut",
+        "food.blueberry",
+        "food.raspberry",
+        "food.blackberry"
+      ],
+      "reward": {
+        "money": 400,
+        "items": [
+          {
+            "item": "sapling.acacia",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "book.fish",
+      "entries": [
+        "fish.crucian-carp",
+        "fish.bream",
+        "fish.perch",
+        "fish.carp",
+        "fish.pike",
+        "fish.chub",
+        "fish.trout",
+        "fish.barbel",
+        "fish.grayling",
+        "fish.catfish",
+        "fish.catfish-legendary"
+      ],
+      "reward": {
+        "money": 800,
+        "items": [
+          {
+            "item": "item.bait",
+            "count": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "book.animals",
+      "entries": [
+        "wild.deer",
+        "wild.fox",
+        "wild.hare",
+        "wild.squirrel",
+        "wild.hedgehog",
+        "wild.boar",
+        "wild.frog",
+        "wild.owl"
+      ],
+      "reward": {
+        "money": 600,
+        "items": [
+          {
+            "item": "item.candle",
+            "count": 3
+          }
+        ]
+      }
+    }
+  ]
+}

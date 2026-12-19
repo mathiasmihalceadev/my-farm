@@ -19,6 +19,7 @@ export interface GameHook {
   tasksOpen: () => boolean;
   /** The map (M) is open. */
   mapOpen: () => boolean;
+  bookOpen: () => boolean;
   cookingOpen: () => boolean;
   talkOpen: () => boolean;
   /** The line of the open conversation (in full, even while it is typed out). */

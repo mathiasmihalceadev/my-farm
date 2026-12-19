@@ -11,6 +11,13 @@
         "side": "south",
         "exitZone": "to-farm",
         "entryZone": "from-farm"
+      },
+      "mood": {
+        "music": "music_codru",
+        "ambDay": "amb_forest",
+        "ambNight": "amb_night",
+        "shade": 0.2,
+        "fog": 0.6
       }
     }
   ],

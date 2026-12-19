@@ -120,3 +120,16 @@ public/assets/
   `bare` sheet of a shorn sheep).
 - `items/animal.<name>.png`, `items/place.coop.png`, `items/place.barn.png`: 16×16 icons made by
   `tools/art/gemini/make_animal_icons.py` from the sprites.
+
+## Bees and wildlife (v0.3 stage 6)
+
+- `sprites/bees/hive.png` (16×32, empty and with bees), `hive-full.png` (16×32), `wild-hive.png` (32×48, a hollow
+  trunk), `tree-acacia.png` (64×80). Young acacias use the oak's stage sprites.
+- `sprites/wild/<name>.png` + `<name>.json`: character sheets like the animals' (`frame`, `mirrorLeft`, `rows`),
+  feet on the bottom edge; `wildlife.json` names the row for each pose (idle, walk, run, eat, curl). Flying
+  things (`bee`, `butterfly-*`, `firefly` with `firefly.light.png`, `eagle-soar`) have one `fly`/`soar` row.
+- `ui/book.png` (160×112, an open book), drawn at twice its size; pages at x 13–75 and 84–146, y 7–93.
+- The rainbow is drawn in code; the rainbow's pot uses the old chest's open frame.
+- Audio: `music_codru`, `music_cave`, `amb_forest`, `amb_cave`, `sfx_buzz`, `sfx_owl`, `sfx_frog`, `sfx_rustle`
+  (`tools/art/make_audio_v03_codru.py`). Which music and ambience a map plays is its `mood` in world.json /
+  regions.json.

@@ -64,6 +64,10 @@
     {"id": "recipe.bar-iron", "output": {"item": "item.bar-iron", "count": 1}, "inputs": [{"item": "item.ore-iron", "count": 5}, {"item": "item.coal", "count": 1}], "station": "station.furnace"},
     {"id": "recipe.flour", "output": {"item": "item.flour", "count": 1}, "inputs": [{"item": "crop.wheat", "count": 3}], "station": "station.mill"},
     {"id": "recipe.bread", "output": {"item": "food.bread", "count": 1}, "inputs": [{"item": "item.flour", "count": 2}], "station": "station.oven"},
-    {"id": "recipe.raspberry-pie", "output": {"item": "dish.raspberry-pie", "count": 1}, "inputs": [{"item": "food.raspberry", "count": 5}, {"item": "item.flour", "count": 1}], "station": "station.oven"}
+    {"id": "recipe.raspberry-pie", "output": {"item": "dish.raspberry-pie", "count": 1}, "inputs": [{"item": "food.raspberry", "count": 5}, {"item": "item.flour", "count": 1}], "station": "station.oven"},
+    {"id": "recipe.hive", "output": {"item": "place.hive", "count": 1}, "inputs": [{"item": "item.plank-beech", "count": 8}, {"item": "item.fiber", "count": 4}]},
+    {"id": "recipe.swarm-box", "output": {"item": "item.swarm-box", "count": 1}, "inputs": [{"item": "item.plank-beech", "count": 4}, {"item": "item.fiber", "count": 2}]},
+    {"id": "recipe.candle", "output": {"item": "item.candle", "count": 1}, "inputs": [{"item": "item.beeswax", "count": 2}, {"item": "item.fiber", "count": 1}]},
+    {"id": "recipe.honey-pie", "output": {"item": "dish.honey-pie", "count": 1}, "inputs": [{"item": "item.flour", "count": 1}, {"tag": "honey", "count": 1}], "station": "station.oven"}
   ]
 }

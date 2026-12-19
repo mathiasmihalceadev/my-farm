@@ -1280,6 +1280,23 @@
         }
       ],
       "particle": "#8a8478"
+    },
+    {
+      "object": "object.tree-acacia",
+      "tools": [
+        "tool.axe"
+      ],
+      "hits": 10,
+      "drops": [
+        {
+          "item": "item.wood",
+          "min": 8,
+          "max": 10
+        }
+      ],
+      "leaves": "object.stump",
+      "particle": "#8a6a3a",
+      "fallSound": "sfx_tree_fall"
     }
   ]
 }

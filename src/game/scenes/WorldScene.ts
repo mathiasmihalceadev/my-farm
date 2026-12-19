@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { isEdible, type Content } from '../../content';
+import { isEdible, moodOf, type Content } from '../../content';
 import {
   anchorForTile,
   castTarget,
@@ -40,6 +40,7 @@ import { nightFactor } from '../dayNight';
 import { cameraBounds, followZoom } from '../scaling';
 import { AnimalsView } from '../animalsView';
 import { NpcsView } from '../npcsView';
+import { WildView } from '../wildView';
 import { WaterRipples } from '../waterFx';
 import { FishingFx } from '../fishingFx';
 import { ChunkedTileLayer, chunkKey, type MapTileset } from '../chunkedLayer';
@@ -149,6 +150,9 @@ export class WorldScene extends Phaser.Scene {
   private rainTint!: Phaser.GameObjects.Rectangle;
   private animals: AnimalsView | null = null;
   private npcs: NpcsView | null = null;
+  private wild: WildView | null = null;
+  /** Extra shade by day of the map shown (its mood). */
+  private shade = 0;
   /** Area the camera may show (the map, or a screen centred on a small map). */
   private view = { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
   private rainSound: Phaser.Sound.BaseSound | null = null;
@@ -327,6 +331,26 @@ export class WorldScene extends Phaser.Scene {
         if (it) this.holdUp(it.item);
       }),
       ev.on('mapChanged', () => playSfx(this, 'sfx_steps_grass', 0.5)),
+      ev.on('hiveColonized', () => playSfx(this, 'sfx_buzz', 0.6)),
+      ev.on('honeyHarvested', (e) => {
+        playSfx(this, 'sfx_harvest');
+        this.holdUp(e.honey);
+      }),
+      ev.on('swarmCaught', () => {
+        playSfx(this, 'sfx_buzz', 0.7);
+        this.holdUp('item.bee-colony');
+      }),
+      ev.on('wildHiveRobbed', (e) => {
+        playSfx(this, 'sfx_buzz', 0.7);
+        if (!e.empty) this.cameras.main.shake(120, 0.002);
+      }),
+      ev.on('surpriseFound', () => playSfx(this, 'sfx_coins')),
+      ev.on('wildStartled', (e) => {
+        const species = this.content.wildlife.species.get(e.species);
+        const sound = e.species === 'wild.owl' ? 'sfx_owl' : e.species === 'wild.frog' ? 'sfx_frog' : species?.curls ? null : 'sfx_rustle';
+        if (sound) playSfx(this, sound, 0.45);
+      }),
+      ev.on('encyclopediaCompleted', () => playSfx(this, 'sfx_task')),
       ev.on('itemEaten', (e) => {
         playSfx(this, 'sfx_eat');
         this.popup(e.item, e.energy > 0 ? `+${e.energy}` : `${e.energy}`, e.energy > 0 ? '#f0bc60' : '#d0503c');
@@ -339,6 +363,8 @@ export class WorldScene extends Phaser.Scene {
       this.animals = null;
       this.npcs?.destroy();
       this.npcs = null;
+      this.wild?.destroy();
+      this.wild = null;
       this.fishingFx = null;
       this.animated.clear();
     });
@@ -423,6 +449,11 @@ export class WorldScene extends Phaser.Scene {
     this.animals = new AnimalsView(this, this.sim, this.map.id);
     this.npcs?.destroy();
     this.npcs = new NpcsView(this, this.sim, this.map.id);
+    const mood = moodOf(this.content, this.map.id);
+    this.wild?.destroy();
+    this.wild = new WildView(this, this.sim, this.map.id, { outdoor: !this.isDark(), fog: mood.fog ?? 0, wild: this.content.wildlife.rules.regions.includes(this.map.id) });
+    (this.registry.get(REG.audio) as AudioDirector | undefined)?.setMood(mood);
+    this.shade = mood.shade ?? 0;
     cam.centerOn(p.x, p.y - PLAYER_CENTER_OFFSET);
     cam.preRender();
     this.syncObjects();
@@ -1045,6 +1076,8 @@ export class WorldScene extends Phaser.Scene {
     this.syncGroundItems(time);
     this.animals?.sync(time);
     this.npcs?.sync(time);
+    this.wild?.sync(time, delta);
+    (this.registry.get(REG.audio) as AudioDirector | undefined)?.tick(delta);
     this.syncPlayer();
     this.drawTarget();
     this.drawNight();
@@ -1223,7 +1256,8 @@ export class WorldScene extends Phaser.Scene {
     const dark = this.isDark();
     const f = dark ? 1 : nightFactor(this.sim.state.time.minute, cfg);
     // underground: a lighter shade than night, and the farmer's own small light
-    this.night.setFillStyle(this.night.fillColor, dark ? CAVE_SHADE : f * cfg.nightMaxAlpha);
+    // under the trees of the Codru it is darker by day too
+    this.night.setFillStyle(this.night.fillColor, dark ? CAVE_SHADE : 1 - (1 - f * cfg.nightMaxAlpha) * (1 - this.shade * (1 - f)));
     const p = this.sim.state.player;
     this.playerGlow?.setVisible(dark).setPosition(Math.round(p.x), Math.round(p.y) - 12);
     for (const view of this.objectViews.values()) view.light?.setAlpha(f);

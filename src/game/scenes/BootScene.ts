@@ -4,6 +4,7 @@ import { detectLanguage, I18n } from '../../i18n';
 import { createSimulation, type MapSource } from '../../sim';
 import { assetPath, availableSounds, CharacterSheetSchema, fruitOverlaySprites, hasAsset, resolveAssetPath, textureKey, type CharacterSheet } from '../assets';
 import { createCharacterAnimations } from '../characters';
+import { FLYING_SHEETS } from '../wildView';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
 import { ensurePlaceholderTextures } from '../placeholders';
 import { followZoom } from '../scaling';
@@ -33,6 +34,8 @@ function animalSheets(content: Content): string[] {
   const out = new Set<string>();
   for (const a of content.animals.values()) for (const v of a.variants) for (const s of [v.sprite, v.bare]) if (s) out.add(s);
   for (const n of content.npcs.values()) out.add(n.sprite);
+  for (const w of content.wildlife.species.values()) out.add(w.sprite);
+  for (const f of FLYING_SHEETS) out.add(f);
   return [...out];
 }
 
@@ -93,13 +96,15 @@ export class BootScene extends Phaser.Scene {
     }
     // ambient ripple rings on water: three 24×16 frames
     if (hasAsset(assetPath.sprite('fx/ripple'))) this.load.spritesheet(textureKey.sprite('fx/ripple'), assetPath.sprite('fx/ripple'), { frameWidth: 24, frameHeight: 16 });
-    for (const name of ['map-panel', 'fish-meter', 'fish-zone', 'fish-icon', 'alert', 'progress-frame', 'progress-fill'])
+    for (const name of ['book', 'map-panel', 'fish-meter', 'fish-zone', 'fish-icon', 'alert', 'progress-frame', 'progress-fill'])
       if (hasAsset(assetPath.ui(name))) this.load.image(textureKey.ui(name), assetPath.ui(name));
     // fishing: the bobber (floating, dipped), splash rings and the shadow of a fish
     const sheets: [string, number, number][] = [
       ['fx/bobber', 8, 8],
       ['fx/splash', 16, 16],
     ];
+    // fireflies glow over the night tint
+    if (hasAsset(assetPath.spriteLight('wild/firefly'))) this.load.spritesheet(textureKey.spriteLight('wild/firefly'), assetPath.spriteLight('wild/firefly'), { frameWidth: 8, frameHeight: 8 });
     for (const [name, w, h] of sheets) if (hasAsset(assetPath.sprite(name))) this.load.spritesheet(textureKey.sprite(name), assetPath.sprite(name), { frameWidth: w, frameHeight: h });
     if (hasAsset(assetPath.sprite('fx/fish-shadow'))) this.load.image(textureKey.sprite('fx/fish-shadow'), assetPath.sprite('fx/fish-shadow'));
     // conversations: the box, the name plate, the arrow, quest marks over heads, friendship hearts, portraits

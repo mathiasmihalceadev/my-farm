@@ -34,7 +34,8 @@
   "economy": {
     "startMoney": 500,
     "passOutMoneyLossFraction": 0.1,
-    "passOutMoneyLossMax": 1000
+    "passOutMoneyLossMax": 1000,
+    "passOutFindsLossFraction": 0.5
   },
   "dayNight": {
     "duskStartMinute": 1080,

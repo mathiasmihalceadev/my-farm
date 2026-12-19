@@ -1004,6 +1004,75 @@
       "category": "food",
       "sellPrice": 160,
       "energy": 70
+    },
+    {
+      "id": "place.hive",
+      "category": "placeable"
+    },
+    {
+      "id": "item.swarm-box",
+      "category": "material",
+      "maxStack": 5,
+      "buyPrice": 120
+    },
+    {
+      "id": "item.bee-colony",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "honey.acacia",
+      "category": "food",
+      "tags": [
+        "honey"
+      ],
+      "energy": 60,
+      "sellPrice": 140
+    },
+    {
+      "id": "honey.sunflower",
+      "category": "food",
+      "tags": [
+        "honey"
+      ],
+      "energy": 50,
+      "sellPrice": 110
+    },
+    {
+      "id": "honey.wildflower",
+      "category": "food",
+      "tags": [
+        "honey"
+      ],
+      "energy": 45,
+      "sellPrice": 90
+    },
+    {
+      "id": "item.honeycomb",
+      "category": "food",
+      "energy": 30,
+      "sellPrice": 45
+    },
+    {
+      "id": "item.beeswax",
+      "category": "material",
+      "sellPrice": 30
+    },
+    {
+      "id": "item.candle",
+      "category": "material",
+      "sellPrice": 75
+    },
+    {
+      "id": "dish.honey-pie",
+      "category": "food",
+      "energy": 100,
+      "sellPrice": 230
+    },
+    {
+      "id": "sapling.acacia",
+      "category": "sapling",
+      "buyPrice": 450
     }
   ]
 }

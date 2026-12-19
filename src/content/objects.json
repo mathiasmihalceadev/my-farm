@@ -2553,6 +2553,172 @@
         "w": 32,
         "h": 16
       }
+    },
+    {
+      "id": "object.hive",
+      "sprite": "bees/hive",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.hive",
+      "shadow": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "object.hive-bees",
+      "sprite": "bees/hive",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.hive",
+      "shadow": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "object.hive-full",
+      "sprite": "bees/hive-full",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.hive",
+      "shadow": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "object.wild-hive",
+      "sprite": "bees/wild-hive",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        26,
+        5
+      ]
+    },
+    {
+      "id": "object.tree-acacia",
+      "sprite": "bees/tree-acacia",
+      "size": [
+        64,
+        80
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        40,
+        8
+      ]
+    },
+    {
+      "id": "object.rainbow-chest",
+      "sprite": "places/chest-old",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "frames": 2,
+      "frame": 1,
+      "solid": false,
+      "shadow": [
+        14,
+        4
+      ]
+    },
+    {
+      "id": "object.tree-acacia-stage-0",
+      "sprite": "tree-oak-stage-0",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.tree-acacia-stage-1",
+      "sprite": "tree-oak-stage-1",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false,
+      "shadow": [
+        10,
+        4
+      ]
+    },
+    {
+      "id": "object.tree-acacia-stage-2",
+      "sprite": "tree-oak-stage-2",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        20,
+        6
+      ]
     }
   ]
 }

@@ -29,6 +29,11 @@ import { createFishingSystem } from './systems/fishing';
 import { createCookingSystem } from './systems/cooking';
 import { createNpcsSystem } from './systems/npcs';
 import { createPlacesSystem } from './systems/places';
+import { createBeesSystem } from './systems/bees';
+import { createSurprisesSystem } from './systems/surprises';
+import { createWildlifeSystem } from './systems/wildlife';
+import { createEncyclopediaSystem } from './systems/encyclopedia';
+import { createFindsSystem } from './systems/finds';
 import { createQuestsSystem } from './systems/quests';
 
 export { Simulation, SAVE_VERSION, STEP_MS } from './core/simulation';
@@ -94,6 +99,11 @@ export {
 } from './systems/npcs';
 export { placeOfObject, placePosition, type PlaceQuestion, type PlacesState } from './systems/places';
 export { revealArea } from './systems/exploration';
+export { honeyAt } from './systems/bees';
+export { type SurprisesState } from './systems/surprises';
+export { wildAbout, type WildActor, type WildMode, type WildlifeState } from './systems/wildlife';
+export { categoryOf, type EncyclopediaState } from './systems/encyclopedia';
+export { type FindsState } from './systems/finds';
 export { isQuestActive, isQuestAvailable, isQuestReady, questMarker, questProgress, turnInNpc, type QuestProgress, type QuestsState } from './systems/quests';
 export { COOKING_PAUSE, stationOfObject, type CookingState } from './systems/cooking';
 export {
@@ -157,6 +167,8 @@ export function defaultSystems(): System[] {
     createToolsSystem(),
     createEnergySystem(),
     createEconomySystem(),
+    // Before the player is sent home: passing out away from home loses part of the day's finds.
+    createFindsSystem(),
     // Special places are set up before people choose where to stand.
     createPlacesSystem(),
     // People before everything that handles a right click: a person on a tile takes it.
@@ -164,20 +176,26 @@ export function defaultSystems(): System[] {
     createQuestsSystem(),
     // Before clearing, trees, farming and building: an animal on a tile takes the click, a home with animals resists pick-up.
     createAnimalsSystem(),
+    // Before clearing and building: a hive full of honey is harvested, not picked up.
+    createBeesSystem(),
     createClearingSystem(),
     createTreesSystem(),
     createForageSystem(),
     createHazardsSystem(),
+    createWildlifeSystem(),
     createExplorationSystem(),
     createFishingSystem(),
     createFarmingSystem(),
     createWeatherSystem(),
+    // After the weather: a rainbow needs today's sun after yesterday's rain.
+    createSurprisesSystem(),
     createShopSystem(),
     createCraftingSystem(),
     createCookingSystem(),
     // Storage before building: a chest with items vetoes the pick-up.
     createStorageSystem(),
     createBuildingSystem(),
+    createEncyclopediaSystem(),
     createTasksSystem(),
     // Last: autosaveDue must come after every other system handled the new day.
     createSaveSystem(),

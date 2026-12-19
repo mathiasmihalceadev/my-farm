@@ -180,7 +180,7 @@ The full plan (features, six stages, decisions) is the owner's doc "My Farm – 
 - Accepted when: unit tests for places, hours, strolling, talking, friendship, each kind of quest, the merchant's
   shop, saves and locked recipes; a browser test taking the fisherman's quest and handing in the worms.
 
-## Stage 5 — Special places, treasures, the cave, better tools (on `v0.3-stage5`)
+## Stage 5 — Special places, treasures, the cave, better tools (done on `v0.3-stage5`)
 - Places set up in the Codru from the seed: two wayside crosses (blessing, then fast travel home for a quarter of
   the energy), the abandoned sheepfold (journal, map piece), the ruined mill (repaired: grinds wheat into flour),
   the broken bridge over the stream (repaired: a crossing; the forester's new quest), the cave entrance, the
@@ -193,3 +193,19 @@ The full plan (features, six stages, decisions) is the owner's doc "My Farm – 
   stone fence and gate, iron lantern, beech table, chair, bench and shelf; flour, bread and raspberry pie.
 - Accepted when: unit tests for every place, the cave, the treasure, the relics, the tool tiers and the furnace;
   a browser test with a blessing, a bridge repair and a trip into the cave.
+
+## Stage 6 — Bees and finishing touches (on `v0.3-stage6`)
+- Bees: hives (8 beech planks, 4 fiber), the wild swarm caught in a swarm box (crafted or from the merchant) is
+  the first colony; honey every 3 days, acacia, sunflower or wildflower by what grows around; beeswax makes
+  candles; honey is high-energy food and goes into honey pie (oven). Acacia saplings from the merchant.
+- Daily surprises in the Codru: a storm-fallen tree across the trail (lots of wood), a wild hive (honeycomb, or
+  the swarm with a box), the rainbow's pot of coins after rain (one day only); the travelling merchant from stage 4.
+- Wild animals: deer, foxes, hares, squirrels, hedgehogs in the evening, boars, frogs by the water, owls at night;
+  they run off when you come close and sometimes leave a feather or a hazelnut. Butterflies by day, fireflies at
+  night, an eagle's shadow, bees about hives.
+- Encyclopedia (B): mushrooms, plants, fish (biggest catch) and animals seen, with a reward per full category.
+- Eight new tasks for the Codru in the T panel.
+- Morning fog (thicker by the water), a darker forest, the Codru's own music and ambience, the cave's own music.
+- Passing out far from home loses half of the day's finds. Hunting stays in v0.4.
+- Accepted when: unit tests for hives and honey, wild hives, surprises, wildlife, the encyclopedia and passing
+  out; a browser test catching a swarm, filling a hive with honey and opening the encyclopedia.

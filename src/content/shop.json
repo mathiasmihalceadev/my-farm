@@ -53,7 +53,9 @@
         "seed.strawberry",
         "sapling.hazel",
         "item.clay",
-        "item.bait"
+        "item.bait",
+        "sapling.acacia",
+        "item.swarm-box"
       ]
     }
   ]

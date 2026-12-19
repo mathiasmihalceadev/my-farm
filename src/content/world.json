@@ -2,12 +2,23 @@
   "maps": [
     {
       "id": "map.farm",
-      "file": "maps/farm.json"
+      "file": "maps/farm.json",
+      "mood": {
+        "music": "music_farm",
+        "ambDay": "amb_day",
+        "ambNight": "amb_night",
+        "fog": 0.25
+      }
     },
     {
       "id": "map.cave",
       "file": "maps/cave.json",
-      "dark": true
+      "dark": true,
+      "mood": {
+        "music": "music_cave",
+        "ambDay": "amb_cave",
+        "ambNight": "amb_cave"
+      }
     }
   ],
   "startMap": "map.farm",

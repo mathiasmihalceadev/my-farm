@@ -143,6 +143,10 @@
     {
       "item": "place.shelf-beech",
       "object": "object.shelf-beech"
+    },
+    {
+      "item": "place.hive",
+      "object": "object.hive"
     }
   ],
   "paths": [

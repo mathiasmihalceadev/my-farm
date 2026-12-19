@@ -1,0 +1,224 @@
+{
+  "rules": {
+    "regions": [
+      "map.codru"
+    ],
+    "maxNear": 6,
+    "spawnEverySeconds": 3,
+    "spawnRadius": [
+      9,
+      17
+    ],
+    "despawnRadius": 24,
+    "seeRadius": 7,
+    "startleRadius": 3,
+    "startleRadiusRunning": 6,
+    "fleeSeconds": 3,
+    "dropChance": 0.3
+  },
+  "species": [
+    {
+      "id": "wild.deer",
+      "sprite": "wild/deer",
+      "where": [
+        "clearing",
+        "forest"
+      ],
+      "hours": [
+        [
+          300,
+          600
+        ],
+        [
+          1020,
+          1260
+        ]
+      ],
+      "weight": 3,
+      "walk": 14,
+      "run": 70,
+      "rows": {
+        "idle": "idle-down",
+        "walk": "walk-right",
+        "run": "run-right",
+        "eat": "eat-right"
+      }
+    },
+    {
+      "id": "wild.fox",
+      "sprite": "wild/fox",
+      "where": [
+        "thicket",
+        "forest"
+      ],
+      "hours": [
+        [
+          300,
+          540
+        ],
+        [
+          1080,
+          1380
+        ]
+      ],
+      "weight": 2,
+      "walk": 18,
+      "run": 75,
+      "rows": {
+        "idle": "sit-right",
+        "walk": "walk-right",
+        "run": "run-right",
+        "eat": "sniff-right"
+      }
+    },
+    {
+      "id": "wild.hare",
+      "sprite": "wild/hare",
+      "where": [
+        "clearing",
+        "thicket"
+      ],
+      "hours": [
+        [
+          360,
+          1200
+        ]
+      ],
+      "weight": 3,
+      "walk": 20,
+      "run": 85,
+      "rows": {
+        "idle": "idle-down",
+        "walk": "hop-right",
+        "run": "run-right",
+        "eat": "eat-right"
+      }
+    },
+    {
+      "id": "wild.squirrel",
+      "sprite": "wild/squirrel",
+      "where": [
+        "forest",
+        "deep"
+      ],
+      "hours": [
+        [
+          420,
+          1140
+        ]
+      ],
+      "weight": 4,
+      "walk": 22,
+      "run": 70,
+      "rows": {
+        "idle": "idle-down",
+        "walk": "hop-right",
+        "run": "hop-right",
+        "eat": "eat-right"
+      },
+      "drop": "food.hazelnut"
+    },
+    {
+      "id": "wild.hedgehog",
+      "sprite": "wild/hedgehog",
+      "where": [
+        "forest",
+        "clearing",
+        "thicket"
+      ],
+      "hours": [
+        [
+          1080,
+          1440
+        ]
+      ],
+      "weight": 3,
+      "walk": 8,
+      "run": 0,
+      "rows": {
+        "idle": "idle-down",
+        "walk": "walk-right",
+        "curl": "curl"
+      },
+      "curls": true
+    },
+    {
+      "id": "wild.boar",
+      "sprite": "wild/boar",
+      "where": [
+        "deep",
+        "thicket"
+      ],
+      "hours": [
+        [
+          0,
+          360
+        ],
+        [
+          1140,
+          1440
+        ]
+      ],
+      "weight": 1,
+      "walk": 12,
+      "run": 60,
+      "rows": {
+        "idle": "idle-down",
+        "walk": "walk-right",
+        "run": "charge-right",
+        "eat": "root-right"
+      }
+    },
+    {
+      "id": "wild.frog",
+      "sprite": "wild/frog",
+      "where": [
+        "waterside"
+      ],
+      "hours": [
+        [
+          420,
+          1380
+        ]
+      ],
+      "weight": 3,
+      "walk": 10,
+      "run": 45,
+      "rows": {
+        "idle": "idle-down",
+        "walk": "hop-right",
+        "run": "hop-right",
+        "eat": "croak-right"
+      },
+      "swims": true
+    },
+    {
+      "id": "wild.owl",
+      "sprite": "wild/owl",
+      "where": [
+        "forest",
+        "deep"
+      ],
+      "hours": [
+        [
+          1260,
+          1440
+        ],
+        [
+          0,
+          300
+        ]
+      ],
+      "weight": 2,
+      "walk": 0,
+      "run": 90,
+      "rows": {
+        "idle": "perch-down",
+        "run": "fly-right",
+        "eat": "sleep-down"
+      },
+      "flies": true,
+      "drop": "product.feather"
+    }
+  ]
+}
