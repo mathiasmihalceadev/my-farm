@@ -3,7 +3,7 @@ import type { SimContext, System } from '../../core/system';
 import { OK, type TilePos } from '../../core/types';
 import { inBounds, isWater } from '../map/map';
 import { giveItems, takeFromSlot, type ItemStack } from '../inventory';
-import { isFreeGround } from '../world';
+import { isFreeGround, objectAt } from '../world';
 
 /** A crop growing on a tilled tile. */
 export interface CropState {
@@ -136,7 +136,8 @@ export function createFarmingSystem(): System {
     const charge = toolCharge(ctx.content, stack);
     if (!stack || stack.item !== tool || !charge) return;
     const emitCharge = (left: number) => ctx.events.emit('toolChargeChanged', { slot, item: stack.item, left, capacity: charge.capacity });
-    if (isWater(ctx.maps.get(mapId), tile.x, tile.y)) {
+    const source = objectAt(ctx, mapId, tile);
+    if (isWater(ctx.maps.get(mapId), tile.x, tile.y) || (source && ctx.content.objects.get(source.type)?.waterSource)) {
       stack.data = { ...stack.data, water: charge.capacity };
       ctx.events.emit('wateringCanRefilled', { slot, tile: { x: tile.x, y: tile.y } });
       emitCharge(charge.capacity);

@@ -7,7 +7,7 @@ import { Rng } from './rng';
 import type { SimContext, System } from './system';
 import { OK, reject, type Command, type CommandResult, type GameState } from './types';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 /** Simulation step: 60 steps per real second. */
 export const STEP_MS = 1000 / 60;
 

@@ -1,32 +1,451 @@
 {
   "items": [
-    {"id": "item.wood", "category": "material", "sellPrice": 2},
-    {"id": "item.stone", "category": "material", "sellPrice": 2},
-    {"id": "item.fiber", "category": "material", "sellPrice": 1},
-    {"id": "item.tree-seed", "category": "seed", "sellPrice": 5},
-    {"id": "tool.hoe", "category": "tool", "tool": {"animation": "hoe", "sound": "sfx_hoe", "action": "till"}},
-    {"id": "tool.axe", "category": "tool", "tool": {"animation": "axe", "sound": "sfx_axe"}},
-    {"id": "tool.watering-can", "category": "tool", "tool": {"animation": "water", "sound": "sfx_water", "action": "water", "capacity": 40}},
-    {"id": "tool.pickaxe", "category": "tool", "tool": {"animation": "pickaxe", "sound": "sfx_pickaxe"}, "buyPrice": 500},
-    {"id": "tool.scythe", "category": "tool", "tool": {"animation": "scythe", "sound": "sfx_scythe"}, "buyPrice": 300},
-    {"id": "food.apple", "category": "food", "sellPrice": 50, "energy": 30},
-    {"id": "food.blackberry", "category": "food", "sellPrice": 20, "energy": 15},
-    {"id": "item.hay", "category": "material", "sellPrice": 1},
-    {"id": "seed.radish", "category": "seed", "buyPrice": 20},
-    {"id": "seed.wheat", "category": "seed", "buyPrice": 10},
-    {"id": "seed.potato", "category": "seed", "buyPrice": 50},
-    {"id": "seed.tomato", "category": "seed", "buyPrice": 50},
-    {"id": "crop.radish", "category": "crop", "sellPrice": 35, "energy": 15},
-    {"id": "crop.wheat", "category": "crop", "sellPrice": 25},
-    {"id": "crop.potato", "category": "crop", "sellPrice": 80, "energy": 20},
-    {"id": "crop.tomato", "category": "crop", "sellPrice": 60, "energy": 15},
-    {"id": "sapling.apple", "category": "sapling", "buyPrice": 400},
-    {"id": "sapling.blackberry", "category": "sapling", "buyPrice": 200},
-    {"id": "place.fence-wattle", "category": "placeable"},
-    {"id": "place.gate", "category": "placeable"},
-    {"id": "place.chest", "category": "placeable"},
-    {"id": "place.path-straw", "category": "placeable"},
-    {"id": "place.path-wood", "category": "placeable"},
-    {"id": "place.path-stone", "category": "placeable"}
+    {
+      "id": "item.wood",
+      "category": "material",
+      "sellPrice": 2
+    },
+    {
+      "id": "item.stone",
+      "category": "material",
+      "sellPrice": 2
+    },
+    {
+      "id": "item.fiber",
+      "category": "material",
+      "sellPrice": 1
+    },
+    {
+      "id": "item.tree-seed",
+      "category": "seed",
+      "sellPrice": 5
+    },
+    {
+      "id": "tool.hoe",
+      "category": "tool",
+      "tool": {
+        "animation": "hoe",
+        "sound": "sfx_hoe",
+        "action": "till"
+      }
+    },
+    {
+      "id": "tool.axe",
+      "category": "tool",
+      "tool": {
+        "animation": "axe",
+        "sound": "sfx_axe"
+      }
+    },
+    {
+      "id": "tool.watering-can",
+      "category": "tool",
+      "tool": {
+        "animation": "water",
+        "sound": "sfx_water",
+        "action": "water",
+        "capacity": 40
+      }
+    },
+    {
+      "id": "tool.pickaxe",
+      "category": "tool",
+      "tool": {
+        "animation": "pickaxe",
+        "sound": "sfx_pickaxe"
+      },
+      "buyPrice": 500
+    },
+    {
+      "id": "tool.scythe",
+      "category": "tool",
+      "tool": {
+        "animation": "scythe",
+        "sound": "sfx_scythe"
+      },
+      "buyPrice": 300
+    },
+    {
+      "id": "food.apple",
+      "category": "food",
+      "sellPrice": 50,
+      "energy": 30
+    },
+    {
+      "id": "food.blackberry",
+      "category": "food",
+      "sellPrice": 20,
+      "energy": 15
+    },
+    {
+      "id": "item.hay",
+      "category": "material",
+      "sellPrice": 1,
+      "buyPrice": 15
+    },
+    {
+      "id": "seed.radish",
+      "category": "seed",
+      "buyPrice": 20
+    },
+    {
+      "id": "seed.wheat",
+      "category": "seed",
+      "buyPrice": 10
+    },
+    {
+      "id": "seed.potato",
+      "category": "seed",
+      "buyPrice": 50
+    },
+    {
+      "id": "seed.tomato",
+      "category": "seed",
+      "buyPrice": 50
+    },
+    {
+      "id": "seed.carrot",
+      "category": "seed",
+      "buyPrice": 25
+    },
+    {
+      "id": "seed.onion",
+      "category": "seed",
+      "buyPrice": 20
+    },
+    {
+      "id": "seed.garlic",
+      "category": "seed",
+      "buyPrice": 30
+    },
+    {
+      "id": "seed.cabbage",
+      "category": "seed",
+      "buyPrice": 60
+    },
+    {
+      "id": "seed.pumpkin",
+      "category": "seed",
+      "buyPrice": 120
+    },
+    {
+      "id": "seed.sunflower",
+      "category": "seed",
+      "buyPrice": 50
+    },
+    {
+      "id": "seed.beans",
+      "category": "seed",
+      "buyPrice": 50
+    },
+    {
+      "id": "seed.pepper",
+      "category": "seed",
+      "buyPrice": 40
+    },
+    {
+      "id": "seed.eggplant",
+      "category": "seed",
+      "buyPrice": 45
+    },
+    {
+      "id": "seed.strawberry",
+      "category": "seed",
+      "buyPrice": 60
+    },
+    {
+      "id": "seed.corn",
+      "category": "seed",
+      "buyPrice": 60
+    },
+    {
+      "id": "crop.radish",
+      "category": "crop",
+      "sellPrice": 35,
+      "energy": 15
+    },
+    {
+      "id": "crop.wheat",
+      "category": "crop",
+      "sellPrice": 25
+    },
+    {
+      "id": "crop.potato",
+      "category": "crop",
+      "sellPrice": 80,
+      "energy": 20
+    },
+    {
+      "id": "crop.tomato",
+      "category": "crop",
+      "sellPrice": 60,
+      "energy": 15
+    },
+    {
+      "id": "crop.carrot",
+      "category": "crop",
+      "sellPrice": 45,
+      "energy": 15
+    },
+    {
+      "id": "crop.onion",
+      "category": "crop",
+      "sellPrice": 40,
+      "energy": 10
+    },
+    {
+      "id": "crop.garlic",
+      "category": "crop",
+      "sellPrice": 60,
+      "energy": 8
+    },
+    {
+      "id": "crop.cabbage",
+      "category": "crop",
+      "sellPrice": 120,
+      "energy": 25
+    },
+    {
+      "id": "crop.pumpkin",
+      "category": "crop",
+      "sellPrice": 220,
+      "energy": 30
+    },
+    {
+      "id": "crop.sunflower",
+      "category": "crop",
+      "sellPrice": 90
+    },
+    {
+      "id": "crop.beans",
+      "category": "crop",
+      "sellPrice": 20,
+      "energy": 8
+    },
+    {
+      "id": "crop.pepper",
+      "category": "crop",
+      "sellPrice": 30,
+      "energy": 8
+    },
+    {
+      "id": "crop.eggplant",
+      "category": "crop",
+      "sellPrice": 35,
+      "energy": 12
+    },
+    {
+      "id": "crop.strawberry",
+      "category": "crop",
+      "sellPrice": 35,
+      "energy": 12
+    },
+    {
+      "id": "crop.corn",
+      "category": "crop",
+      "sellPrice": 35,
+      "energy": 12
+    },
+    {
+      "id": "sapling.apple",
+      "category": "sapling",
+      "buyPrice": 400
+    },
+    {
+      "id": "sapling.blackberry",
+      "category": "sapling",
+      "buyPrice": 200
+    },
+    {
+      "id": "place.fence-wattle",
+      "category": "placeable"
+    },
+    {
+      "id": "place.gate",
+      "category": "placeable"
+    },
+    {
+      "id": "place.chest",
+      "category": "placeable"
+    },
+    {
+      "id": "place.path-straw",
+      "category": "placeable"
+    },
+    {
+      "id": "place.path-wood",
+      "category": "placeable"
+    },
+    {
+      "id": "place.path-stone",
+      "category": "placeable"
+    },
+    {
+      "id": "place.coop",
+      "category": "placeable",
+      "buyPrice": 1000,
+      "maxStack": 1
+    },
+    {
+      "id": "place.barn",
+      "category": "placeable",
+      "buyPrice": 2000,
+      "maxStack": 1
+    },
+    {
+      "id": "animal.chicken",
+      "category": "animal",
+      "buyPrice": 300,
+      "onBuy": "adoptAnimal"
+    },
+    {
+      "id": "animal.duck",
+      "category": "animal",
+      "buyPrice": 500,
+      "onBuy": "adoptAnimal"
+    },
+    {
+      "id": "animal.goat",
+      "category": "animal",
+      "buyPrice": 900,
+      "onBuy": "adoptAnimal"
+    },
+    {
+      "id": "animal.cow",
+      "category": "animal",
+      "buyPrice": 1200,
+      "onBuy": "adoptAnimal"
+    },
+    {
+      "id": "animal.sheep",
+      "category": "animal",
+      "buyPrice": 1400,
+      "onBuy": "adoptAnimal"
+    },
+    {
+      "id": "animal.pig",
+      "category": "animal",
+      "buyPrice": 1600,
+      "onBuy": "adoptAnimal"
+    },
+    {
+      "id": "product.egg",
+      "category": "product",
+      "sellPrice": 40
+    },
+    {
+      "id": "product.egg-brown",
+      "category": "product",
+      "sellPrice": 40
+    },
+    {
+      "id": "product.feather",
+      "category": "product",
+      "sellPrice": 90
+    },
+    {
+      "id": "product.milk",
+      "category": "product",
+      "sellPrice": 100
+    },
+    {
+      "id": "product.goat-milk",
+      "category": "product",
+      "sellPrice": 140
+    },
+    {
+      "id": "product.wool",
+      "category": "product",
+      "sellPrice": 240
+    },
+    {
+      "id": "product.truffle",
+      "category": "product",
+      "sellPrice": 200
+    },
+    {
+      "id": "place.lantern-small",
+      "category": "placeable"
+    },
+    {
+      "id": "place.lantern-post",
+      "category": "placeable"
+    },
+    {
+      "id": "place.lantern-street",
+      "category": "placeable"
+    },
+    {
+      "id": "place.arch-wood",
+      "category": "placeable"
+    },
+    {
+      "id": "place.arch-roses",
+      "category": "placeable"
+    },
+    {
+      "id": "place.bench",
+      "category": "placeable"
+    },
+    {
+      "id": "place.barrel",
+      "category": "placeable"
+    },
+    {
+      "id": "place.crate",
+      "category": "placeable"
+    },
+    {
+      "id": "place.firewood",
+      "category": "placeable"
+    },
+    {
+      "id": "place.sign",
+      "category": "placeable"
+    },
+    {
+      "id": "place.birdhouse",
+      "category": "placeable"
+    },
+    {
+      "id": "place.planter",
+      "category": "placeable"
+    },
+    {
+      "id": "place.pot-small",
+      "category": "placeable"
+    },
+    {
+      "id": "place.pot-geranium",
+      "category": "placeable"
+    },
+    {
+      "id": "place.scarecrow",
+      "category": "placeable"
+    },
+    {
+      "id": "place.wheelbarrow",
+      "category": "placeable"
+    },
+    {
+      "id": "place.bucket",
+      "category": "placeable"
+    },
+    {
+      "id": "place.trough-hay",
+      "category": "placeable"
+    },
+    {
+      "id": "place.trough-water",
+      "category": "placeable"
+    },
+    {
+      "id": "place.haystack",
+      "category": "placeable"
+    },
+    {
+      "id": "place.well",
+      "category": "placeable"
+    }
   ]
 }

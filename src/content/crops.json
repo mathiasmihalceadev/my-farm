@@ -1,18 +1,284 @@
 {
   "crops": [
-    { "id": "crop.radish", "seed": "seed.radish", "sprite": "radish", "days": 4, "stageStarts": [0, 1, 2], "harvest": [{ "item": "crop.radish", "count": 1 }] },
+    {
+      "id": "crop.radish",
+      "seed": "seed.radish",
+      "sprite": "radish",
+      "days": 4,
+      "stageStarts": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "harvest": [
+        {
+          "item": "crop.radish",
+          "count": 1
+        }
+      ]
+    },
     {
       "id": "crop.wheat",
       "seed": "seed.wheat",
       "sprite": "wheat",
       "days": 4,
-      "stageStarts": [0, 1, 2],
+      "stageStarts": [
+        0,
+        1,
+        2,
+        3
+      ],
       "harvest": [
-        { "item": "crop.wheat", "count": 1 },
-        { "item": "item.hay", "count": 1 }
+        {
+          "item": "crop.wheat",
+          "count": 1
+        },
+        {
+          "item": "item.hay",
+          "count": 1
+        }
       ]
     },
-    { "id": "crop.potato", "seed": "seed.potato", "sprite": "potato", "days": 6, "stageStarts": [0, 2, 4], "harvest": [{ "item": "crop.potato", "count": 1 }] },
-    { "id": "crop.tomato", "seed": "seed.tomato", "sprite": "tomato", "days": 11, "regrowDays": 4, "stageStarts": [0, 3, 6], "harvest": [{ "item": "crop.tomato", "count": 1 }] }
+    {
+      "id": "crop.potato",
+      "seed": "seed.potato",
+      "sprite": "potato",
+      "days": 6,
+      "stageStarts": [
+        0,
+        2,
+        3,
+        4
+      ],
+      "harvest": [
+        {
+          "item": "crop.potato",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "crop.tomato",
+      "seed": "seed.tomato",
+      "sprite": "tomato",
+      "days": 11,
+      "regrowDays": 4,
+      "stageStarts": [
+        0,
+        3,
+        6,
+        7
+      ],
+      "harvest": [
+        {
+          "item": "crop.tomato",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "crop.carrot",
+      "seed": "seed.carrot",
+      "sprite": "carrot",
+      "days": 5,
+      "harvest": [
+        {
+          "item": "crop.carrot",
+          "count": 1
+        }
+      ],
+      "stageStarts": [
+        0,
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "id": "crop.onion",
+      "seed": "seed.onion",
+      "sprite": "onion",
+      "days": 5,
+      "harvest": [
+        {
+          "item": "crop.onion",
+          "count": 1
+        }
+      ],
+      "stageStarts": [
+        0,
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "id": "crop.garlic",
+      "seed": "seed.garlic",
+      "sprite": "garlic",
+      "days": 6,
+      "harvest": [
+        {
+          "item": "crop.garlic",
+          "count": 1
+        }
+      ],
+      "stageStarts": [
+        0,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "crop.cabbage",
+      "seed": "seed.cabbage",
+      "sprite": "cabbage",
+      "days": 8,
+      "harvest": [
+        {
+          "item": "crop.cabbage",
+          "count": 1
+        }
+      ],
+      "stageStarts": [
+        0,
+        2,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "crop.pumpkin",
+      "seed": "seed.pumpkin",
+      "sprite": "pumpkin",
+      "days": 12,
+      "harvest": [
+        {
+          "item": "crop.pumpkin",
+          "count": 1
+        }
+      ],
+      "stageStarts": [
+        0,
+        3,
+        6,
+        9
+      ]
+    },
+    {
+      "id": "crop.sunflower",
+      "seed": "seed.sunflower",
+      "sprite": "sunflower",
+      "days": 8,
+      "harvest": [
+        {
+          "item": "crop.sunflower",
+          "count": 1
+        }
+      ],
+      "stageStarts": [
+        0,
+        2,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "crop.beans",
+      "seed": "seed.beans",
+      "sprite": "beans",
+      "days": 10,
+      "harvest": [
+        {
+          "item": "crop.beans",
+          "count": 3
+        }
+      ],
+      "regrowDays": 4,
+      "stageStarts": [
+        0,
+        2,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "crop.pepper",
+      "seed": "seed.pepper",
+      "sprite": "pepper",
+      "days": 9,
+      "harvest": [
+        {
+          "item": "crop.pepper",
+          "count": 2
+        }
+      ],
+      "regrowDays": 4,
+      "stageStarts": [
+        0,
+        2,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "crop.eggplant",
+      "seed": "seed.eggplant",
+      "sprite": "eggplant",
+      "days": 9,
+      "harvest": [
+        {
+          "item": "crop.eggplant",
+          "count": 2
+        }
+      ],
+      "regrowDays": 4,
+      "stageStarts": [
+        0,
+        2,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "crop.strawberry",
+      "seed": "seed.strawberry",
+      "sprite": "strawberry",
+      "days": 8,
+      "harvest": [
+        {
+          "item": "crop.strawberry",
+          "count": 2
+        }
+      ],
+      "regrowDays": 4,
+      "stageStarts": [
+        0,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "crop.corn",
+      "seed": "seed.corn",
+      "sprite": "corn",
+      "days": 12,
+      "harvest": [
+        {
+          "item": "crop.corn",
+          "count": 2
+        }
+      ],
+      "regrowDays": 4,
+      "stageStarts": [
+        0,
+        3,
+        6,
+        8
+      ]
+    }
   ]
 }

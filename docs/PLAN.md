@@ -91,3 +91,37 @@ Tests
 - Full ro/en translation pass.
 - Audio integration: all sound effects, ambient night sounds, farm theme in a loop.
 - Polish pass from the owner's feedback.
+
+
+# Development plan — v0.2 "Living farm"
+
+Each step is merged to `main` after the owner approves its playable build. Every step keeps
+`typecheck`, `lint`, `test` and `test:e2e` green and adds a Playwright test of its main flow.
+
+## Step 1 — Bigger farm, camera follows the farmer
+- Farm map 64×48 tiles (`tools/build-farm-map.mjs`). The v0.1 farm sits unchanged at (16,12) with the
+  same object IDs; around it: forest edge, wild land with its own character per side (west woods and rocks,
+  north meadow with flowers, east birches, south woods), a clear pasture south of the farmyard for animals,
+  and two trails out of the farm (east road, north trail) marked by `exit` zones for v0.3.
+- New wild objects: beech, pine, birch (chopped like the oak), round bush, four flowers (walk-through,
+  cut for fiber).
+- Camera follows the farmer, bounded by the map; small maps are centred. Night and rain cover the whole view.
+- Save version 2: migration 1 → 2 moves everything on `map.farm` by the offset. v0.1 saves load in place.
+- Accepted when: walking moves the camera, it stops at the edges, a v0.1 save loads with crops, fences and
+  the farmer where they were.
+
+## Step 2 — New crops
+Carrot, cabbage, pumpkin, corn, onion, garlic, pepper, beans, strawberry, eggplant, sunflower, with the
+5-stage sprites (`crops5/`), seeds at the cart, prices and growth times in data.
+
+## Step 3 — Animals
+Chickens, ducks, cows, goats, sheep, pigs. Coop and barn built on the pasture, animals bought at the cart,
+fed with hay, daily products (eggs, milk, wool, truffles), animal state saved per map.
+
+## Step 4 — Decorations
+Lanterns that light at night, arches, benches, pots and more, crafted and placed like fences.
+
+## Status (2026-12-19)
+All four steps are built, tested (unit + Playwright) and on the branches `v0.2-camera` → `v0.2-crops` →
+`v0.2-animals` → `v0.2-decor` (each builds on the previous one), waiting for the owner's approval to merge
+into `main`. The v0.3 plan ("Explorare") is in the owner's Claude doc "My Farm – plan v0.3: Explorare".

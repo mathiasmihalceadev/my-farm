@@ -1,10 +1,78 @@
 {
   "tasks": [
-    { "id": "task.clear-weeds", "goal": { "event": "obstacleCleared", "where": { "type": "object.weed" }, "count": 10 }, "reward": 50 },
-    { "id": "task.plant-seeds", "goal": { "event": "cropPlanted", "count": 5 }, "reward": 50 },
-    { "id": "task.first-harvest", "goal": { "event": "cropHarvested", "count": 1 }, "reward": 75 },
-    { "id": "task.sell-goods", "goal": { "event": "itemSold", "sum": "price", "count": 500 }, "reward": 100 },
-    { "id": "task.place-fences", "goal": { "event": "objectPlaced", "where": { "item": "place.fence-wattle" }, "count": 10 }, "reward": 75 },
-    { "id": "task.build-chest", "goal": { "event": "itemCrafted", "where": { "item": "place.chest" }, "count": 1 }, "reward": 100 }
+    {
+      "id": "task.clear-weeds",
+      "goal": {
+        "event": "obstacleCleared",
+        "where": {
+          "type": "object.weed"
+        },
+        "count": 10
+      },
+      "reward": 50
+    },
+    {
+      "id": "task.plant-seeds",
+      "goal": {
+        "event": "cropPlanted",
+        "count": 5
+      },
+      "reward": 50
+    },
+    {
+      "id": "task.first-harvest",
+      "goal": {
+        "event": "cropHarvested",
+        "count": 1
+      },
+      "reward": 75
+    },
+    {
+      "id": "task.sell-goods",
+      "goal": {
+        "event": "itemSold",
+        "sum": "price",
+        "count": 500
+      },
+      "reward": 100
+    },
+    {
+      "id": "task.place-fences",
+      "goal": {
+        "event": "objectPlaced",
+        "where": {
+          "item": "place.fence-wattle"
+        },
+        "count": 10
+      },
+      "reward": 75
+    },
+    {
+      "id": "task.build-chest",
+      "goal": {
+        "event": "itemCrafted",
+        "where": {
+          "item": "place.chest"
+        },
+        "count": 1
+      },
+      "reward": 100
+    },
+    {
+      "id": "task.first-animal",
+      "goal": {
+        "event": "animalAdopted",
+        "count": 1
+      },
+      "reward": 100
+    },
+    {
+      "id": "task.animal-products",
+      "goal": {
+        "event": "productCollected",
+        "count": 5
+      },
+      "reward": 150
+    }
   ]
 }

@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent, type TaskDef } from '../../src/content';
 import { taskAmount, taskProgress } from '../../src/sim';
-import { farmSim, hold, noRegrowth, record, runSeconds, simOn, standOn, swing } from './helpers';
+import { farmSim, hold, noRegrowth, record, runSeconds, simOn, standOn, swing, farmPlaces } from './helpers';
 
 describe('tasks content', () => {
-  it('has the six v0.1 tasks with money rewards', () => {
+  it('has the six v0.1 tasks, then the v0.2 animal tasks, all with money rewards', () => {
     const tasks = [...loadContent().tasks.values()];
-    expect(tasks.map((t) => t.id)).toEqual(['task.clear-weeds', 'task.plant-seeds', 'task.first-harvest', 'task.sell-goods', 'task.place-fences', 'task.build-chest']);
+    expect(tasks.map((t) => t.id)).toEqual([
+      'task.clear-weeds',
+      'task.plant-seeds',
+      'task.first-harvest',
+      'task.sell-goods',
+      'task.place-fences',
+      'task.build-chest',
+      'task.first-animal',
+      'task.animal-products',
+    ]);
     for (const t of tasks) expect(t.reward).toBeGreaterThan(0);
   });
 });
@@ -65,10 +74,11 @@ describe('task counters', () => {
 
   it('sums coins of goods sold', () => {
     const sim = farmSim();
-    standOn(sim, 23, 5, 'up');
+    const { cart, atCart } = farmPlaces();
+    standOn(sim, atCart.x, atCart.y, 'up');
     sim.dispatch({ type: 'debugAdvanceTime', minutes: 180 });
     sim.state.inventory.slots[8] = { item: 'crop.potato', count: 7 };
-    sim.dispatch({ type: 'interact', tile: { x: 23, y: 4 } });
+    sim.dispatch({ type: 'interact', tile: cart });
     expect(sim.dispatch({ type: 'sell', slot: 8 }).ok).toBe(true);
     const sold = 7 * sim.content.items.get('crop.potato')!.sellPrice!;
     expect(taskProgress(sim, 'task.sell-goods').progress).toBe(Math.min(500, sold));

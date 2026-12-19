@@ -63,6 +63,7 @@ const OMITTED_FIELDS: Readonly<Record<string, readonly string[]>> = {
   world: ['maps', 'rev'],
   farming: ['maps', 'rev'],
   building: ['maps', 'rev'],
+  animals: ['maps', 'rev'],
 };
 /** Fields of a world object that do not by themselves make it differ from the authored one. */
 const BASE_OBJECT_FIELDS = new Set(['id', 'type', 'x', 'y', 'ref']);

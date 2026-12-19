@@ -63,7 +63,7 @@ public/assets/
               bush-blackberry.png (32×32, no berries), bush-blackberry-fruit-1/2/3.png,
               bush-blackberry-stage-0.png (16×16), bush-blackberry-stage-1.png (16×32),
               fence-wattle-auto.png (16 frames 16×32), gate.png (4 frames 16×32), chest.png (2 frames 16×16), ...
-  crops/      radish.png, wheat.png, potato.png, tomato.png (64×16, 4 growth stages)
+  crops/      <crop>.png for every crop in crops.json (80×32: five 16×32 growth stages, bottom-aligned)
   items/      16×16 inventory icons named by content ID: item.wood.png, item.stone.png, item.fiber.png,
               item.tree-seed.png, tool.hoe.png, tool.axe.png, tool.watering-can.png, tool.pickaxe.png,
               tool.scythe.png, food.apple.png, food.blackberry.png,
@@ -103,3 +103,12 @@ public/assets/
 - Files are found by prefix: `sfx_*` effects, `music_*` music, `amb_*` ambience loops. Loops start after the
   player's first click or key press (browser autoplay rules); levels are set by the game (music ≈45%,
   ambience ≈35% of the settings volume), so master them at full level.
+
+## Animals (v0.2)
+
+- `sprites/animals/<name>.png` + `<name>.json`: character sheets. JSON: `frame` [w, h] (24×24 small animals,
+  32×32 large), `mirrorLeft`, `rows` (`idle-down`, `idle-up`, `walk-right`, `eat-right`); 4 frames per row,
+  feet on the bottom edge. Every row loops in game. `animals.json` names the sheets per variant (and the
+  `bare` sheet of a shorn sheep).
+- `items/animal.<name>.png`, `items/place.coop.png`, `items/place.barn.png`: 16×16 icons made by
+  `tools/art/gemini/make_animal_icons.py` from the sprites.

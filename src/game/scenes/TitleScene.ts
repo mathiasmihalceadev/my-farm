@@ -134,6 +134,7 @@ export class TitleScene extends Phaser.Scene {
       uiText: (name) => this.w.labels.get(name)?.() ?? null,
       notice: () => this.notice.text,
       slotCenter: () => null,
+      worldToScreen: () => null,
       lastSavedDay: () => (this.registry.get(REG.lastSavedDay) as number | null | undefined) ?? null,
     });
   }

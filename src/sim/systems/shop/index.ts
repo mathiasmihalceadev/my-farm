@@ -1,6 +1,6 @@
 import type { Content, ShopDef } from '../../../content';
 import type { SimContext, System } from '../../core/system';
-import { OK, reject, type TilePos } from '../../core/types';
+import { OK, reject, type Command, type TilePos } from '../../core/types';
 import { changeMoney } from '../economy';
 import { fitsAll, giveItems, takeFromSlot } from '../inventory';
 import { zonesAt } from '../map/map';
@@ -116,9 +116,17 @@ export function createShopSystem(): System {
         if (price === null) return reject('notForSale');
         const total = price * count;
         if (ctx.state.economy.money < total) return reject('notEnoughMoney');
-        if (!fitsAll(ctx.content, ctx.state.inventory.slots, [{ item, count }])) return reject('noRoom');
+        const onBuy = ctx.content.items.get(item)?.onBuy;
+        if (onBuy) {
+          // Delivered by another system (an animal moves into a home): one at a time, paid only if it worked.
+          if (count !== 1) return reject('invalidCount');
+          const delivered = ctx.commands.dispatch({ type: onBuy, item } as Command);
+          if (!delivered.ok) return delivered;
+        } else {
+          if (!fitsAll(ctx.content, ctx.state.inventory.slots, [{ item, count }])) return reject('noRoom');
+          giveItems(ctx, [{ item, count }]);
+        }
         changeMoney(ctx, -total, 'buy');
-        giveItems(ctx, [{ item, count }]);
         ctx.events.emit('itemBought', { shop: shop.id, item, count, price: total });
         return OK;
       });

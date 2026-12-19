@@ -25,6 +25,8 @@ export interface GameHook {
   uiText: (name: string) => string | null;
   /** Text of the visible notice, or ''. */
   notice: () => string;
+  /** Where a world point (map px) is on screen, in game pixels, given the camera's scroll; null on the title. */
+  worldToScreen: (x: number, y: number) => { x: number; y: number } | null;
   /** Centre of an inventory slot in game pixels (hotbar when closed, panel when open). */
   slotCenter: (index: number) => { x: number; y: number } | null;
   /** Day of the last save written in this session, or null. */

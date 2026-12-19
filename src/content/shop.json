@@ -11,10 +11,30 @@
         "seed.wheat",
         "seed.potato",
         "seed.tomato",
+        "seed.carrot",
+        "seed.onion",
+        "seed.garlic",
+        "seed.cabbage",
+        "seed.pumpkin",
+        "seed.sunflower",
+        "seed.beans",
+        "seed.pepper",
+        "seed.eggplant",
+        "seed.strawberry",
+        "seed.corn",
         "sapling.apple",
         "sapling.blackberry",
         "tool.pickaxe",
-        "tool.scythe"
+        "tool.scythe",
+        "item.hay",
+        "place.coop",
+        "place.barn",
+        "animal.chicken",
+        "animal.duck",
+        "animal.goat",
+        "animal.cow",
+        "animal.sheep",
+        "animal.pig"
       ]
     }
   ]

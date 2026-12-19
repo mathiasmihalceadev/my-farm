@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { tileToPage } from './world';
 
 async function startGame(page: Page, errors: string[]): Promise<void> {
   page.on('pageerror', (e) => errors.push(e.message));
@@ -13,13 +14,7 @@ async function startGame(page: Page, errors: string[]): Promise<void> {
   await page.locator('canvas').click({ position: { x: 5, y: 5 }, button: 'right' });
 }
 
-async function toPage(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
-  const box = (await page.locator('canvas').boundingBox())!;
-  const zoom = box.width / 512;
-  return { x: box.x + x * zoom, y: box.y + y * zoom };
-}
-
-/** A free grass tile away from the UI, with a walkable tile on its left to stand on. */
+/** A free grass tile near the farmer (outside every zone), with a walkable tile on its left to stand on. */
 async function findField(page: Page): Promise<{ tx: number; ty: number }> {
   const spot = await page.evaluate(() => {
     const sim = window.__MY_FARM__!.sim;
@@ -29,8 +24,14 @@ async function findField(page: Page): Promise<{ tx: number; ty: number }> {
       const inZone = map.zones.some((z) => z.width > 0 && x * 16 + 8 >= z.x && x * 16 + 8 < z.x + z.width && y * 16 + 8 >= z.y && y * 16 + 8 < z.y + z.height);
       return !map.blocked[i] && !map.occupant[i] && !map.cover[i] && !map.water[i] && !map.path[i] && !inZone;
     };
-    for (let ty = 4; ty < 13; ty++)
-      for (let tx = 6; tx < 24; tx++) if (free(tx, ty) && free(tx - 1, ty)) return { tx, ty };
+    const px = Math.floor(sim.state.player.x / 16);
+    const py = Math.floor(sim.state.player.y / 16);
+    for (let r = 2; r < 12; r++)
+      for (let ty = py - r; ty <= py + r; ty++)
+        for (let tx = px - r; tx <= px + r; tx++) {
+          if (Math.max(Math.abs(tx - px), Math.abs(ty - py)) !== r || tx < 2 || ty < 1) continue;
+          if (free(tx, ty) && free(tx - 1, ty)) return { tx, ty };
+        }
     return null;
   });
   expect(spot).not.toBeNull();
@@ -49,7 +50,7 @@ async function standLeftOf(page: Page, t: { tx: number; ty: number }): Promise<v
 }
 
 async function clickTile(page: Page, t: { tx: number; ty: number }, button: 'left' | 'right' = 'left'): Promise<void> {
-  const at = await toPage(page, t.tx * 16 + 8, t.ty * 16 + 8);
+  const at = await tileToPage(page, t.tx, t.ty);
   await page.mouse.move(at.x, at.y);
   await page.mouse.click(at.x, at.y, { button });
 }

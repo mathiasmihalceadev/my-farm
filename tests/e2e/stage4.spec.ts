@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { farmPlaces, showShopItem, tileToPage } from './world';
 
 async function startGame(page: Page, errors: string[]): Promise<void> {
   page.on('pageerror', (e) => errors.push(e.message));
@@ -22,7 +23,7 @@ async function toPage(page: Page, x: number, y: number): Promise<{ x: number; y:
 type Tile = { tx: number; ty: number };
 
 async function clickTile(page: Page, t: Tile, button: 'left' | 'right' = 'left'): Promise<void> {
-  const at = await toPage(page, t.tx * 16 + 8, t.ty * 16 + 8);
+  const at = await tileToPage(page, t.tx, t.ty);
   await page.mouse.move(at.x, at.y);
   await page.mouse.click(at.x, at.y, { button });
 }
@@ -71,8 +72,9 @@ async function findRow(page: Page, n: number): Promise<Tile> {
       const inZone = map.zones.some((z) => z.type !== 'field' && z.width > 0 && x * 16 + 8 >= z.x && x * 16 + 8 < z.x + z.width && y * 16 + 8 >= z.y && y * 16 + 8 < z.y + z.height);
       return !map.blocked[i] && !map.occupant[i] && !map.cover[i] && !map.water[i] && !map.path[i] && !map.floor[i] && !inZone;
     };
-    for (let ty = 9; ty < 13; ty++)
-      for (let tx = 9; tx < 20; tx++) {
+    const f = map.zones.find((z) => z.type === 'field')!;
+    for (let ty = f.y / 16 + 1; ty < (f.y + f.height) / 16; ty++)
+      for (let tx = f.x / 16; tx < (f.x + f.width) / 16 - len; tx++) {
         let ok = true;
         for (let k = 0; k < len; k++) ok &&= free(tx + k, ty) && free(tx + k, ty - 1);
         if (ok) return { tx, ty };
@@ -96,17 +98,18 @@ test('fruit: pick apples, sell them at the cart, buy a blackberry cutting and pl
   expect(await money(page)).toBe(500);
   await expect.poll(() => page.evaluate(() => window.__MY_FARM__!.money())).toBe('500');
 
-  // The apple tree at (11,4): three days of growth give one apple.
-  const tree = { tx: 11, ty: 4 };
+  // The westmost apple tree: three days of growth give one apple.
+  const places = await farmPlaces(page);
+  const tree = places.appleTree;
   for (let i = 0; i < 3; i++) await debugKey(page, 'Shift+3');
   expect((await objectOn(page, tree))?.fruit).toBe(1);
-  await teleport(page, { tx: 10, ty: 4 });
+  await teleport(page, { tx: tree.tx - 1, ty: tree.ty });
   await clickTile(page, tree, 'right');
   await expect.poll(() => countOf(page, 'food.apple')).toBe(1);
 
   // Before 9:00 the cart is closed.
-  const cart = { tx: 23, ty: 4 };
-  await teleport(page, { tx: 23, ty: 5 });
+  const cart = places.cart;
+  await teleport(page, places.atCart);
   await clickTile(page, cart, 'right');
   await expect.poll(() => page.evaluate(() => window.__MY_FARM__!.notice())).toContain('closed');
   expect(await page.evaluate(() => window.__MY_FARM__!.shopOpen())).toBe(false);
@@ -123,9 +126,11 @@ test('fruit: pick apples, sell them at the cart, buy a blackberry cutting and pl
   expect(await countOf(page, 'food.apple')).toBe(0);
 
   await clickUi(page, 'shop.tab.buy');
+  await showShopItem(page, 'sapling.blackberry');
   await clickUi(page, 'shop.buy.sapling.blackberry');
   await expect.poll(() => money(page)).toBe(350);
   expect(await countOf(page, 'sapling.blackberry')).toBe(1);
+  await showShopItem(page, 'sapling.apple');
   await clickUi(page, 'shop.buy.sapling.apple');
   await expect.poll(() => page.evaluate(() => window.__MY_FARM__!.notice())).toContain('enough coins');
   expect(await money(page)).toBe(350);
@@ -184,7 +189,7 @@ test('building: craft fences and a chest, place them, store items, pick them bac
   await clickTile(page, b);
   await expect.poll(async () => (await objectOn(page, b))?.type).toBe('object.fence-wattle');
   expect((await objectOn(page, a))?.type).toBe('object.fence-wattle');
-  expect(await page.evaluate(({ tx, ty }) => window.__MY_FARM__!.sim.maps.get('map.farm').blocked[ty * 32 + tx], b)).toBe(1);
+  expect(await page.evaluate(({ tx, ty }) => window.__MY_FARM__!.sim.maps.get('map.farm').blocked[ty * window.__MY_FARM__!.sim.maps.get('map.farm').width + tx], b)).toBe(1);
 
   await selectItem(page, 'place.chest');
   await clickTile(page, c);

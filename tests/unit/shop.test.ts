@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content';
 import { buyPriceOf, countOf, isShopOpenAt, sellPriceOf } from '../../src/sim';
-import { farmSim, interact, nextDay, record, standOn } from './helpers';
+import { farmPlaces, farmSim, interact, nextDay, record, standOn } from './helpers';
 
-/** The farm map: cart footprint tiles 22-25 x 3-4, shop zone on its bottom row, path below at (23,5). */
-const CART = { x: 23, y: 4 };
+/** The cart tile the shop zone faces, and the path tile below it where the player stands. */
+const { cart: CART, atCart: AT_CART } = farmPlaces();
 
 function atCart(hour = 9) {
   const sim = farmSim();
-  standOn(sim, 23, 5, 'up');
+  standOn(sim, AT_CART.x, AT_CART.y, 'up');
   const minutes = hour * 60 - sim.state.time.minute;
   if (minutes > 0) sim.dispatch({ type: 'debugAdvanceTime', minutes });
   return sim;
