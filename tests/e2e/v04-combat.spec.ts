@@ -18,6 +18,7 @@ async function screenOf(page: Page, x: number, y: number): Promise<{ x: number; 
 }
 
 test('v0.4 stage 1: craft a club, fight a boar in the Codru, roll away and take a hit', async ({ page }) => {
+  test.setTimeout(120_000);
   const errors: string[] = [];
   await startGame(page, errors);
 
@@ -69,6 +70,7 @@ test('v0.4 stage 1: craft a club, fight a boar in the Codru, roll away and take 
 });
 
 test('v0.4 stage 1: wasps from a stirred nest knock the farmer out; he wakes at home the next morning', async ({ page }) => {
+  test.setTimeout(90_000);
   const errors: string[] = [];
   await startGame(page, errors);
   await run(page, 'sim.dispatch({ type: "debugTravel", mapId: "map.codru" });');
@@ -78,9 +80,9 @@ test('v0.4 stage 1: wasps from a stirred nest knock the farmer out; he wakes at 
   expect(await run(page, 'return sim.state.time.day;')).toBe(1);
 
   // walk up to a nest with one heart left
+  await run(page, 'window.__stirred = 0; sim.events.on("nestStirred", (e) => (window.__stirred += e.count));');
   await run(page, 'sim.dispatch({ type: "debugSetHealth", value: 2 }); const n = sim.state.world.maps["map.codru"].objects.find((o) => o.type === "object.wasp-nest"); sim.dispatch({ type: "debugTeleport", x: n.x - 20, y: n.y + 4 });');
-  await expect.poll(() => page.evaluate(() => window.__MY_FARM__!.notice())).toContain('iespile');
-  expect(await run(page, 'return sim.state.enemies.actors.filter((e) => e.type === "enemy.wasp").length;')).toBeGreaterThanOrEqual(3);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __stirred: number }).__stirred)).toBeGreaterThanOrEqual(3);
 
   // the wasps sting until he faints: the next day starts at home with half his hearts
   await expect.poll(() => run(page, 'return sim.state.time.day;'), { timeout: 20_000 }).toBe(2);

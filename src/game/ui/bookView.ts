@@ -64,8 +64,10 @@ export class BookView implements Panel {
     this.page = s.add.container(0, 0);
     this.caption = this.kit.text(this.px(RIGHT.x + RIGHT.w / 2), this.py(RIGHT.y + RIGHT.h) - 14, '', 7, INK).setOrigin(0.5, 0);
     this.container = s.add.container(0, 0, [shade, book, title, hint, this.page, this.caption]).setDepth(95).setVisible(false);
+    // rows share the page below the title: 36 px each while they fit, closer together when there are more
+    const step = Math.min(36, Math.floor((LEFT.h * SCALE - 30) / Math.max(1, this.content.encyclopedia.length)));
     this.content.encyclopedia.forEach((c, i) => {
-      const r = { x: this.px(LEFT.x) + 2, y: this.py(LEFT.y) + 26 + i * 36, w: LEFT.w * SCALE - 4, h: 32 };
+      const r = { x: this.px(LEFT.x) + 2, y: this.py(LEFT.y) + 26 + i * step, w: LEFT.w * SCALE - 4, h: step - 4 };
       this.rows.push(r);
       this.kit.target(`book.${c.id}`, () => (this.isOpen ? r : null));
     });
