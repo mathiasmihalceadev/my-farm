@@ -89,6 +89,9 @@ export function createEnemiesSystem(): System {
   const nestCache = new Map<string, { rev: number; list: WorldObject[] }>();
   const rules = () => ctx.content.enemies.rules;
 
+  /** Day the nests were last hung (-1: not yet in this session, or the map was rebuilt). */
+  let placed = -1;
+
   function shapeOf(mapId: string): RegionShape | null {
     const key = `${mapId}:${ctx.state.seed}`;
     let s = shapes.get(key);
@@ -414,7 +417,7 @@ export function createEnemiesSystem(): System {
     init(c) {
       ctx = c;
       ctx.state.enemies = { actors: [], nextId: 1, spawnIn: 2 };
-      let placed = -1;
+      placed = -1;
       const morning = () => {
         ctx.state.enemies.actors = [];
         if (placed !== ctx.state.time.day) {
@@ -428,8 +431,6 @@ export function createEnemiesSystem(): System {
         ctx.state.enemies.spawnIn = 2;
       });
       ctx.events.on('mapRegenerated', () => (placed = -1));
-      // the first morning of a new or loaded game (nests are only added up to the number kept)
-      ctx.events.on('timeTick', () => placed === -1 && ((placed = ctx.state.time.day), placeNests()));
 
       // a nest is hit once per swing
       const struckNests = new Set<number>();
@@ -495,6 +496,11 @@ export function createEnemiesSystem(): System {
       });
     },
     step(c, dt) {
+      // the first step of a new or loaded game hangs the nests (only up to the number kept)
+      if (placed === -1) {
+        placed = c.state.time.day;
+        placeNests();
+      }
       const st = c.state.enemies;
       const r = rules();
       const p = c.state.player;
