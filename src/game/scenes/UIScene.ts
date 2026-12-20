@@ -28,6 +28,8 @@ const HOTBAR_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=']
 const DEBUG_KEYS = [...HOTBAR_KEYS, ...HOTBAR_KEYS.map((k) => `⇧${k}`)];
 /** Reasons for a rejected command that get a notice. */
 const REJECT_NOTICES: Record<string, I18nKey> = {
+  noAmmo: 'notice.noAmmo',
+  tooTired: 'notice.tooTiredToRoll',
   notEnoughMoney: 'notice.notEnoughMoney',
   noRoom: 'notice.noRoom',
   'noHome.coop': 'notice.noHome.coop',
@@ -54,6 +56,14 @@ export class UIScene extends Phaser.Scene {
   private dayText!: Phaser.GameObjects.Text;
   private energyLabel!: Phaser.GameObjects.Text;
   private energyBar!: Phaser.GameObjects.Graphics;
+  /** Hearts under the money panel, one image per heart, and the status icons beside them. */
+  private hearts: Phaser.GameObjects.Image[] = [];
+  private heartsPanel!: Phaser.GameObjects.Graphics;
+  private heartsAt = { x: 0, y: 0 };
+  private poisonIcon!: Phaser.GameObjects.Image;
+  private shownHealth = '';
+  private heartFlashUntil = 0;
+  private weaponHintShown = false;
   private weatherIcon!: Phaser.GameObjects.Graphics;
   private shownWeather = '';
   private dialog!: Phaser.GameObjects.Container;
@@ -206,6 +216,18 @@ export class UIScene extends Phaser.Scene {
 
     const subs = [
       this.sim.events.on('doorInteracted', () => this.openDialog()),
+      this.sim.events.on('playerHurt', () => (this.heartFlashUntil = this.time.now + 500)),
+      this.sim.events.on('poisoned', () => this.showNotice(this.i18n.t('notice.poisoned'))),
+      this.sim.events.on('curedOf', () => this.showNotice(this.i18n.t('notice.cured'))),
+      this.sim.events.on('playerFainted', () => this.showNotice(this.i18n.t('notice.fainted'))),
+      this.sim.events.on('nestStirred', () => this.showNotice(this.i18n.t('notice.nestStirred'))),
+      this.sim.events.on('selectionChanged', ({ index }) => {
+        // the first time a weapon is picked up in this session, how to use it
+        const stack = this.sim.state.inventory.slots[index];
+        if (this.weaponHintShown || !stack || this.content.items.get(stack.item)?.category !== 'weapon') return;
+        this.weaponHintShown = true;
+        this.showNotice(this.i18n.t('notice.weaponHint'));
+      }),
       this.sim.events.on('commandRejected', (e) => {
         const notice = REJECT_NOTICES[e.reason];
         if (notice) this.showNotice(this.i18n.t(notice));
@@ -468,8 +490,44 @@ export class UIScene extends Phaser.Scene {
     this.panel(x, my, w, 15);
     this.add.image(x + 6, my + 7, textureKey.ui('coin')).setOrigin(0, 0.5);
     this.moneyText = this.text(x + w - 6, my + 7, '', 8).setOrigin(1, 0.5);
+    // Hearts, under the money (rows of five; ten at most).
+    const hy = my + 15 + 3;
+    this.heartsAt = { x, y: hy };
+    this.heartsPanel = this.add.graphics();
+    this.poisonIcon = this.add.image(x - 3, hy + 7, textureKey.ui('status'), 0).setOrigin(1, 0.5).setVisible(false);
     this.savedToast = this.text(x + w - 2, my + 18, this.i18n.t('hud.saved'), 7, '#faf3dc').setOrigin(1, 0).setStroke('#3a2414', 3).setVisible(false);
     this.refreshHud();
+  }
+
+  /** Hearts: full, half or empty images; they flash after a hit. */
+  private refreshHearts(): void {
+    const h = this.sim.state.health;
+    const flash = this.time.now < this.heartFlashUntil && Math.floor(this.time.now / 90) % 2 === 0;
+    const poisoned = h.poison > 0;
+    const key = `${h.current}/${h.max}/${flash}/${poisoned}`;
+    if (key === this.shownHealth) return;
+    const rows = Math.ceil(h.max / 2 / 5);
+    if (this.shownHealth.split('/')[1] !== String(h.max)) {
+      // the panel grows with the maximum
+      const { x, y } = this.heartsAt;
+      this.heartsPanel.clear();
+      this.heartsPanel.destroy();
+      this.heartsPanel = this.panel(x, y, 84, 4 + rows * 12);
+      this.hearts.forEach((i) => i.destroy());
+      this.hearts = [];
+      for (let i = 0; i < h.max / 2; i++) {
+        this.hearts.push(this.add.image(x + 12 + (i % 5) * 15, y + 8 + Math.floor(i / 5) * 12, textureKey.ui('hearts'), 0));
+      }
+      this.poisonIcon.setDepth(1);
+    }
+    this.shownHealth = key;
+    this.hearts.forEach((img, i) => {
+      const left = h.current - i * 2;
+      const frame = flash ? 3 : left >= 2 ? 0 : left === 1 ? 1 : 2;
+      img.setFrame(frame);
+      img.setTint(poisoned && left > 0 && !flash ? 0xb8e070 : 0xffffff);
+    });
+    this.poisonIcon.setVisible(poisoned);
   }
 
   private weatherName(): string {
@@ -507,6 +565,8 @@ export class UIScene extends Phaser.Scene {
       this.shownWeather = s.weather.today;
       this.drawWeather(this.dayText.x - 38, this.clockText.y + 2);
     }
+
+    this.refreshHearts();
 
     const g = this.energyBar;
     const bx = this.energyLabel.x + 30;
@@ -810,11 +870,17 @@ export class UIScene extends Phaser.Scene {
           if (next) this.sim.dispatch({ type: 'debugCompleteTask', task: next });
         },
       },
+      // third column (mouse only): fighting
+      { label: () => this.i18n.t('debug.addWeapons'), run: () => this.sim.dispatch({ type: 'debugGiveItems', items: this.content.balance.debug.weaponKit }) },
+      { label: () => this.i18n.t('debug.spawnBoar'), run: () => this.sim.dispatch({ type: 'debugSpawnEnemy', enemy: 'enemy.boar', dx: 72 }) },
+      { label: () => this.i18n.t('debug.spawnViper'), run: () => this.sim.dispatch({ type: 'debugSpawnEnemy', enemy: 'enemy.viper', dx: 56 }) },
+      { label: () => this.i18n.t('debug.healthFull'), run: () => this.sim.dispatch({ type: 'debugSetHealth', value: this.sim.state.health.max }) },
     ];
-    // two columns: the hotbar keys, then Shift + the same keys
+    // columns: the hotbar keys, then Shift + the same keys, then mouse-only items
     const x = 6;
     const y = 6;
-    const col = 168;
+    const rowsPerCol = HOTBAR_KEYS.length;
+    const col = Math.min(168, Math.floor((GAME_WIDTH - 2 * x - 4) / Math.ceil(items.length / rowsPerCol)));
     const rows = HOTBAR_KEYS.length;
     const w = col * Math.ceil(items.length / rows) + 4;
     const h = 20 + Math.min(rows, items.length) * 13;

@@ -2725,6 +2725,24 @@
         20,
         6
       ]
+    },
+    {
+      "id": "object.wasp-nest",
+      "sprite": "enemy/wasp-nest",
+      "size": [
+        16,
+        24
+      ],
+      "collision": {
+        "x": -6,
+        "y": -12,
+        "w": 12,
+        "h": 10
+      },
+      "shadow": [
+        10,
+        3
+      ]
     }
   ]
 }

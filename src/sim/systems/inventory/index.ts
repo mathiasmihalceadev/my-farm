@@ -55,6 +55,8 @@ declare module '../../core/types' {
     itemsGained: { item: string; count: number };
     itemDropped: { id: number; mapId: string; item: string; count: number; x: number; y: number };
     itemPickedUp: { id: number; item: string; count: number };
+    /** Something used up on touch (a heart on the ground): it never enters the inventory. */
+    pickupCollected: { id: number; item: string; count: number };
     groundItemRemoved: { id: number };
     itemTrashed: { item: string; count: number };
   }
@@ -343,6 +345,12 @@ export function createInventorySystem(): System {
       const r2 = cfg().pickupRadius ** 2;
       for (const g of [...inv.ground]) {
         if (g.mapId !== p.mapId || (g.x - p.x) ** 2 + (g.y - p.y) ** 2 > r2) continue;
+        if (c.content.items.get(g.item)?.category === 'pickup') {
+          inv.ground.splice(inv.ground.indexOf(g), 1);
+          c.events.emit('pickupCollected', { id: g.id, item: g.item, count: g.count });
+          c.events.emit('groundItemRemoved', { id: g.id });
+          continue;
+        }
         const fit = g.data ? (inv.slots.includes(null) ? Math.min(g.count, maxStackOf(c.content, g.item)) : 0) : spaceFor(c.content, inv.slots, g.item, g.count);
         if (fit <= 0) continue;
         addToSlots(c.content, inv.slots, g.item, fit, g.data);

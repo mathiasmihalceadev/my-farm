@@ -72,7 +72,6 @@
         "wild.hare",
         "wild.squirrel",
         "wild.hedgehog",
-        "wild.boar",
         "wild.frog",
         "wild.owl"
       ],
@@ -82,6 +81,23 @@
           {
             "item": "item.candle",
             "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "book.bestiary",
+      "entries": [
+        "enemy.wasp",
+        "enemy.viper",
+        "enemy.boar"
+      ],
+      "reward": {
+        "money": 300,
+        "items": [
+          {
+            "item": "dish.roast-boar",
+            "count": 2
           }
         ]
       }

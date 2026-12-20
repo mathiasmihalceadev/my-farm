@@ -799,25 +799,31 @@
       "id": "dish.fish-brine",
       "category": "food",
       "sellPrice": 150,
-      "energy": 80
+      "energy": 80,
+      "health": 5
     },
     {
       "id": "dish.fish-soup",
       "category": "food",
       "sellPrice": 190,
-      "energy": 95
+      "energy": 95,
+      "health": 6
     },
     {
       "id": "dish.mushroom-stew",
       "category": "food",
       "sellPrice": 150,
-      "energy": 75
+      "energy": 75,
+      "health": 6
     },
     {
       "id": "dish.herbal-tea",
       "category": "food",
       "sellPrice": 55,
-      "energy": 35
+      "energy": 35,
+      "cures": [
+        "poison"
+      ]
     },
     {
       "id": "dish.roasted-hazelnuts",
@@ -847,7 +853,8 @@
       "id": "dish.sarmale",
       "category": "food",
       "sellPrice": 240,
-      "energy": 110
+      "energy": 110,
+      "health": 8
     },
     {
       "id": "place.campfire",
@@ -1067,12 +1074,76 @@
       "id": "dish.honey-pie",
       "category": "food",
       "energy": 100,
-      "sellPrice": 230
+      "sellPrice": 230,
+      "health": 4
     },
     {
       "id": "sapling.acacia",
       "category": "sapling",
       "buyPrice": 450
+    },
+    {
+      "id": "weapon.club",
+      "category": "weapon",
+      "maxStack": 1,
+      "sellPrice": 20
+    },
+    {
+      "id": "weapon.sword-copper",
+      "category": "weapon",
+      "maxStack": 1,
+      "sellPrice": 250
+    },
+    {
+      "id": "weapon.sword-iron",
+      "category": "weapon",
+      "maxStack": 1,
+      "sellPrice": 500
+    },
+    {
+      "id": "weapon.sling",
+      "category": "weapon",
+      "maxStack": 1,
+      "sellPrice": 40
+    },
+    {
+      "id": "product.boar-tusk",
+      "category": "product",
+      "sellPrice": 120
+    },
+    {
+      "id": "food.boar-meat",
+      "category": "food",
+      "energy": 10,
+      "health": 1,
+      "sellPrice": 60
+    },
+    {
+      "id": "dish.roast-boar",
+      "category": "food",
+      "energy": 90,
+      "health": 8,
+      "sellPrice": 220
+    },
+    {
+      "id": "product.viper-skin",
+      "category": "product",
+      "sellPrice": 90
+    },
+    {
+      "id": "product.venom",
+      "category": "product",
+      "sellPrice": 140
+    },
+    {
+      "id": "product.wasp-paper",
+      "category": "product",
+      "sellPrice": 25
+    },
+    {
+      "id": "pickup.heart",
+      "category": "pickup",
+      "health": 2
     }
   ]
 }

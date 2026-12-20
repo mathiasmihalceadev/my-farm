@@ -209,3 +209,19 @@ The full plan (features, six stages, decisions) is the owner's doc "My Farm – 
 - Passing out far from home loses half of the day's finds. Hunting stays in v0.4.
 - Accepted when: unit tests for hives and honey, wild hives, surprises, wildlife, the encyclopedia and passing
   out; a browser test catching a swarm, filling a hive with honey and opening the encyclopedia.
+
+# v0.4 — A reason to leave home
+
+Plan: the Claude Doc "My Farm – plan v0.4". People vanished in one night; each region's boss frees its people
+and the last boss frees everyone, grandfather included. Six stages.
+
+## Stage 1 — Life and fighting (on `v0.4-stage1`)
+- Hearts (half-hearts, 5 to start, up to 10) separate from energy; food heals; poison; fainting ends the day.
+- Weapons: wooden club (6 wood), copper and iron swords (furnace), sling with stones; combo on swords, a roll
+  (Space) with a short invulnerability.
+- Enemies in the Codru: boar (charges, evenings), viper (strikes and poisons, rocky clearings), wasps from nests
+  (break the nest for wasp paper). Drops: meat, tusks, viper skin, venom; roast boar at the campfire.
+- Hearts HUD, poison icon, hit effects, sounds; bestiary in the encyclopedia.
+- Accepted when: unit tests for health, weapons, enemies, spawning and nests; a browser test crafting a club,
+  killing a boar, rolling and taking a hit.
+

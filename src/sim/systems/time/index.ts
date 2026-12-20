@@ -69,6 +69,8 @@ export function createTimeSystem(): System {
         endDay('sleep');
         return OK;
       });
+      // health ran out (a fight): the day ends as if the player passed out at midnight
+      ctx.events.on('playerFainted', () => endDay('passOut'));
       ctx.commands.register('sleepOutside', () => {
         endDay('camp');
         return OK;

@@ -68,6 +68,11 @@
     {"id": "recipe.hive", "output": {"item": "place.hive", "count": 1}, "inputs": [{"item": "item.plank-beech", "count": 8}, {"item": "item.fiber", "count": 4}]},
     {"id": "recipe.swarm-box", "output": {"item": "item.swarm-box", "count": 1}, "inputs": [{"item": "item.plank-beech", "count": 4}, {"item": "item.fiber", "count": 2}]},
     {"id": "recipe.candle", "output": {"item": "item.candle", "count": 1}, "inputs": [{"item": "item.beeswax", "count": 2}, {"item": "item.fiber", "count": 1}]},
-    {"id": "recipe.honey-pie", "output": {"item": "dish.honey-pie", "count": 1}, "inputs": [{"item": "item.flour", "count": 1}, {"tag": "honey", "count": 1}], "station": "station.oven"}
+    {"id": "recipe.honey-pie", "output": {"item": "dish.honey-pie", "count": 1}, "inputs": [{"item": "item.flour", "count": 1}, {"tag": "honey", "count": 1}], "station": "station.oven"},
+    {"id": "recipe.club", "output": {"item": "weapon.club", "count": 1}, "inputs": [{"item": "item.wood", "count": 6}]},
+    {"id": "recipe.sling", "output": {"item": "weapon.sling", "count": 1}, "inputs": [{"item": "item.wood", "count": 3}, {"item": "item.fiber", "count": 4}]},
+    {"id": "recipe.sword-copper", "output": {"item": "weapon.sword-copper", "count": 1}, "inputs": [{"item": "item.bar-copper", "count": 5}, {"item": "item.wood", "count": 2}], "station": "station.furnace"},
+    {"id": "recipe.sword-iron", "output": {"item": "weapon.sword-iron", "count": 1}, "inputs": [{"item": "item.bar-iron", "count": 5}, {"item": "item.wood", "count": 2}], "station": "station.furnace"},
+    {"id": "recipe.roast-boar", "output": {"item": "dish.roast-boar", "count": 1}, "inputs": [{"item": "food.boar-meat", "count": 1}], "station": "station.campfire"}
   ]
 }

@@ -57,6 +57,7 @@ export function createEncyclopediaSystem(): System {
       ctx.state.encyclopedia = { found: [], done: [] };
       ctx.events.on('itemsGained', (e) => note(e.item));
       ctx.events.on('wildSeen', (e) => note(e.species));
+      ctx.events.on('enemyKilled', (e) => note(e.enemy));
       ctx.commands.register('debugFillEncyclopedia', () => {
         for (const cat of ctx.content.encyclopedia) for (const e of cat.entries) note(e);
         return { ok: true };

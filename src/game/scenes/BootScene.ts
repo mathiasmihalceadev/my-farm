@@ -36,6 +36,7 @@ function animalSheets(content: Content): string[] {
   for (const n of content.npcs.values()) out.add(n.sprite);
   for (const w of content.wildlife.species.values()) out.add(w.sprite);
   for (const f of FLYING_SHEETS) out.add(f);
+  for (const e of content.enemies.byId.values()) out.add(e.sprite);
   return [...out];
 }
 
@@ -106,11 +107,18 @@ export class BootScene extends Phaser.Scene {
     const sheets: [string, number, number][] = [
       ['fx/bobber', 8, 8],
       ['fx/splash', 16, 16],
+      ['fx/hit', 16, 16],
+      ['fx/dust', 16, 16],
+      ['fx/poison', 8, 16],
     ];
     // fireflies glow over the night tint
     if (hasAsset(assetPath.spriteLight('wild/firefly'))) this.load.spritesheet(textureKey.spriteLight('wild/firefly'), assetPath.spriteLight('wild/firefly'), { frameWidth: 8, frameHeight: 8 });
     for (const [name, w, h] of sheets) if (hasAsset(assetPath.sprite(name))) this.load.spritesheet(textureKey.sprite(name), assetPath.sprite(name), { frameWidth: w, frameHeight: h });
     if (hasAsset(assetPath.sprite('fx/fish-shadow'))) this.load.image(textureKey.sprite('fx/fish-shadow'), assetPath.sprite('fx/fish-shadow'));
+    // combat: things in flight, hearts and conditions
+    for (const name of ['weapons/stone', 'weapons/arrow']) if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
+    if (hasAsset(assetPath.ui('hearts'))) this.load.spritesheet(textureKey.ui('hearts'), assetPath.ui('hearts'), { frameWidth: 12, frameHeight: 11 });
+    if (hasAsset(assetPath.ui('status'))) this.load.spritesheet(textureKey.ui('status'), assetPath.ui('status'), { frameWidth: 12, frameHeight: 12 });
     // conversations: the box, the name plate, the arrow, quest marks over heads, friendship hearts, portraits
     for (const name of ['dialog', 'nameplate', 'next-arrow', 'quest-turnin']) if (hasAsset(assetPath.ui(name))) this.load.image(textureKey.ui(name), assetPath.ui(name));
     if (hasAsset(assetPath.ui('quest-mark'))) this.load.spritesheet(textureKey.ui('quest-mark'), assetPath.ui('quest-mark'), { frameWidth: 8, frameHeight: 16 });

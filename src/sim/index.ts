@@ -34,6 +34,9 @@ import { createSurprisesSystem } from './systems/surprises';
 import { createWildlifeSystem } from './systems/wildlife';
 import { createEncyclopediaSystem } from './systems/encyclopedia';
 import { createFindsSystem } from './systems/finds';
+import { createHealthSystem } from './systems/health';
+import { createCombatSystem } from './systems/combat';
+import { createEnemiesSystem } from './systems/enemies';
 import { createQuestsSystem } from './systems/quests';
 
 export { Simulation, SAVE_VERSION, STEP_MS } from './core/simulation';
@@ -104,6 +107,9 @@ export { type SurprisesState } from './systems/surprises';
 export { wildAbout, type WildActor, type WildMode, type WildlifeState } from './systems/wildlife';
 export { categoryOf, type EncyclopediaState } from './systems/encyclopedia';
 export { type FindsState } from './systems/finds';
+export { healPlayer, hurtPlayer, isInvulnerable, type HealthState } from './systems/health';
+export { heldWeapon, isFighting, type CombatState, type Projectile, type Swing } from './systems/combat';
+export { enemyAbout, type Enemy, type EnemyMode, type EnemiesState } from './systems/enemies';
 export { isQuestActive, isQuestAvailable, isQuestReady, questMarker, questProgress, turnInNpc, type QuestProgress, type QuestsState } from './systems/quests';
 export { COOKING_PAUSE, stationOfObject, type CookingState } from './systems/cooking';
 export {
@@ -166,6 +172,7 @@ export function defaultSystems(): System[] {
     createInventorySystem(),
     createToolsSystem(),
     createEnergySystem(),
+    createHealthSystem(),
     createEconomySystem(),
     // Before the player is sent home: passing out away from home loses part of the day's finds.
     createFindsSystem(),
@@ -183,6 +190,9 @@ export function defaultSystems(): System[] {
     createForageSystem(),
     createHazardsSystem(),
     createWildlifeSystem(),
+    // After the player moved: swings, rolls and shots, then the enemies they hit.
+    createCombatSystem(),
+    createEnemiesSystem(),
     createExplorationSystem(),
     createFishingSystem(),
     createFarmingSystem(),

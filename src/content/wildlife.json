@@ -143,33 +143,6 @@
       "curls": true
     },
     {
-      "id": "wild.boar",
-      "sprite": "wild/boar",
-      "where": [
-        "deep",
-        "thicket"
-      ],
-      "hours": [
-        [
-          0,
-          360
-        ],
-        [
-          1140,
-          1440
-        ]
-      ],
-      "weight": 1,
-      "walk": 12,
-      "run": 60,
-      "rows": {
-        "idle": "idle-down",
-        "walk": "walk-right",
-        "run": "charge-right",
-        "eat": "root-right"
-      }
-    },
-    {
       "id": "wild.frog",
       "sprite": "wild/frog",
       "where": [

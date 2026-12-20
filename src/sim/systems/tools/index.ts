@@ -66,7 +66,7 @@ export function createToolsSystem(): System {
 
       ctx.commands.register('useItem', ({ tile }) => {
         if (ctx.state.pause.length > 0) return reject('paused');
-        if (ctx.state.tools.action || ctx.state.fishing?.action) return reject('busy');
+        if (ctx.state.tools.action || ctx.state.fishing?.action || ctx.state.combat?.swing || ctx.state.combat?.dodge) return reject('busy');
         if (!tile || !Number.isInteger(tile.x) || !Number.isInteger(tile.y)) return reject('invalidTile');
         const p = ctx.state.player;
         const map = ctx.maps.get(p.mapId);

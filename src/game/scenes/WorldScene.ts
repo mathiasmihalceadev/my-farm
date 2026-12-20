@@ -31,6 +31,7 @@ import {
   CHUNK,
   type MapSource,
   type WorldObject,
+  isFighting,
 } from '../../sim';
 import { effectsVolume, playSfx, setLoopVolume, type AudioDirector } from '../audio';
 import { textureKey, type CharacterSheet } from '../assets';
@@ -41,6 +42,7 @@ import { cameraBounds, followZoom } from '../scaling';
 import { AnimalsView } from '../animalsView';
 import { NpcsView } from '../npcsView';
 import { WildView } from '../wildView';
+import { EnemiesView } from '../enemiesView';
 import { WaterRipples } from '../waterFx';
 import { FishingFx } from '../fishingFx';
 import { ChunkedTileLayer, chunkKey, type MapTileset } from '../chunkedLayer';
@@ -155,6 +157,9 @@ export class WorldScene extends Phaser.Scene {
   private animals: AnimalsView | null = null;
   private npcs: NpcsView | null = null;
   private wild: WildView | null = null;
+  private enemies: EnemiesView | null = null;
+  /** The farmer was hit: he flashes red until then. */
+  private hurtUntil = 0;
   /** Extra shade by day of the map shown (its mood). */
   private shade = 0;
   /** Area the camera may show (the map, or a screen centred on a small map). */
@@ -224,7 +229,8 @@ export class WorldScene extends Phaser.Scene {
       else if (p.leftButtonDown()) {
         this.holdingUse = true;
         // a rod casts towards the clicked tile, however far (the simulation keeps it within reach)
-        if (this.rodSelected()) this.fish(this.mouseTile ?? undefined);
+        if (this.weaponSelected()) this.attack(p);
+        else if (this.rodSelected()) this.fish(this.mouseTile ?? undefined);
         else this.useItem(this.currentTarget());
       }
     });
@@ -355,6 +361,46 @@ export class WorldScene extends Phaser.Scene {
         if (sound) playSfx(this, sound, 0.45);
       }),
       ev.on('encyclopediaCompleted', () => playSfx(this, 'sfx_task')),
+      // fighting
+      ev.on('attackStarted', (e) => playSfx(this, this.content.weapons.byItem.get(e.weapon)?.sound, e.combo === 3 ? 0.9 : 0.6)),
+      ev.on('dodgeStarted', () => {
+        playSfx(this, 'sfx_roll', 0.5);
+        const p = this.sim.state.player;
+        this.fxOnce('fx/dust', p.x, p.y - 4, 3, 300);
+      }),
+      ev.on('enemyHit', (e) => {
+        this.enemies?.flash(e.id);
+        playSfx(this, 'sfx_hit', 0.7);
+        const def = this.content.enemies.byId.get(e.enemy);
+        this.fxOnce('fx/hit', e.x, e.y - (def?.flies ? 16 : (def?.radius ?? 8)), 3, 220);
+      }),
+      ev.on('enemyKilled', (e) => {
+        playSfx(this, 'sfx_enemy_down', 0.7);
+        this.fxOnce('fx/dust', e.x, e.y - 2, 3, 420);
+      }),
+      ev.on('enemyAlerted', (e) => {
+        this.enemies?.alerted(e.id);
+        const s = { 'enemy.boar': 'sfx_boar', 'enemy.viper': 'sfx_hiss' }[e.enemy];
+        if (s) playSfx(this, s, 0.6);
+      }),
+      ev.on('enemyAttack', (e) => e.enemy === 'enemy.boar' && playSfx(this, 'sfx_boar', 0.8)),
+      ev.on('playerHurt', () => {
+        this.hurtUntil = this.time.now + this.content.balance.health.invulnerableSeconds * 1000;
+        this.cameras.main.shake(140, 0.004);
+        playSfx(this, 'sfx_hurt', 0.8);
+      }),
+      ev.on('poisoned', () => {
+        const p = this.sim.state.player;
+        this.fxOnce('fx/poison', p.x, p.y - 30, 3, 600);
+      }),
+      ev.on('nestStirred', (e) => {
+        this.shake(e.objectId);
+        playSfx(this, 'sfx_buzz', 0.8);
+      }),
+      ev.on('nestBroken', (e) => {
+        playSfx(this, 'sfx_crunch', 0.7);
+        this.burst({ x: e.x, y: e.y - 12 }, 0xb8b2a4, 10);
+      }),
       ev.on('itemEaten', (e) => {
         playSfx(this, 'sfx_eat');
         this.popup(e.item, e.energy > 0 ? `+${e.energy}` : `${e.energy}`, e.energy > 0 ? '#f0bc60' : '#d0503c');
@@ -369,6 +415,8 @@ export class WorldScene extends Phaser.Scene {
       this.npcs = null;
       this.wild?.destroy();
       this.wild = null;
+      this.enemies?.destroy();
+      this.enemies = null;
       this.fishingFx = null;
       this.animated.clear();
     });
@@ -455,6 +503,8 @@ export class WorldScene extends Phaser.Scene {
     this.npcs = new NpcsView(this, this.sim, this.map.id);
     const mood = moodOf(this.content, this.map.id);
     this.wild?.destroy();
+    this.enemies?.destroy();
+    this.enemies = new EnemiesView(this, this.sim, this.map.id);
     this.wild = new WildView(this, this.sim, this.map.id, { outdoor: !this.isDark(), fog: mood.fog ?? 0, wild: this.content.wildlife.rules.regions.includes(this.map.id) });
     (this.registry.get(REG.audio) as AudioDirector | undefined)?.setMood(mood);
     this.shade = mood.shade ?? 0;
@@ -909,6 +959,15 @@ export class WorldScene extends Phaser.Scene {
     this.tweens.add({ targets, x: x + 1, duration: 45, yoyo: true, repeat: 1, onComplete: () => targets.forEach((t) => t.setX(x)) });
   }
 
+  /** A short effect played once in the world (a hit spark, a puff of dust). */
+  private fxOnce(sheet: string, x: number, y: number, frames: number, ms: number): void {
+    const key = textureKey.sprite(sheet);
+    if (!this.textures.exists(key)) return;
+    const img = this.add.image(Math.round(x), Math.round(y), key, 0).setDepth(DEPTH.rain - 3);
+    for (let i = 1; i < frames; i++) this.time.delayedCall((ms / frames) * i, () => img.active && img.setFrame(i));
+    this.time.delayedCall(ms, () => img.destroy());
+  }
+
   private burst(at: Vec2, color: number, count: number): void {
     const emitter = this.add
       .particles(at.x, at.y, FX_PIXEL, {
@@ -1022,10 +1081,34 @@ export class WorldScene extends Phaser.Scene {
     this.sim.dispatch({ type: 'useItem', tile });
   }
 
-  /** Space: interact with the tile in front (door), otherwise use the selected item on it. */
+  private weaponSelected(): boolean {
+    return this.selectedCategory() === 'weapon';
+  }
+
+  /** Left click with a weapon: swing or shoot toward the pointer. */
+  private attack(pointer: Phaser.Input.Pointer = this.input.activePointer): void {
+    if (this.sim.paused) return;
+    const p = this.sim.state.player;
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    this.sim.dispatch({ type: 'attack', dir: { x: world.x - p.x, y: world.y - (p.y - 10) } });
+  }
+
+  /** Space with a weapon: roll the way the farmer walks (or faces). */
+  private dodge(): void {
+    if (this.sim.paused) return;
+    const d = this.readDirection();
+    this.sim.dispatch(d.x || d.y ? { type: 'dodge', dir: d } : { type: 'dodge' });
+  }
+
+  /** Space: interact with the tile in front (door), otherwise use the selected item on it; with a weapon, roll. */
   private actInFront(): void {
     if (this.sim.paused) return;
     const tile = this.frontTile();
+    if (this.weaponSelected()) {
+      // a door ahead still opens; otherwise Space is the dodge roll
+      if (!this.sim.dispatch({ type: 'interact', tile }).ok) this.dodge();
+      return;
+    }
     if (this.rodSelected()) {
       // with the line out, Space is the rod button; otherwise a door ahead still opens
       if (this.sim.state.fishing.action || !this.sim.dispatch({ type: 'interact', tile }).ok) this.fish();
@@ -1045,6 +1128,11 @@ export class WorldScene extends Phaser.Scene {
 
   /** Holding the mouse button or Space keeps swinging the selected tool. */
   private repeatUse(): void {
+    // holding the button keeps swinging a weapon
+    if (this.weaponSelected()) {
+      if (!this.sim.paused && !isFighting(this.sim) && this.holdingUse && this.input.activePointer.leftButtonDown()) this.attack();
+      return;
+    }
     if (this.sim.paused || isSwinging(this.sim) || this.selectedCategory() !== 'tool' || this.rodSelected() || this.sim.state.energy.current <= 0) return;
     if (this.holdingUse && this.input.activePointer.leftButtonDown()) this.useItem(this.currentTarget());
     else if (this.keys.space.isDown) this.useItem(this.frontTile());
@@ -1086,6 +1174,7 @@ export class WorldScene extends Phaser.Scene {
     this.animals?.sync(time);
     this.npcs?.sync(time);
     this.wild?.sync(time, delta);
+    this.enemies?.sync(time);
     (this.registry.get(REG.audio) as AudioDirector | undefined)?.tick(delta);
     this.syncPlayer();
     this.drawTarget();
@@ -1164,6 +1253,10 @@ export class WorldScene extends Phaser.Scene {
       this.heading = null; // after a tool swing the farmer stands in the swing's facing
       return;
     }
+    // hit: a red flash
+    if (this.time.now < this.hurtUntil && Math.floor(this.time.now / 70) % 2 === 0) this.player.setTint(0xff7060);
+    else this.player.clearTint();
+    if (this.syncFight()) return;
     const walking = p.moving && !this.sim.paused;
     // diagonal walking uses its own rows; standing still keeps the last diagonal pose
     if (walking) this.heading = p.input.x !== 0 && p.input.y !== 0 ? { x: Math.sign(p.input.x), y: Math.sign(p.input.y) } : null;
@@ -1180,6 +1273,32 @@ export class WorldScene extends Phaser.Scene {
       const row = anim.key.slice('farmer.'.length);
       this.player.setFrame(firstFrameOf(this, 'farmer', this.sheet, row));
     }
+  }
+
+  /** Swings, shots and rolls play the farmer's fighting rows; returns true while one does. */
+  private syncFight(): boolean {
+    const c = this.sim.state.combat;
+    const p = this.sim.state.player;
+    let row: string | null = null;
+    let seconds = 0.3;
+    if (c.dodge) {
+      row = 'roll';
+      seconds = this.content.weapons.rules.dodgeSeconds;
+    } else if (c.swing) {
+      const w = this.content.weapons.byItem.get(c.swing.weapon);
+      if (w) {
+        row = w.anim;
+        seconds = w.seconds;
+      }
+    }
+    if (!row) return false;
+    this.heading = null;
+    const side = p.facing === 'left' || p.facing === 'right';
+    const key = `farmer.${row}-${side ? 'right' : p.facing}`;
+    this.player.setFlipX(p.facing === 'left');
+    if (this.anims.exists(key) && this.player.anims.currentAnim?.key !== key) this.player.play({ key, duration: seconds * 1000, repeat: 0 });
+    this.player.anims.timeScale = 1;
+    return true;
   }
 
   /** Mini-game: holding the mouse button or Space lifts the bar; the state is sent when it changes. */

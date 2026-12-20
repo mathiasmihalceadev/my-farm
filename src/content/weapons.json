@@ -1,0 +1,66 @@
+{
+  "rules": {
+    "dodgeSeconds": 0.3,
+    "dodgeSpeed": 175,
+    "dodgeEnergy": 3,
+    "dodgeCooldown": 0.2,
+    "comboWindow": 0.35
+  },
+  "weapons": [
+    {
+      "item": "weapon.club",
+      "kind": "melee",
+      "damage": 2,
+      "knockback": 110,
+      "seconds": 0.42,
+      "reach": 24,
+      "arc": 130,
+      "activeFrom": 0.14,
+      "activeTo": 0.26,
+      "sound": "sfx_swing",
+      "anim": "club"
+    },
+    {
+      "item": "weapon.sword-copper",
+      "kind": "melee",
+      "damage": 2,
+      "knockback": 70,
+      "seconds": 0.3,
+      "reach": 26,
+      "arc": 120,
+      "activeFrom": 0.06,
+      "activeTo": 0.17,
+      "combo": 3,
+      "finisher": 1.5,
+      "sound": "sfx_swing",
+      "anim": "swordc"
+    },
+    {
+      "item": "weapon.sword-iron",
+      "kind": "melee",
+      "damage": 3,
+      "knockback": 80,
+      "seconds": 0.27,
+      "reach": 27,
+      "arc": 120,
+      "activeFrom": 0.05,
+      "activeTo": 0.15,
+      "combo": 3,
+      "finisher": 1.5,
+      "sound": "sfx_swing",
+      "anim": "sword"
+    },
+    {
+      "item": "weapon.sling",
+      "kind": "ranged",
+      "damage": 1.5,
+      "knockback": 50,
+      "seconds": 0.45,
+      "ammo": "item.stone",
+      "speed": 230,
+      "range": 150,
+      "sound": "sfx_sling",
+      "anim": "sling"
+    }
+  ]
+}

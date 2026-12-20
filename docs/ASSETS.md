@@ -134,3 +134,21 @@ public/assets/
 - Audio: `music_codru`, `music_cave`, `amb_forest`, `amb_cave`, `sfx_buzz`, `sfx_owl`, `sfx_frog`, `sfx_rustle`
   (`tools/art/make_audio_v03_codru.py`). Which music and ambience a map plays is its `mood` in world.json /
   regions.json.
+
+## Fighting (v0.4 stage 1)
+
+- Farmer rows after `walk-upright`: `sword-*`, `club-*`, `roll-*`, `sling-*` (down, up, right; left is mirrored),
+  `hurt` (down, up, right, knocked out) and `swordc-*` (the copper sword, a recolour). Played once over the
+  weapon's `seconds`.
+- `sprites/enemy/<name>.png` + `.json`: character sheets like the wild animals'. `wasp` (14×14: `fly`, `sting`),
+  `viper` (40×20: `idle-*`, `slither-right`, `coil-right`, `strike-*`, `hit`, `dead`); the boar keeps
+  `sprites/wild/boar`. `enemies.json` names the row for each mode.
+- `sprites/enemy/wasp-nest.png` (16×24) with `-angry` and `-broken`; `sprites/weapons/stone.png` (6×6),
+  `arrow.png` (16×5); `sprites/fx/hit.png`, `dust.png` (3 × 16×16), `poison.png` (3 × 8×16).
+- `ui/hearts.png` (5 × 12×11: full, half, empty, flash, golden), `ui/status.png` (5 × 12×12: poisoned, blessed,
+  slowed, well fed, garlic), `ui/boss-bar.png`, `ui/boss-fill.png` (later stages).
+- Imported from Gemini sheets 14–18 by `tools/art/gemini/import_v04_combat.py`; boar icons by
+  `tools/art/draw_v04_icons.py`.
+- Audio: `sfx_swing`, `sfx_sling`, `sfx_hit`, `sfx_hurt`, `sfx_roll`, `sfx_boar`, `sfx_hiss`, `sfx_enemy_down`,
+  `sfx_crunch` (`tools/art/make_audio_v04_combat.py`).
+

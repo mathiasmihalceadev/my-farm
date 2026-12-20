@@ -4,7 +4,7 @@ const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}\\.[a-z0-9
 const minute = z.number().int().min(0).max(48 * 60);
 const chance01 = () => z.number().min(0).max(1);
 /** Any inventory item: materials, seeds, tools, food (later crops, placeables). */
-export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal|fish|dish|junk|relic|honey)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
+export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal|fish|dish|junk|relic|honey|weapon|pickup)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
 const objectId = id('object');
 const soundKey = z.string().regex(/^[a-z0-9_]+$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -43,6 +43,23 @@ export const BalanceSchema = z.object({
     regenPerTick: z.number().min(0),
     /** Clock ticks without using a tool before energy starts to come back. */
     regenAfterIdleTicks: z.number().int().min(0),
+  }),
+  /** Health in half-hearts (2 = one heart). */
+  health: z.object({
+    startMax: z.number().int().positive(),
+    maxMax: z.number().int().positive(),
+    /** After a hit: seconds when nothing else can hurt the player. */
+    invulnerableSeconds: z.number().min(0),
+    /** Push from a hit, px/s, and how long it lasts. */
+    knockbackSpeed: z.number().min(0),
+    knockbackSeconds: z.number().min(0),
+    /** Health after waking from passing out, as a share of the most. */
+    passOutFraction: z.number().min(0).max(1),
+    /** Food without its own `health`: half-hearts per this much energy (rounded, at least 1). */
+    foodEnergyPerHalfHeart: z.number().positive(),
+    poisonTickSeconds: z.number().positive(),
+    /** Poison never takes the last half-hearts. */
+    poisonFloor: z.number().int().min(1),
   }),
   inventory: z.object({
     slots: z.number().int().positive(),
@@ -85,6 +102,7 @@ export const BalanceSchema = z.object({
     seedKit: z.array(itemCount),
     saplingKit: z.array(itemCount),
     placeableKit: z.array(itemCount),
+    weaponKit: z.array(itemCount),
     /** Coins added by the developer menu. */
     money: z.number().int().positive(),
   }),
@@ -153,7 +171,8 @@ export const ObjectsSchema = z.object({ objects: z.array(ObjectDefSchema) });
 
 export const ItemDefSchema = z.object({
   id: itemId,
-  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable', 'product', 'animal', 'fish', 'relic']),
+  /** `pickup`: used up the moment it is touched on the ground (a heart), never carried. */
+  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable', 'product', 'animal', 'fish', 'relic', 'weapon', 'pickup']),
   /** Groups for recipes that take "any fish", "any mushroom" (`{ tag, count }` inputs). */
   tags: z.array(tag).optional(),
   /**
@@ -168,6 +187,10 @@ export const ItemDefSchema = z.object({
   buyPrice: z.number().int().min(0).optional(),
   /** Energy restored when eaten (negative: poisonous, it takes energy). Food always has it; crops have it when edible. */
   energy: z.number().int().refine((v) => v !== 0, 'energy must not be 0').optional(),
+  /** Half-hearts restored when eaten or picked up; food without it heals a little by its energy (balance.health). */
+  health: z.number().int().min(0).optional(),
+  /** Conditions it ends when eaten (herbal tea cures poison). */
+  cures: z.array(z.enum(['poison'])).optional(),
   tool: z
     .object({
       animation: z.string().regex(/^[a-z]+$/),
@@ -724,7 +747,125 @@ export const EncyclopediaSchema = z.object({
   ),
 });
 
+/** Weapons (weapons.json): what a weapon item does when swung or shot. */
+export const WeaponsSchema = z.object({
+  rules: z.object({
+    /** Dodge roll: how long, how fast (px/s), what it costs, how soon after the next. */
+    dodgeSeconds: z.number().positive(),
+    dodgeSpeed: z.number().positive(),
+    dodgeEnergy: z.number().min(0),
+    dodgeCooldown: z.number().min(0),
+    /** Seconds after a swing in which the next swing continues the combo. */
+    comboWindow: z.number().min(0),
+  }),
+  weapons: z.array(
+    z.object({
+      item: itemId,
+      kind: z.enum(['melee', 'ranged']),
+      /** Half-hearts of an enemy's health taken by one hit. */
+      damage: z.number().positive(),
+      /** Push given to what is hit, px/s. */
+      knockback: z.number().min(0),
+      /** Seconds the swing or shot takes; nothing else meanwhile. */
+      seconds: z.number().positive(),
+      /** Melee: reach in px from the farmer's middle, arc in degrees, when the blade hurts (seconds into the swing). */
+      reach: z.number().positive().optional(),
+      arc: z.number().positive().max(360).optional(),
+      activeFrom: z.number().min(0).optional(),
+      activeTo: z.number().positive().optional(),
+      /** Swings in a row; the last one hits harder by `finisher`. */
+      combo: z.number().int().positive().default(1),
+      finisher: z.number().positive().default(1),
+      /** Ranged: what it shoots (used up), how fast and how far. */
+      ammo: itemId.optional(),
+      speed: z.number().positive().optional(),
+      range: z.number().positive().optional(),
+      /** The farmer's rows for it (`<anim>-down`, `-up`, `-right` in sprites/farmer.json). */
+      anim: z.enum(['club', 'sword', 'swordc', 'sling']),
+      sound: soundKey.optional(),
+    }),
+  ),
+});
+
+/** Hostile creatures (enemies.json): where and when they live, how they fight, what they leave. */
+const minutePair = z.tuple([minute, minute]);
+export const EnemiesSchema = z.object({
+  rules: z.object({
+    regions: z.array(id('map')),
+    maxNear: z.number().int().min(0),
+    spawnEverySeconds: z.number().positive(),
+    /** Tiles from the player: they appear between these, and are gone past `despawnRadius`. */
+    spawnRadius: z.tuple([z.number().positive(), z.number().positive()]),
+    despawnRadius: z.number().positive(),
+    /** Nothing hostile within this many tiles of a region's way in. */
+    safeRadius: z.number().positive(),
+    /** An enemy gives up past this many tiles from where it started the fight. */
+    leash: z.number().positive(),
+    /** A body stays this long before it fades. */
+    corpseSeconds: z.number().positive(),
+  }),
+  enemies: z.array(
+    z.object({
+      id: id('enemy'),
+      sprite: z.string().min(1),
+      hp: z.number().positive(),
+      /** Half-hearts taken from the player by a hit, and poison seconds added. */
+      damage: z.number().int().positive(),
+      poison: z.number().min(0).optional(),
+      speed: z.number().min(0),
+      /** Body radius in px for hits both ways. */
+      radius: z.number().positive(),
+      /** Share of knockback it ignores (a boar barely moves). */
+      knockbackResist: z.number().min(0).max(1).default(0),
+      flies: z.boolean().optional(),
+      /** Where and when it appears on its own (weight 0: only from a nest). */
+      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing'])).default([]),
+      hours: z.array(minutePair).default([]),
+      weight: z.number().min(0),
+      /** Tiles from the region's way in before it appears (danger grows the deeper you go). */
+      minDistance: z.number().min(0).default(0),
+      /** Tiles: closer than this and it comes for the player. */
+      aggro: z.number().positive(),
+      /** Gives up the chase after this many seconds (wasps). */
+      chaseSeconds: z.number().positive().optional(),
+      attack: z.object({
+        /** charge: runs straight at where the player was; strike: lunges from where it is; sting: darts in from close. */
+        kind: z.enum(['charge', 'strike', 'sting']),
+        /** Seconds of warning (it flashes), of the attack itself, and of rest after. */
+        windup: z.number().positive(),
+        active: z.number().positive(),
+        recover: z.number().min(0),
+        /** px: how far away it starts the attack; how fast it moves during it (charge, sting). */
+        range: z.number().positive(),
+        speed: z.number().min(0).default(0),
+      }),
+      drops: z.array(z.object({ item: itemId, chance: z.number().min(0).max(1), min: z.number().int().min(1).default(1), max: z.number().int().min(1).default(1) })),
+      /** Sheet rows for each pose. */
+      rows: z.object({ idle: z.string(), walk: z.string().optional(), windup: z.string().optional(), attack: z.string().optional(), hit: z.string().optional(), dead: z.string().optional(), eat: z.string().optional() }),
+    }),
+  ),
+  /** Nests that let out their swarm when the player comes near or hits them. */
+  nests: z.array(
+    z.object({
+      object: objectId,
+      enemy: id('enemy'),
+      count: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+      /** Tiles: the swarm comes out when the player is this close. */
+      trigger: z.number().positive(),
+      hits: z.number().int().positive(),
+      drops: z.array(z.object({ item: itemId, chance: z.number().min(0).max(1), min: z.number().int().min(1).default(1), max: z.number().int().min(1).default(1) })),
+      map: id('map'),
+      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing'])).min(1),
+      /** Nests kept on the map; broken ones are replaced each morning up to this many. */
+      perMap: z.number().int().min(0),
+    }),
+  ),
+});
+
 export type Balance = z.infer<typeof BalanceSchema>;
+export type WeaponDef = z.infer<typeof WeaponsSchema>['weapons'][number];
+export type EnemyDef = z.infer<typeof EnemiesSchema>['enemies'][number];
+export type NestDef = z.infer<typeof EnemiesSchema>['nests'][number];
 export type WildlifeDef = z.infer<typeof WildlifeSchema>;
 export type WildSpeciesDef = WildlifeDef['species'][number];
 export type EncyclopediaDef = z.infer<typeof EncyclopediaSchema>;
@@ -793,4 +934,6 @@ export interface Content {
   surprises: ReadonlyMap<string, SurpriseDef>;
   wildlife: { rules: WildlifeDef['rules']; species: ReadonlyMap<string, WildSpeciesDef> };
   encyclopedia: EncyclopediaDef['categories'];
+  weapons: { rules: z.infer<typeof WeaponsSchema>['rules']; byItem: ReadonlyMap<string, WeaponDef> };
+  enemies: { rules: z.infer<typeof EnemiesSchema>['rules']; byId: ReadonlyMap<string, EnemyDef>; nests: readonly NestDef[] };
 }

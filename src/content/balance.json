@@ -43,6 +43,17 @@
     "nightMaxAlpha": 0.62,
     "nightColor": "#141634"
   },
+  "health": {
+    "startMax": 10,
+    "maxMax": 20,
+    "invulnerableSeconds": 0.9,
+    "knockbackSpeed": 120,
+    "knockbackSeconds": 0.16,
+    "passOutFraction": 0.5,
+    "foodEnergyPerHalfHeart": 30,
+    "poisonTickSeconds": 2.5,
+    "poisonFloor": 1
+  },
   "inventory": {
     "slots": 36,
     "hotbarSlots": 12,
@@ -259,6 +270,32 @@
       {
         "item": "place.path-stone",
         "count": 10
+      }
+    ],
+    "weaponKit": [
+      {
+        "item": "weapon.club",
+        "count": 1
+      },
+      {
+        "item": "weapon.sword-copper",
+        "count": 1
+      },
+      {
+        "item": "weapon.sword-iron",
+        "count": 1
+      },
+      {
+        "item": "weapon.sling",
+        "count": 1
+      },
+      {
+        "item": "item.stone",
+        "count": 30
+      },
+      {
+        "item": "dish.herbal-tea",
+        "count": 3
       }
     ]
   },

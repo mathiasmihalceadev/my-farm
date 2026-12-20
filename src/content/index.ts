@@ -21,6 +21,8 @@ import beesJson from './bees.json';
 import surprisesJson from './surprises.json';
 import wildlifeJson from './wildlife.json';
 import encyclopediaJson from './encyclopedia.json';
+import weaponsJson from './weapons.json';
+import enemiesJson from './enemies.json';
 import {
   AnimalsSchema,
   CookingSchema,
@@ -29,6 +31,8 @@ import {
   SurprisesSchema,
   WildlifeSchema,
   EncyclopediaSchema,
+  WeaponsSchema,
+  EnemiesSchema,
   PlacesSchema,
   QuestsSchema,
   FishingSchema,
@@ -49,7 +53,7 @@ import {
   type MapMood,
 } from './schema';
 
-export type { AnimalDef, AnimalsDef, Balance, BeesDef, SurpriseDef, WildSpeciesDef, MapMood, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
+export type { AnimalDef, AnimalsDef, Balance, BeesDef, SurpriseDef, WildSpeciesDef, MapMood, WeaponDef, EnemyDef, NestDef, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -74,6 +78,8 @@ export interface RawContent {
   surprises: unknown;
   wildlife: unknown;
   encyclopedia: unknown;
+  weapons: unknown;
+  enemies: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -99,6 +105,8 @@ export const bundledContent: RawContent = {
   surprises: surprisesJson,
   wildlife: wildlifeJson,
   encyclopedia: encyclopediaJson,
+  weapons: weaponsJson,
+  enemies: enemiesJson,
 };
 
 export class ContentError extends Error {}
@@ -380,13 +388,34 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     if (s.drop) needItem('wildlife.json', s.drop);
     for (const [a, b] of s.hours) if (b <= a || b > 1440) throw new ContentError(`wildlife.json: ${s.id} has a bad hour window ${a}-${b}`);
   }
+  // Weapons and enemies: their items, objects and ammo exist.
+  const weaponsFile = parse('weapons.json', WeaponsSchema, raw.weapons);
+  const weapons = byKey('weapons.json', weaponsFile.weapons, (w) => w.item);
+  for (const w of weapons.values()) {
+    needItem('weapons.json', w.item);
+    if (items.get(w.item)!.category !== 'weapon') throw new ContentError(`weapons.json: ${w.item} is not in the weapon category`);
+    if (w.kind === 'melee' && (w.reach === undefined || w.arc === undefined || w.activeFrom === undefined || w.activeTo === undefined)) throw new ContentError(`weapons.json: ${w.item} needs reach, arc and when it hurts`);
+    if (w.kind === 'ranged' && (!w.ammo || !w.speed || !w.range)) throw new ContentError(`weapons.json: ${w.item} needs ammo, speed and range`);
+    if (w.ammo) needItem('weapons.json', w.ammo);
+  }
+  for (const i of items.values()) if (i.category === 'weapon' && !weapons.has(i.id)) throw new ContentError(`items.json: weapon ${i.id} has no entry in weapons.json`);
+  const enemiesFile = parse('enemies.json', EnemiesSchema, raw.enemies);
+  const enemies = byKey('enemies.json', enemiesFile.enemies, (e) => e.id);
+  for (const r of enemiesFile.rules.regions) if (!regions.has(r)) throw new ContentError(`enemies.json: ${r} is not a generated region`);
+  for (const e of enemies.values()) for (const d of e.drops) needItem('enemies.json', d.item);
+  for (const n of enemiesFile.nests) {
+    needObject('enemies.json', n.object);
+    if (!enemies.has(n.enemy)) throw new ContentError(`enemies.json: nest of unknown enemy ${n.enemy}`);
+    if (!regions.has(n.map)) throw new ContentError(`enemies.json: nest on ${n.map}, which is not a generated region`);
+    for (const d of n.drops) needItem('enemies.json', d.item);
+  }
   const encyclopedia = parse('encyclopedia.json', EncyclopediaSchema, raw.encyclopedia).categories;
   const entrySeen = new Set<string>();
   for (const c of encyclopedia) {
     for (const e of c.entries) {
       if (entrySeen.has(e)) throw new ContentError(`encyclopedia.json: ${e} is listed twice`);
       entrySeen.add(e);
-      if (e.startsWith('wild.') ? !species.has(e) : !items.has(e)) throw new ContentError(`encyclopedia.json: unknown entry ${e}`);
+      if (e.startsWith('wild.') ? !species.has(e) : e.startsWith('enemy.') ? !enemies.has(e) : !items.has(e)) throw new ContentError(`encyclopedia.json: unknown entry ${e}`);
     }
     for (const i of c.reward.items) needItem('encyclopedia.json', i.item);
   }
@@ -417,7 +446,7 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   }
   for (const l of world.links)
     for (const end of [l.from, l.to]) if (!allMaps.has(end.map)) throw new ContentError(`world.json: link to unknown map ${end.map}`);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia };
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests } };
 }
 
 /** Stack limit of an item: tools never stack. */

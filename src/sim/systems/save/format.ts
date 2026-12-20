@@ -61,7 +61,7 @@ export const SaveDataSchema = z.object({
 });
 
 /** State slices that are never saved: pause reasons, open windows, a swing in progress. */
-const TRANSIENT_SLICES = new Set(['version', 'seed', 'pause', 'tools', 'shop', 'storage', 'cooking']);
+const TRANSIENT_SLICES = new Set(['version', 'seed', 'pause', 'tools', 'shop', 'storage', 'cooking', 'combat']);
 /** Fields of saved slices that are left out: derived, transient (debug speed, input) or stored per map. */
 const OMITTED_FIELDS: Readonly<Record<string, readonly string[]>> = {
   time: ['timeScale'],

@@ -10,10 +10,12 @@ const sheet = readAsset('sprites/farmer.json') as { frame: [number, number]; fps
 const pngHeight = (path: string) => readFileSync(path).readUInt32BE(20);
 
 describe('farmer walk rows', () => {
-  it('the sheet has the diagonal walk rows after the existing ones, one 32 px row each', () => {
+  it('the sheet has the diagonal walk rows after the tool rows and the fighting rows after them, one row each', () => {
     expect(sheet.rows.slice(0, 3)).toEqual(['walk-down', 'walk-up', 'walk-right']);
     expect(sheet.rows.indexOf('sleep')).toBe(20); // earlier rows keep their places
-    expect(sheet.rows.slice(-2)).toEqual(['walk-downright', 'walk-upright']);
+    expect(sheet.rows.slice(21, 23)).toEqual(['walk-downright', 'walk-upright']);
+    // v0.4: the fighting rows come after them, so no earlier row moves
+    expect(sheet.rows.slice(23)).toEqual(['sword-down', 'sword-up', 'sword-right', 'club-down', 'club-up', 'club-right', 'roll-down', 'roll-up', 'roll-right', 'sling-down', 'sling-up', 'sling-right', 'hurt', 'swordc-down', 'swordc-up', 'swordc-right']);
     expect(pngHeight('public/assets/sprites/farmer.png')).toBe(sheet.rows.length * sheet.frame[1]);
     expect(CharacterSheetSchema.safeParse(sheet).success).toBe(true); // the game validates it at boot
   });

@@ -126,8 +126,9 @@ export function createPlayerSystem(): System {
     step(c, dt) {
       const p = c.state.player;
       const dir = normalizeDir(p.input);
-      // No walking during a tool swing or while the fishing line is out.
-      p.moving = (dir.x !== 0 || dir.y !== 0) && !c.state.tools?.action && !c.state.fishing?.action;
+      // No walking during a tool swing, while the fishing line is out, during a weapon swing or roll, or while pushed by a hit.
+      const fighting = !!c.state.combat?.swing || !!c.state.combat?.dodge || !!c.state.health?.knock;
+      p.moving = (dir.x !== 0 || dir.y !== 0) && !c.state.tools?.action && !c.state.fishing?.action && !fighting;
       if (!p.moving) return;
       p.facing = facingFromDir(dir, p.facing);
       const map = c.maps.get(p.mapId);
