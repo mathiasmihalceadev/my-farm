@@ -80,14 +80,15 @@ export function createClearingSystem(): System {
     id: 'clearing',
     init(c) {
       ctx = c;
-      ctx.events.on('toolUsed', ({ tool, tile, mapId, power, outcome }) => {
+      ctx.events.on('toolUsed', ({ tool, item, tile, mapId, power, outcome }) => {
         if (outcome.handled) return;
         const object = objectAt(ctx, mapId, tile);
         const obstacle = object && ctx.content.obstacles.get(object.type);
         if (!object || !obstacle) return;
         outcome.handled = true;
         const base = { mapId, objectId: object.id, type: object.type, tool, tile };
-        if (!obstacle.tools.includes(tool)) {
+        // a tool kind (any axe), or one tool exactly (a copper sickle for thorns)
+        if (!obstacle.tools.includes(tool) && !obstacle.tools.includes(item)) {
           ctx.events.emit('obstacleResisted', base);
           return;
         }

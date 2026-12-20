@@ -111,7 +111,7 @@ describe('save: round trip', () => {
     const save = serializeGame(farmSim(1));
     expect(save.world).toEqual({});
     expect(save).toMatchObject({ format: SAVE_FORMAT, version: SAVE_VERSION, seed: 1 });
-    expect(Object.keys(save.global).sort()).toEqual(['animals', 'building', 'crafting', 'economy', 'encyclopedia', 'enemies', 'energy', 'exploration', 'farming', 'finds', 'fishing', 'forage', 'health', 'inventory', 'npcs', 'places', 'player', 'quests', 'rng', 'surprises', 'tasks', 'time', 'weather', 'wildlife', 'world']);
+    expect(Object.keys(save.global).sort()).toEqual(['animals', 'building', 'crafting', 'economy', 'encyclopedia', 'enemies', 'energy', 'exploration', 'farming', 'finds', 'fishing', 'forage', 'health', 'inventory', 'npcs', 'places', 'player', 'quests', 'rng', 'spots', 'story', 'surprises', 'tasks', 'time', 'weather', 'wildlife', 'world']);
     expect(save.global.player).not.toHaveProperty('input');
     expect(save.global.time).not.toHaveProperty('timeScale');
   });

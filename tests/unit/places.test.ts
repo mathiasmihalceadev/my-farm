@@ -86,10 +86,10 @@ describe('places: what they do', () => {
     expect(sim.state.energy.current).toBe(sim.state.energy.max - Math.round(sim.state.energy.max * sim.content.placeRules.travelEnergyFraction));
   });
 
-  it('the sheepfold gives its journal and a map piece once', () => {
+  it('the sheepfold gives a journal page and a map piece once', () => {
     const sim = game();
     use(sim, 'site.stana');
-    expect(countOf(sim.state.inventory.slots, 'item.journal')).toBe(1);
+    expect(sim.state.story.pages).toContain('page.stana');
     expect(countOf(sim.state.inventory.slots, 'item.map-piece-1')).toBe(1);
     const notices = record(sim, 'placeNotice');
     use(sim, 'site.stana');

@@ -159,6 +159,85 @@
         "hit": "fly",
         "dead": "fly"
       }
+    },
+    {
+      "id": "enemy.old-bear",
+      "sprite": "enemy/old-bear",
+      "hp": 40,
+      "damage": 3,
+      "speed": 34,
+      "radius": 15,
+      "knockbackResist": 1,
+      "where": [],
+      "hours": [],
+      "weight": 0,
+      "aggro": 8,
+      "attack": {
+        "kind": "charge",
+        "windup": 0.85,
+        "active": 1.0,
+        "recover": 0.5,
+        "range": 150,
+        "speed": 185
+      },
+      "attacks": [
+        {
+          "kind": "swipe",
+          "windup": 0.75,
+          "active": 0.25,
+          "recover": 0.55,
+          "range": 30,
+          "damage": 4,
+          "rows": {
+            "windup": "rear-right",
+            "attack": "swipe-right"
+          }
+        }
+      ],
+      "boss": {
+        "place": "site.bear-den",
+        "arena": 11,
+        "series": [
+          2,
+          3
+        ],
+        "tired": 2.6,
+        "guard": 0.2,
+        "reward": [
+          {
+            "item": "weapon.bow",
+            "count": 1
+          },
+          {
+            "item": "item.arrow",
+            "count": 20
+          },
+          {
+            "item": "product.bear-claw",
+            "count": 1
+          },
+          {
+            "item": "page.bear",
+            "count": 1
+          }
+        ]
+      },
+      "drops": [
+        {
+          "item": "product.bear-fur",
+          "chance": 1
+        }
+      ],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "walk-right",
+        "windup": "angry-right",
+        "attack": "charge-right",
+        "hit": "hit",
+        "dead": "calm",
+        "tired": "tired-right",
+        "calm": "calm"
+      }
     }
   ],
   "nests": [

@@ -168,6 +168,14 @@ function spotFits(shape: RegionShape, kind: SpotKind, x: number, y: number): boo
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (shape.isLake(x + dx, y + dy)) return true;
       return false;
     }
+    case 'eastBank': {
+      // dry ground east of the stream, south of the swamp's strip
+      const band = shape.swampBand(x);
+      const inside = y < shape.height - 12 && x < shape.width - 8;
+      return inside && shape.eastOfStream(x, y) && shape.base(x, y) === 'grass' && !shape.isMud(x, y) && (!band || y > band.bottom + 2);
+    }
+    case 'beyondSwamp':
+      return y > 12 && x < shape.width - 8 && shape.beyondSwamp(x, y) && shape.base(x, y) === 'grass' && !shape.isMud(x, y);
     default:
       return shape.zone(x, y) === kind;
   }
@@ -377,7 +385,7 @@ export function createNpcsSystem(): System {
     const dir = normalizeDir({ x: goal.x - a.x, y: goal.y - a.y });
     const dist = Math.hypot(goal.x - a.x, goal.y - a.y);
     const step = Math.min(dist, speed * dt);
-    const next = moveWithCollision(map, a, dir.x * step, dir.y * step, COLLIDER);
+    const next = moveWithCollision(map, a, dir.x * step, dir.y * step, COLLIDER, true);
     const moved = Math.hypot(next.x - a.x, next.y - a.y);
     a.facing = facingFromDir(dir, a.facing);
     a.x = next.x;

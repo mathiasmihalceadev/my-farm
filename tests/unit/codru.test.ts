@@ -48,7 +48,7 @@ describe('Codru zones', () => {
     const sim = game(5);
     const shape = new RegionShape(region, biome, 5);
     const zonesOf = (type: string) => new Set(objectsOf(sim, C).filter((o) => o.type === type).map((o) => shape.zone(objectTile(sim, C, o).x, objectTile(sim, C, o).y)));
-    expect([...zonesOf('object.tree-willow')].every((z) => z === 'waterside' || z === null)).toBe(true);
+    expect([...zonesOf('object.tree-willow')].every((z) => z === 'waterside' || z === 'swamp' || z === null)).toBe(true);
     expect(zonesOf('object.bramble')).toEqual(new Set(['thicket']));
     expect(zonesOf('object.nettle')).toEqual(new Set(['thicket']));
     expect(zonesOf('object.boulder-mossy').has('rocky')).toBe(true);

@@ -56,6 +56,7 @@ declare module '../../core/types' {
     itemDropped: { id: number; mapId: string; item: string; count: number; x: number; y: number };
     itemPickedUp: { id: number; item: string; count: number };
     /** Something used up on touch (a heart on the ground): it never enters the inventory. */
+    /** Used up on touch (a heart) or given (a journal page, id -1): it never goes into a slot. */
     pickupCollected: { id: number; item: string; count: number };
     groundItemRemoved: { id: number };
     itemTrashed: { item: string; count: number };
@@ -241,6 +242,12 @@ export function giveItems(ctx: SimContext, items: readonly ItemStack[], dropAt?:
   let changed = false;
   for (const { item, count, data } of items) {
     if (count <= 0) continue;
+    // a journal page goes into the journal, a heart is used at once: neither takes a slot
+    const cat = ctx.content.items.get(item)?.category;
+    if (cat === 'page' || cat === 'pickup') {
+      ctx.events.emit('pickupCollected', { id: -1, item, count });
+      continue;
+    }
     const left = addToSlots(ctx.content, inv.slots, item, count, data);
     if (left < count) {
       changed = true;
@@ -345,7 +352,8 @@ export function createInventorySystem(): System {
       const r2 = cfg().pickupRadius ** 2;
       for (const g of [...inv.ground]) {
         if (g.mapId !== p.mapId || (g.x - p.x) ** 2 + (g.y - p.y) ** 2 > r2) continue;
-        if (c.content.items.get(g.item)?.category === 'pickup') {
+        const cat = c.content.items.get(g.item)?.category;
+        if (cat === 'pickup' || cat === 'page') {
           inv.ground.splice(inv.ground.indexOf(g), 1);
           c.events.emit('pickupCollected', { id: g.id, item: g.item, count: g.count });
           c.events.emit('groundItemRemoved', { id: g.id });

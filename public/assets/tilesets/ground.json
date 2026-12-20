@@ -5,13 +5,13 @@
   "name": "ground",
   "image": "ground.png",
   "imagewidth": 128,
-  "imageheight": 352,
+  "imageheight": 400,
   "tilewidth": 16,
   "tileheight": 16,
   "margin": 0,
   "spacing": 0,
   "columns": 8,
-  "tilecount": 176,
+  "tilecount": 200,
   "tiles": [
     {
       "id": 0,
@@ -1685,6 +1685,192 @@
           "value": true
         }
       ]
+    },
+    {
+      "id": 175,
+      "type": "swamp-0",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 176,
+      "type": "swamp-1",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 177,
+      "type": "swamp-2",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 178,
+      "type": "swamp-3",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 179,
+      "type": "swamp-4",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 180,
+      "type": "swamp-5",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 181,
+      "type": "swamp-6",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 182,
+      "type": "swamp-7",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 183,
+      "type": "swamp-8",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 184,
+      "type": "swamp-9",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 185,
+      "type": "swamp-10",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 186,
+      "type": "swamp-11",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 187,
+      "type": "swamp-12",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 188,
+      "type": "swamp-13",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 189,
+      "type": "swamp-14",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 190,
+      "type": "swamp-15",
+      "properties": [
+        {
+          "name": "swamp",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 191,
+      "type": "mud",
+      "properties": []
+    },
+    {
+      "id": 192,
+      "type": "mud-2",
+      "properties": []
     }
   ]
 }

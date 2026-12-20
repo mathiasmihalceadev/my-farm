@@ -1144,6 +1144,65 @@
       "id": "pickup.heart",
       "category": "pickup",
       "health": 2
+    },
+    {
+      "id": "page.leaving",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.stana",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.oak",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.east-house",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.lost",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.bear",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "gear.swamp-boots",
+      "category": "gear",
+      "maxStack": 1,
+      "lets": [
+        "wade"
+      ]
+    },
+    {
+      "id": "weapon.bow",
+      "category": "weapon",
+      "maxStack": 1,
+      "sellPrice": 120
+    },
+    {
+      "id": "item.arrow",
+      "category": "material",
+      "sellPrice": 2
+    },
+    {
+      "id": "product.bear-claw",
+      "category": "relic",
+      "maxStack": 1
+    },
+    {
+      "id": "product.bear-fur",
+      "category": "product",
+      "sellPrice": 160
     }
   ]
 }

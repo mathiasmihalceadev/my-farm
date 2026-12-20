@@ -29,6 +29,11 @@ declare module '../../core/types' {
     playerHealed: { amount: number };
     poisoned: { seconds: number };
     curedOf: { condition: 'poison' };
+    /**
+     * Health is about to run out. A system may set `outcome.retry` (a boss fight: back to the arena's
+     * entrance with full health, nothing lost); otherwise the player faints.
+     */
+    playerFalling: { source: string; outcome: { retry: boolean } };
     /** Health ran out: the player faints and wakes at home the next morning. */
     playerFainted: { source: string };
   }
@@ -80,7 +85,13 @@ export function hurtPlayer(ctx: SimContext, amount: number, source: string, from
   }
   if (h.current <= 0) {
     h.poison = 0;
-    ctx.events.emit('playerFainted', { source });
+    const outcome = { retry: false };
+    ctx.events.emit('playerFalling', { source, outcome });
+    if (outcome.retry) {
+      setHealth(ctx, h.max);
+      h.knock = null;
+      h.invulnerable = Math.max(h.invulnerable, 1.5);
+    } else ctx.events.emit('playerFainted', { source });
   }
   return true;
 }

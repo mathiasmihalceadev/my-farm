@@ -32,9 +32,10 @@ function waterThings(map: TiledMap): {
   kinds: Set<string>;
 } {
   const ground = map.layers.find((l) => l.name === 'ground')!.data!;
+  // water and (v0.4) the swamp's shallow water east of the stream, with reeds on the mud around it
   const water = new Set(
     tileset.tiles
-      .filter((t) => /^water-\d+$/.test(t.type ?? ''))
+      .filter((t) => /^(water|swamp)-\d+$|^mud(-2)?$/.test(t.type ?? ''))
       .map((t) => t.id + 1),
   );
   const T = map.tilewidth;

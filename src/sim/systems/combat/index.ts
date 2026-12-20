@@ -4,7 +4,7 @@ import { OK, reject, type Vec2 } from '../../core/types';
 import { shieldPlayer } from '../health';
 import { countOf, takeItems } from '../inventory';
 import { isBlocked } from '../map/map';
-import { facingFromDir, moveWithCollision } from '../player';
+import { canWade, facingFromDir, inSwamp, moveWithCollision } from '../player';
 
 export interface Swing {
   /** Unique per swing: what it hits is hit once. */
@@ -186,10 +186,11 @@ export function createCombatSystem(): System {
         }
       }
 
-      // the roll carries the farmer, through nothing solid
+      // the roll carries the farmer, through nothing solid (nor into the swamp without boots)
+      const blockSwamp = !canWade(c) && !inSwamp(map, p, collider);
       if (cs.dodge) {
         const r = c.content.weapons.rules;
-        const next = moveWithCollision(map, p, cs.dodge.dir.x * r.dodgeSpeed * dt, cs.dodge.dir.y * r.dodgeSpeed * dt, collider);
+        const next = moveWithCollision(map, p, cs.dodge.dir.x * r.dodgeSpeed * dt, cs.dodge.dir.y * r.dodgeSpeed * dt, collider, blockSwamp);
         p.x = next.x;
         p.y = next.y;
         cs.dodge.t += dt;
@@ -202,7 +203,7 @@ export function createCombatSystem(): System {
       // pushed back by a hit
       const knock = c.state.health?.knock;
       if (knock) {
-        const next = moveWithCollision(map, p, knock.x * dt, knock.y * dt, collider);
+        const next = moveWithCollision(map, p, knock.x * dt, knock.y * dt, collider, blockSwamp);
         p.x = next.x;
         p.y = next.y;
         knock.t -= dt;

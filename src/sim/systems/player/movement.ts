@@ -1,5 +1,5 @@
 import type { Facing, Vec2 } from '../../core/types';
-import { isBlocked, isPath, type GameMap } from '../map/map';
+import { isBlocked, isPath, isSwamp, type GameMap } from '../map/map';
 
 export interface Collider {
   w: number;
@@ -11,8 +11,8 @@ function box(x: number, y: number, c: Collider) {
   return { left: x - c.w / 2, right: x + c.w / 2, top: y - c.h, bottom: y };
 }
 
-/** Blocked tiles overlapping the box (touching edges do not overlap). */
-function overlapsBlocked(map: GameMap, x: number, y: number, c: Collider): boolean {
+/** Blocked tiles overlapping the box (touching edges do not overlap); with `swamp`, swamp tiles count too. */
+function overlapsBlocked(map: GameMap, x: number, y: number, c: Collider, swamp = false): boolean {
   const b = box(x, y, c);
   const ts = map.tileSize;
   const eps = 1e-6;
@@ -20,7 +20,16 @@ function overlapsBlocked(map: GameMap, x: number, y: number, c: Collider): boole
   const x1 = Math.floor((b.right - eps) / ts);
   const y0 = Math.floor(b.top / ts);
   const y1 = Math.floor((b.bottom - eps) / ts);
-  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (isBlocked(map, tx, ty)) return true;
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (isBlocked(map, tx, ty) || (swamp && isSwamp(map, tx, ty))) return true;
+  return false;
+}
+
+/** Whether the feet box stands on any swamp tile. */
+export function inSwamp(map: GameMap, pos: Vec2, c: Collider): boolean {
+  const b = box(pos.x, pos.y, c);
+  const ts = map.tileSize;
+  for (let ty = Math.floor(b.top / ts); ty <= Math.floor((b.bottom - 1e-6) / ts); ty++)
+    for (let tx = Math.floor(b.left / ts); tx <= Math.floor((b.right - 1e-6) / ts); tx++) if (isSwamp(map, tx, ty)) return true;
   return false;
 }
 
@@ -29,32 +38,32 @@ function overlapsBlocked(map: GameMap, x: number, y: number, c: Collider): boole
  * slides along walls. When an axis is blocked the player stops flush against it.
  * Large moves are split into sub-steps so nothing can tunnel through a wall.
  */
-export function moveWithCollision(map: GameMap, pos: Vec2, dx: number, dy: number, c: Collider): Vec2 {
+export function moveWithCollision(map: GameMap, pos: Vec2, dx: number, dy: number, c: Collider, blockSwamp = false): Vec2 {
   const maxStep = 4;
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / maxStep));
   let p = { x: pos.x, y: pos.y };
-  for (let i = 0; i < steps; i++) p = moveStep(map, p, dx / steps, dy / steps, c);
+  for (let i = 0; i < steps; i++) p = moveStep(map, p, dx / steps, dy / steps, c, blockSwamp);
   return p;
 }
 
-function moveStep(map: GameMap, pos: Vec2, dx: number, dy: number, c: Collider): Vec2 {
+function moveStep(map: GameMap, pos: Vec2, dx: number, dy: number, c: Collider, sw: boolean): Vec2 {
   const ts = map.tileSize;
   const eps = 1e-6;
   let { x, y } = pos;
   if (dx !== 0) {
     const nx = x + dx;
-    if (!overlapsBlocked(map, nx, y, c)) x = nx;
+    if (!overlapsBlocked(map, nx, y, c, sw)) x = nx;
     else if (dx > 0) x = Math.max(x, Math.floor((nx + c.w / 2 - eps) / ts) * ts - c.w / 2);
     else x = Math.min(x, (Math.floor((nx - c.w / 2) / ts) + 1) * ts + c.w / 2);
   }
   if (dy !== 0) {
     const ny = y + dy;
-    if (!overlapsBlocked(map, x, ny, c)) y = ny;
+    if (!overlapsBlocked(map, x, ny, c, sw)) y = ny;
     else if (dy > 0) y = Math.max(y, Math.floor((ny - eps) / ts) * ts);
     else y = Math.min(y, (Math.floor((ny - c.h) / ts) + 1) * ts + c.h);
   }
   // Safety: never end inside a wall.
-  if (overlapsBlocked(map, x, y, c)) return { ...pos };
+  if (overlapsBlocked(map, x, y, c, sw)) return { ...pos };
   return { x, y };
 }
 

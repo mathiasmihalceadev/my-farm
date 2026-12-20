@@ -37,6 +37,8 @@ import { createFindsSystem } from './systems/finds';
 import { createHealthSystem } from './systems/health';
 import { createCombatSystem } from './systems/combat';
 import { createEnemiesSystem } from './systems/enemies';
+import { createStorySystem } from './systems/story';
+import { createSpotsSystem } from './systems/spots';
 import { createQuestsSystem } from './systems/quests';
 
 export { Simulation, SAVE_VERSION, STEP_MS } from './core/simulation';
@@ -109,6 +111,9 @@ export { categoryOf, type EncyclopediaState } from './systems/encyclopedia';
 export { type FindsState } from './systems/finds';
 export { healPlayer, hurtPlayer, isInvulnerable, type HealthState } from './systems/health';
 export { heldWeapon, isFighting, type CombatState, type Projectile, type Swing } from './systems/combat';
+export { hasPage, bossBeaten, currentChapter, recordBoss, type StoryState } from './systems/story';
+export { canWade } from './systems/player';
+export { spotOf, type SpotsState } from './systems/spots';
 export { enemyAbout, type Enemy, type EnemyMode, type EnemiesState } from './systems/enemies';
 export { isQuestActive, isQuestAvailable, isQuestReady, questMarker, questProgress, turnInNpc, type QuestProgress, type QuestsState } from './systems/quests';
 export { COOKING_PAUSE, stationOfObject, type CookingState } from './systems/cooking';
@@ -178,6 +183,10 @@ export function defaultSystems(): System[] {
     createFindsSystem(),
     // Special places are set up before people choose where to stand.
     createPlacesSystem(),
+    // The journal: after places (an old save gets the pages of the places it visited).
+    createStorySystem(),
+    // Spots to search fill the squares the special places left free.
+    createSpotsSystem(),
     // People before everything that handles a right click: a person on a tile takes it.
     createNpcsSystem(),
     createQuestsSystem(),

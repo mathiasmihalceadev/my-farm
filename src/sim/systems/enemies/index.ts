@@ -2,14 +2,18 @@ import type { EnemyDef, NestDef } from '../../../content';
 import type { SimContext, System } from '../../core/system';
 import { OK, reject, type Vec2 } from '../../core/types';
 import { hurtPlayer } from '../health';
-import { dropOnGround } from '../inventory';
+import { dropOnGround, giveItems } from '../inventory';
 import { isBlocked, isWater, type GameMap } from '../map/map';
 import { spotFits } from '../npcs';
 import { moveWithCollision } from '../player';
+import { placePosition } from '../places';
+import { bossBeaten, recordBoss } from '../story';
 import { addObject, removeObject, touchObject, type WorldObject } from '../world';
 import { RegionShape } from '../worldgen';
 
-export type EnemyMode = 'idle' | 'wander' | 'alert' | 'approach' | 'windup' | 'attack' | 'recover' | 'hurt' | 'dead' | 'leave';
+export type EnemyMode = 'idle' | 'wander' | 'alert' | 'approach' | 'windup' | 'attack' | 'recover' | 'hurt' | 'dead' | 'leave' | 'tired' | 'calm';
+
+type AttackDef = EnemyDef['attack'];
 
 /** A hostile creature near the player (saved, like wildlife: a loaded game goes on the same). */
 export interface Enemy {
@@ -37,6 +41,12 @@ export interface Enemy {
   hitBy: number[];
   /** Wasps: the nest they came from. */
   nest?: number;
+  /** The attack it is about to make: -1 = its main one, else one of its other attacks. */
+  attackIx?: number;
+  /** A boss: attacks left before it tires; whether the fight is on, and where the farmer stood when it began. */
+  series?: number;
+  fight?: boolean;
+  retryAt?: Vec2;
 }
 
 export interface EnemiesState {
@@ -58,7 +68,12 @@ declare module '../../core/types' {
     enemyAlerted: { id: number; enemy: string };
     /** It gets ready to attack: the warning the player can read. */
     enemyWindup: { id: number; enemy: string };
-    enemyAttack: { id: number; enemy: string; kind: 'charge' | 'strike' | 'sting' };
+    enemyAttack: { id: number; enemy: string; kind: AttackDef['kind'] };
+    /** A boss fight began (the farmer stepped into its arena), ended (left, fainted or won). */
+    bossStarted: { id: number; enemy: string };
+    bossEnded: { id: number; enemy: string; beaten: boolean; retry: boolean };
+    /** A boss tired after a series of attacks: now a blow lands in full. */
+    bossTired: { id: number; enemy: string };
     enemyHit: { id: number; enemy: string; damage: number; x: number; y: number };
     enemyKilled: { id: number; enemy: string; x: number; y: number };
     /** A nest let out its swarm, or was broken. */
@@ -146,7 +161,7 @@ export function createEnemiesSystem(): System {
     const r = rules();
     const p = ctx.state.player;
     if (!r.regions.includes(p.mapId) || !ctx.maps.has(p.mapId)) return;
-    const near = ctx.state.enemies.actors.filter((a) => a.mapId === p.mapId && !a.nest);
+    const near = ctx.state.enemies.actors.filter((a) => a.mapId === p.mapId && !a.nest && !ctx.content.enemies.byId.get(a.type)?.boss);
     if (near.length >= r.maxNear) return;
     const shape = shapeOf(p.mapId);
     if (!shape) return;
@@ -231,11 +246,67 @@ export function createEnemiesSystem(): System {
     ctx.events.emit('nestBroken', { mapId, objectId: o.id, x: o.x, y: o.y });
   }
 
+  // ------------------------------------------------------------------ attacks
+
+  function attackOf(e: Enemy, def: EnemyDef): AttackDef {
+    const ix = e.attackIx ?? -1;
+    return ix >= 0 && def.attacks[ix] ? def.attacks[ix] : def.attack;
+  }
+
+  /** The next attack: always the main one, or (with more) one picked at random. */
+  function chooseAttack(e: Enemy, def: EnemyDef): void {
+    e.attackIx = def.attacks.length ? ctx.rng.int(-1, def.attacks.length - 1) : -1;
+  }
+
+  // ------------------------------------------------------------------ bosses
+
+  const seriesOf = (def: EnemyDef) => (def.boss ? ctx.rng.int(def.boss.series[0], def.boss.series[1]) : 0);
+
+  /** Back to its den with full strength, the fight off. */
+  function resetBoss(e: Enemy, def: EnemyDef): void {
+    Object.assign(e, { x: e.homeX, y: e.homeY, hp: def.hp, mode: 'idle', timer: 1, angry: false, fight: false, knock: null, chase: 0, series: seriesOf(def), retryAt: undefined });
+  }
+
+  function endFight(e: Enemy, def: EnemyDef, retry: boolean): void {
+    const id = e.id;
+    resetBoss(e, def);
+    ctx.events.emit('bossEnded', { id, enemy: e.type, beaten: false, retry });
+  }
+
+  function calmBoss(e: Enemy, def: EnemyDef): void {
+    e.mode = 'calm';
+    e.fight = false;
+    e.knock = null;
+    e.timer = 0;
+    for (const d of def.drops)
+      if (ctx.rng.chance(d.chance)) dropOnGround(ctx, d.item, ctx.rng.int(d.min, d.max), { x: e.x + (ctx.rng.next() - 0.5) * 16, y: e.y + 6 });
+    giveItems(ctx, def.boss?.reward ?? []);
+    recordBoss(ctx, def.id);
+    ctx.events.emit('enemyKilled', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+    ctx.events.emit('bossEnded', { id: e.id, enemy: e.type, beaten: true, retry: false });
+  }
+
+  /** A boss not yet beaten waits at its place while the farmer is near it. */
+  function keepBosses(): void {
+    const p = ctx.state.player;
+    for (const def of ctx.content.enemies.byId.values()) {
+      if (!def.boss || bossBeaten(ctx, def.id)) continue;
+      const at = placePosition(ctx, def.boss.place);
+      if (!at || at.mapId !== p.mapId) continue;
+      if (ctx.state.enemies.actors.some((a) => a.type === def.id && a.mapId === p.mapId)) continue;
+      if (Math.hypot(at.x - p.x, at.y - p.y) / TILE > def.boss.arena + 12) continue;
+      // it lies just in front of its den
+      spawn(def, p.mapId, at.x, at.y + 26, { series: seriesOf(def), fight: false });
+    }
+  }
+
   // ------------------------------------------------------------------ damage
 
   function damage(e: Enemy, amount: number, from: Vec2, knockback: number): void {
     const def = ctx.content.enemies.byId.get(e.type);
-    if (!def || e.mode === 'dead') return;
+    if (!def || e.mode === 'dead' || e.mode === 'calm') return;
+    // a boss shrugs off most of a blow until it tires
+    if (def.boss && e.mode !== 'tired') amount *= def.boss.guard;
     e.hp -= amount;
     e.angry = true;
     const dx = e.x - from.x;
@@ -244,6 +315,11 @@ export function createEnemiesSystem(): System {
     const push = knockback * (1 - def.knockbackResist);
     if (push > 0) e.knock = { x: (dx / len) * push, y: (dy / len) * push, t: 0.15 };
     ctx.events.emit('enemyHit', { id: e.id, enemy: e.type, damage: amount, x: e.x, y: e.y });
+    if (e.hp <= 0 && def.boss) {
+      calmBoss(e, def);
+      return;
+    }
+    if (def.boss) return; // a boss never flinches
     if (e.hp <= 0) {
       e.mode = 'dead';
       e.timer = rules().corpseSeconds;
@@ -301,17 +377,41 @@ export function createEnemiesSystem(): System {
     }
     if (e.mode !== 'idle' && e.mode !== 'wander' && e.mode !== 'leave' && e.mode !== 'dead') e.chase += dt;
 
+    // a boss: the fight is in its arena; step out and it goes back to its den, whole again
+    if (def.boss && e.fight && e.mode !== 'calm' && Math.hypot(p.x - e.homeX, p.y - e.homeY) / TILE > def.boss.arena + 2) {
+      endFight(e, def, false);
+      return true;
+    }
+    const atk = attackOf(e, def);
+
     switch (e.mode) {
       case 'dead':
         return e.timer > 0;
+      case 'calm':
+        return true;
+      case 'tired':
+        // panting: the moment to strike
+        if (e.timer <= 0) {
+          e.mode = 'approach';
+          chooseAttack(e, def);
+        }
+        break;
       case 'idle':
       case 'wander': {
         if (!fainted && (e.angry || dist <= def.aggro * TILE)) {
           e.mode = 'alert';
-          e.timer = 0.35;
-          e.homeX = e.x;
-          e.homeY = e.y;
+          e.timer = def.boss ? 1.1 : 0.35;
+          // a boss keeps its den as home; the farmer's spot is where a retry starts
+          if (def.boss) {
+            e.fight = true;
+            e.retryAt = { x: p.x, y: p.y };
+            ctx.events.emit('bossStarted', { id: e.id, enemy: e.type });
+          } else {
+            e.homeX = e.x;
+            e.homeY = e.y;
+          }
           e.chase = 0;
+          chooseAttack(e, def);
           face(e, dx);
           ctx.events.emit('enemyAlerted', { id: e.id, enemy: e.type });
           break;
@@ -338,21 +438,21 @@ export function createEnemiesSystem(): System {
         break;
       case 'approach': {
         face(e, dx);
-        const tooFar = Math.hypot(e.x - e.homeX, e.y - e.homeY) / TILE > rules().leash || dist > (def.aggro + 8) * TILE;
+        const tooFar = !def.boss && (Math.hypot(e.x - e.homeX, e.y - e.homeY) / TILE > rules().leash || dist > (def.aggro + 8) * TILE);
         const tired = def.chaseSeconds !== undefined && e.chase > def.chaseSeconds;
         if (fainted || tired || (tooFar && !def.flies) || (tooFar && def.flies && !e.nest)) {
           calmDown(e, def);
           break;
         }
-        if (dist <= def.attack.range) {
+        if (dist <= atk.range) {
           e.mode = 'windup';
-          e.timer = def.attack.windup;
+          e.timer = atk.windup;
           e.dir = toPlayer;
           ctx.events.emit('enemyWindup', { id: e.id, enemy: e.type });
           break;
         }
         // a viper does not chase far: it waits coiled for the player to come closer
-        if (def.attack.kind === 'strike' && dist > def.attack.range * 2.5) {
+        if (atk.kind === 'strike' && dist > atk.range * 2.5) {
           calmDown(e, def);
           break;
         }
@@ -361,47 +461,75 @@ export function createEnemiesSystem(): System {
       }
       case 'windup':
         // the warning: it holds still; a sting or lunge keeps turning, a charge is already aimed
-        if (def.attack.kind !== 'charge') e.dir = toPlayer;
+        if (atk.kind !== 'charge') e.dir = toPlayer;
         face(e, e.dir.x);
         if (e.timer <= 0) {
           e.mode = 'attack';
-          e.timer = def.attack.active;
-          ctx.events.emit('enemyAttack', { id: e.id, enemy: e.type, kind: def.attack.kind });
+          e.timer = atk.active;
+          ctx.events.emit('enemyAttack', { id: e.id, enemy: e.type, kind: atk.kind });
         }
         break;
       case 'attack': {
-        const k = def.attack.kind;
+        const k = atk.kind;
+        const hit = atk.damage ?? def.damage;
+        if (k === 'swipe') {
+          // everything in front of it within reach, while the paw comes down
+          if (dist < atk.range + 7 && toPlayer.x * e.dir.x + toPlayer.y * e.dir.y > 0.25) hurtPlayer(ctx, hit, e.type, me, def.poison ?? 0);
+          if (e.timer <= 0) afterAttack(e, def, atk);
+          break;
+        }
         let reachPoint: { x: number; y: number };
         if (k === 'charge' || k === 'sting') {
-          const ok = move(e, def, map, e.dir.x * def.attack.speed * dt, e.dir.y * def.attack.speed * dt);
-          // a charging boar that runs into a tree is stunned for longer
+          const ok = move(e, def, map, e.dir.x * atk.speed * dt, e.dir.y * atk.speed * dt);
+          // a charging boar that runs into a tree is stunned for longer (a boss tires at once)
           if (!ok && k === 'charge') {
-            e.mode = 'recover';
-            e.timer = def.attack.recover * 1.8;
+            if (def.boss) {
+              e.series = 0;
+              afterAttack(e, def, atk);
+            } else {
+              e.mode = 'recover';
+              e.timer = atk.recover * 1.8;
+            }
             break;
           }
           reachPoint = centre(e, def);
         } else {
-          const progress = 1 - Math.max(0, e.timer) / def.attack.active;
-          reachPoint = { x: me.x + e.dir.x * def.attack.range * progress, y: me.y + e.dir.y * def.attack.range * progress };
+          const progress = 1 - Math.max(0, e.timer) / atk.active;
+          reachPoint = { x: me.x + e.dir.x * atk.range * progress, y: me.y + e.dir.y * atk.range * progress };
         }
-        if (Math.hypot(pc.x - reachPoint.x, pc.y - reachPoint.y) < def.radius + 7) hurtPlayer(ctx, def.damage, e.type, me, def.poison ?? 0);
-        if (e.timer <= 0) {
-          e.mode = 'recover';
-          e.timer = def.attack.recover;
-        }
+        if (Math.hypot(pc.x - reachPoint.x, pc.y - reachPoint.y) < def.radius + 7) hurtPlayer(ctx, hit, e.type, me, def.poison ?? 0);
+        if (e.timer <= 0) afterAttack(e, def, atk);
         break;
       }
       case 'recover':
         // a wasp backs off after stinging
         if (def.flies) move(e, def, map, -toPlayer.x * def.speed * 0.6 * dt, -toPlayer.y * def.speed * 0.6 * dt);
-        if (e.timer <= 0) e.mode = 'approach';
+        if (e.timer <= 0) {
+          e.mode = 'approach';
+          chooseAttack(e, def);
+        }
         break;
       case 'leave':
         move(e, def, map, -toPlayer.x * def.speed * dt, -toPlayer.y * def.speed * dt);
         return dist < (def.aggro + 10) * TILE;
     }
     return true;
+  }
+
+  /** After an attack it rests; a boss that has made its series tires instead. */
+  function afterAttack(e: Enemy, def: EnemyDef, atk: AttackDef): void {
+    if (def.boss) {
+      e.series = (e.series ?? 1) - 1;
+      if (e.series <= 0) {
+        e.mode = 'tired';
+        e.timer = def.boss.tired;
+        e.series = seriesOf(def);
+        ctx.events.emit('bossTired', { id: e.id, enemy: e.type });
+        return;
+      }
+    }
+    e.mode = 'recover';
+    e.timer = atk.recover;
   }
 
   function calmDown(e: Enemy, def: EnemyDef): void {
@@ -486,6 +614,19 @@ export function createEnemiesSystem(): System {
         }
       });
 
+      // fainting in a boss fight: back to where the fight began, with full health; the boss goes home whole
+      ctx.events.on('playerFalling', ({ outcome }) => {
+        const p = ctx.state.player;
+        for (const e of ctx.state.enemies.actors) {
+          const def = ctx.content.enemies.byId.get(e.type);
+          if (!def?.boss || !e.fight || e.mapId !== p.mapId) continue;
+          outcome.retry = true;
+          if (e.retryAt) Object.assign(p, { x: e.retryAt.x, y: e.retryAt.y });
+          endFight(e, def, true);
+          return;
+        }
+      });
+
       ctx.commands.register('debugSpawnEnemy', ({ enemy, dx, dy }) => {
         const def = ctx.content.enemies.byId.get(enemy);
         if (!def) return reject('unknownEnemy');
@@ -509,6 +650,7 @@ export function createEnemiesSystem(): System {
         st.spawnIn = r.spawnEverySeconds;
         trySpawn();
       }
+      keepBosses();
       // nests let out their swarm when the player comes close
       if (c.content.enemies.nests.some((n) => n.map === p.mapId))
         for (const o of nestsOn(p.mapId)) {
@@ -525,8 +667,9 @@ export function createEnemiesSystem(): System {
         const def = c.content.enemies.byId.get(e.type);
         if (!def || e.mapId !== p.mapId) continue;
         const alive = stepEnemy(e, def, map, dt);
-        const far = Math.hypot(e.x - p.x, e.y - p.y) / TILE > r.despawnRadius;
-        const calm = e.mode === 'idle' || e.mode === 'wander';
+        // a boss stays at its den while the farmer is on its map
+        const far = !def.boss && Math.hypot(e.x - p.x, e.y - p.y) / TILE > r.despawnRadius;
+        const calm = !def.boss && (e.mode === 'idle' || e.mode === 'wander');
         const late = calm && def.hours.length > 0 && !enemyAbout(def, c.state.time.minute) && Math.hypot(e.x - p.x, e.y - p.y) / TILE > r.spawnRadius[0];
         if (!alive || far || late) continue;
         keep.push(e);

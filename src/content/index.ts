@@ -23,6 +23,8 @@ import wildlifeJson from './wildlife.json';
 import encyclopediaJson from './encyclopedia.json';
 import weaponsJson from './weapons.json';
 import enemiesJson from './enemies.json';
+import storyJson from './story.json';
+import spotsJson from './spots.json';
 import {
   AnimalsSchema,
   CookingSchema,
@@ -38,6 +40,8 @@ import {
   FishingSchema,
   RegionsSchema,
   BalanceSchema,
+  StorySchema,
+  SpotsSchema,
   BuildingSchema,
   CropsSchema,
   ItemsSchema,
@@ -53,7 +57,7 @@ import {
   type MapMood,
 } from './schema';
 
-export type { AnimalDef, AnimalsDef, Balance, BeesDef, SurpriseDef, WildSpeciesDef, MapMood, WeaponDef, EnemyDef, NestDef, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
+export type { SpotsDef, StoryDef, AnimalDef, AnimalsDef, Balance, BeesDef, SurpriseDef, WildSpeciesDef, MapMood, WeaponDef, EnemyDef, NestDef, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -80,6 +84,8 @@ export interface RawContent {
   encyclopedia: unknown;
   weapons: unknown;
   enemies: unknown;
+  story: unknown;
+  spots: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -107,6 +113,8 @@ export const bundledContent: RawContent = {
   encyclopedia: encyclopediaJson,
   weapons: weaponsJson,
   enemies: enemiesJson,
+  story: storyJson,
+  spots: spotsJson,
 };
 
 export class ContentError extends Error {}
@@ -409,6 +417,35 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     if (!regions.has(n.map)) throw new ContentError(`enemies.json: nest on ${n.map}, which is not a generated region`);
     for (const d of n.drops) needItem('enemies.json', d.item);
   }
+  // The story: its pages are page items, each in one chapter, each with its drawing named.
+  const story = parse('story.json', StorySchema, raw.story);
+  const pageIds = new Set(story.pages.map((p) => p.id));
+  const inChapter = new Set<string>();
+  for (const p of story.pages) {
+    needItem('story.json', p.id);
+    if (items.get(p.id)!.category !== 'page') throw new ContentError(`story.json: ${p.id} is not a page item`);
+  }
+  for (const c of story.chapters) {
+    if (c.boss && !enemies.has(c.boss)) throw new ContentError(`story.json: ${c.id} ends with unknown boss ${c.boss}`);
+    for (const p of c.pages) {
+      if (!pageIds.has(p)) throw new ContentError(`story.json: ${c.id} lists ${p}, which is not in pages`);
+      if (inChapter.has(p)) throw new ContentError(`story.json: ${p} is in two chapters`);
+      inChapter.add(p);
+    }
+  }
+  for (const p of pageIds) if (!inChapter.has(p)) throw new ContentError(`story.json: ${p} is in no chapter`);
+  for (const p of story.start) if (!pageIds.has(p)) throw new ContentError(`story.json: start page ${p} is not in pages`);
+  // Spots: their objects and loot exist; hidden pages are pages, in a kind that exists.
+  const spots = parse('spots.json', SpotsSchema, raw.spots);
+  if (!regions.has(spots.map)) throw new ContentError(`spots.json: ${spots.map} is not a generated region`);
+  for (const k of spots.kinds) {
+    needObject('spots.json', k.object);
+    for (const l of k.loot) needItem('spots.json', l.item);
+  }
+  for (const pg of spots.pages) {
+    if (!pageIds.has(pg.page)) throw new ContentError(`spots.json: ${pg.page} is not a journal page`);
+    if (!spots.kinds.some((k) => k.id === pg.kind)) throw new ContentError(`spots.json: ${pg.page} hides in unknown kind ${pg.kind}`);
+  }
   const encyclopedia = parse('encyclopedia.json', EncyclopediaSchema, raw.encyclopedia).categories;
   const entrySeen = new Set<string>();
   for (const c of encyclopedia) {
@@ -446,7 +483,7 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   }
   for (const l of world.links)
     for (const end of [l.from, l.to]) if (!allMaps.has(end.map)) throw new ContentError(`world.json: link to unknown map ${end.map}`);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests } };
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests }, story, spots };
 }
 
 /** Stack limit of an item: tools never stack. */

@@ -61,6 +61,18 @@
       "range": 150,
       "sound": "sfx_sling",
       "anim": "sling"
+    },
+    {
+      "item": "weapon.bow",
+      "kind": "ranged",
+      "damage": 3,
+      "knockback": 40,
+      "seconds": 0.55,
+      "ammo": "item.arrow",
+      "speed": 300,
+      "range": 220,
+      "sound": "sfx_bow",
+      "anim": "bow"
     }
   ]
 }

@@ -2743,6 +2743,138 @@
         10,
         3
       ]
+    },
+    {
+      "id": "object.thorn-hedge",
+      "sprite": "codru/thorn-hedge",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        16,
+        4
+      ]
+    },
+    {
+      "id": "object.thorn-cut",
+      "sprite": "codru/thorn-cut",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      }
+    },
+    {
+      "id": "object.house-abandoned",
+      "sprite": "places/house-abandoned",
+      "size": [
+        64,
+        64
+      ],
+      "collision": {
+        "x": -28,
+        "y": -26,
+        "w": 56,
+        "h": 26
+      },
+      "shadow": [
+        60,
+        8
+      ]
+    },
+    {
+      "id": "object.bear-den",
+      "sprite": "places/bear-den",
+      "size": [
+        80,
+        64
+      ],
+      "collision": {
+        "x": -40,
+        "y": -32,
+        "w": 80,
+        "h": 32
+      }
+    },
+    {
+      "id": "object.shed-ruin",
+      "sprite": "places/shed-ruin",
+      "size": [
+        48,
+        48
+      ],
+      "collision": {
+        "x": -20,
+        "y": -20,
+        "w": 40,
+        "h": 20
+      },
+      "shadow": [
+        44,
+        6
+      ]
+    },
+    {
+      "id": "object.hollow-tree",
+      "sprite": "places/hollow-tree",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -12,
+        "y": -14,
+        "w": 24,
+        "h": 14
+      },
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.stone-pile",
+      "sprite": "places/stone-pile",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -12,
+        "y": -12,
+        "w": 24,
+        "h": 12
+      },
+      "shadow": [
+        26,
+        5
+      ]
+    },
+    {
+      "id": "object.camp-cold",
+      "sprite": "places/camp-cold",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -10,
+        "y": -10,
+        "w": 20,
+        "h": 10
+      }
     }
   ]
 }

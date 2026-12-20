@@ -2,11 +2,16 @@
 
 Tiles 0-9 keep the ids the game already uses. Tiles 10-25 are water edges,
 26-41 path edges, 42-57 tilled soil, 58-73 wet soil, 74-121 placed paths
-(straw, wood, stone), 122-169 water animation frames (water-<m>@1..3) and 170-174 cave floor and walls; edges are chosen by a 4-bit
+(straw, wood, stone), 122-169 water animation frames (water-<m>@1..3), 170-174 cave floor and walls,
+175-190 swamp edges and 191-192 mud; edges are chosen by a 4-bit
 mask of the neighbours that are NOT the same terrain: N=1, E=2, S=4, W=8.
 Water and path are picked by tools/build-farm-map.mjs; soil by the game at runtime.
 
 Usage: python3 tools/art/make_tileset.py
+
+Note: the committed ground.png has Gemini art over some of these tiles (tools/art/gemini/import_*.py).
+To add tiles, append them here, then copy only the new tiles into the committed sheet so the imported
+ones stay (v0.4 stage 2 did this for the swamp: rows 21-24).
 """
 import json, math, os, random
 import numpy as np
@@ -24,12 +29,15 @@ GEMINI_GROUND = {
     "stone": ["#5a5044", "#766a5a", "#928674", "#ab9f8c", "#c4b8a4", "#ddd3c1"],
     "straw": ["#7d5218", "#a1722b", "#bb8d3c", "#d2a64b", "#e6c060", "#f2d88a"],
     "wood":  ["#4a2e18", "#6a4424", "#8a5c32", "#a87444", "#c08e58", "#d4a870"],
+    # swamp (v0.4): murky olive water over mud, and the mud around it
+    "swamp": ["#17201a", "#223024", "#2d3d2c", "#3a4c36", "#5f7040", "#8c9c48"],
+    "mud":   ["#241a10", "#33261a", "#443222", "#56402a", "#6a5034", "#7e6242"],
 }
 for _k, _v in GEMINI_GROUND.items():
     art_lib.R[_k] = [hx(c) for c in _v]
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "public", "assets", "tilesets")
-T, COLS, ROWS = 16, 8, 22
+T, COLS, ROWS = 16, 8, 25
 
 def blank():
     return np.zeros((T, T, 4), dtype=np.uint8)
@@ -140,6 +148,54 @@ def water(mask, seed, phase=0):
         x, y = r.randrange(T - 1), r.randrange(T - 1)
         if 0 <= edge_dist(x, y, mask) < 1.6:
             put(t, x, y, rc("stone", 4)); put(t, x + 1, y, rc("stone", 2))
+    return t
+
+def mud(seed):
+    """Wet dark mud with a few puddle glints and grass blades at random (seamless: no edges)."""
+    r = random.Random(seed)
+    t = blank()
+    for y in range(T):
+        for x in range(T):
+            v = r.random()
+            put(t, x, y, rc("mud", 1 if v < .18 else 3 if v > .86 else 2))
+    for _ in range(5):  # darker clods
+        x, y = r.randrange(T), r.randrange(T)
+        put(t, x, y, rc("mud", 0)); put(t, (x + 1) % T, y, rc("mud", 1))
+    for _ in range(3):  # wet glints
+        x, y = r.randrange(T), r.randrange(T)
+        put(t, x, y, rc("mud", 5))
+    for _ in range(4):  # a few blades of grass
+        x, y = r.randrange(T), r.randrange(1, T)
+        put(t, x, y, rc("grass", 2)); put(t, x, y - 1, rc("grass", 3))
+    return t
+
+def swamp(mask, seed):
+    """Shallow swamp water: murky olive with duckweed specks; a muddy rim where dry ground is next to it.
+    Placeholder until sheet 20 (marked in placeholders.json through the tileset)."""
+    r = random.Random(seed)
+    under = mud(seed + 100)
+    t = blank()
+    for y in range(T):
+        for x in range(T):
+            d = edge_dist(x, y, mask, rad=4.0)
+            if d < 0:
+                t[y, x] = under[y, x]
+            elif d < 1.4:
+                put(t, x, y, rc("mud", 1 if d > .7 else 2))
+            elif d < 2.4:
+                put(t, x, y, rc("swamp", 1))
+            else:
+                put(t, x, y, rc("swamp", 2 if BAYER[y % 4, x % 4] > .3 else 1))
+    for _ in range(3):  # pale sheen on the still water, in short horizontal streaks
+        x, y = r.randrange(T - 5), r.randrange(2, T - 2)
+        n = r.randrange(3, 6)
+        if all(edge_dist(x + i, y, mask, rad=4.0) > 2.5 for i in range(n)):
+            for i in range(n): put(t, x + i, y, rc("swamp", 3))
+    for _ in range(4):  # duckweed: little clusters of bright green
+        x, y = r.randrange(T - 2), r.randrange(T - 1)
+        for dx, dy in ((0, 0), (1, 0), (0, 1)):
+            if edge_dist(x + dx, y + dy, mask, rad=4.0) > 2.5 and r.random() < .8:
+                put(t, x + dx, y + dy, rc("swamp", 5 if (dx + dy) == 0 else 4))
     return t
 
 def path(mask, seed):
@@ -354,6 +410,11 @@ def main():
     tiles.append(("cave-floor-3", cave_floor(303), []))
     tiles.append(("cave-wall", cave_wall(304), [("collision", True)]))
     tiles.append(("cave-wall-face", cave_face(305), [("collision", True)]))
+    # swamp (v0.4): its edges (the mask of neighbours that are not swamp or stream) and the mud around it
+    for m in range(16):
+        tiles.append((f"swamp-{m}", swamp(m, 400 + m), [("swamp", True)]))
+    tiles.append(("mud", mud(420), []))
+    tiles.append(("mud-2", mud(421), []))
     assert len(tiles) <= ROWS * COLS
     sheet = np.zeros((ROWS * T, COLS * T, 4), dtype=np.uint8)
     for i, (_, img, _) in enumerate(tiles):

@@ -1297,6 +1297,24 @@
       "leaves": "object.stump",
       "particle": "#8a6a3a",
       "fallSound": "sfx_tree_fall"
+    },
+    {
+      "object": "object.thorn-hedge",
+      "tools": [
+        "tool.scythe-copper",
+        "tool.scythe-iron"
+      ],
+      "hits": 2,
+      "drops": [
+        {
+          "item": "item.fiber",
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "leaves": "object.thorn-cut",
+      "particle": "#5a7a2c",
+      "hint": "notice.thornsNeedCopper"
     }
   ]
 }

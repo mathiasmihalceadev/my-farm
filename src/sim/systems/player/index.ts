@@ -1,7 +1,7 @@
 import type { SimContext, System } from '../../core/system';
 import { OK, reject, type Facing, type Vec2 } from '../../core/types';
 import { findZone, isBlocked, zonesAt, type Zone } from '../map/map';
-import { facingFromDir, moveWithCollision, normalizeDir, speedMultiplier } from './movement';
+import { facingFromDir, inSwamp, moveWithCollision, normalizeDir, speedMultiplier } from './movement';
 import { isAdjacent, playerTile } from './targeting';
 
 export interface PlayerState {
@@ -32,6 +32,8 @@ declare module '../../core/types' {
   }
   interface EventMap {
     doorInteracted: { mapId: string; zone: string };
+    /** The farmer walked into the swamp without swamp boots (at most once per clock tick). */
+    swampBlocked: Record<string, never>;
     /**
      * Right click on a tile that is not a door. The first system that acts (harvest,
      * later gates and chests) sets `outcome.handled`; otherwise the command is rejected.
@@ -61,8 +63,14 @@ export function isPlayerNearZone(ctx: SimContext, type: string): boolean {
 }
 
 /** Movement, facing, collision and interaction with the world. */
+/** Carrying gear that lets the farmer wade (swamp boots). */
+export function canWade(ctx: SimContext): boolean {
+  return (ctx.state.inventory?.slots ?? []).some((s) => !!s && !!ctx.content.items.get(s.item)?.lets?.includes('wade'));
+}
+
 export function createPlayerSystem(): System {
   let ctx: SimContext;
+  let lastSwampNotice = -1;
 
   function teleportHome(): void {
     const mapId = ctx.content.world.homeMap;
@@ -144,7 +152,13 @@ export function createPlayerSystem(): System {
         }
       }
       const speed = cfg.speed * speedMultiplier(map, p, cfg.collider, cfg.pathSpeedMultiplier) * pace;
-      const next = moveWithCollision(map, p, dir.x * speed * dt, dir.y * speed * dt, cfg.collider);
+      // the swamp stops a farmer without swamp boots (but never traps one already in it)
+      const blockSwamp = !canWade(c) && !inSwamp(map, p, cfg.collider);
+      const next = moveWithCollision(map, p, dir.x * speed * dt, dir.y * speed * dt, cfg.collider, blockSwamp);
+      if (blockSwamp && next.x === p.x && next.y === p.y && inSwamp(map, { x: p.x + dir.x * 6, y: p.y + dir.y * 6 }, cfg.collider)) {
+        if (c.state.time.minute !== lastSwampNotice) c.events.emit('swampBlocked', {});
+        lastSwampNotice = c.state.time.minute;
+      }
       p.x = next.x;
       p.y = next.y;
     },

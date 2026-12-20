@@ -47,7 +47,7 @@
       "reward": {
         "items": [
           {
-            "item": "item.journal",
+            "item": "page.stana",
             "count": 1
           },
           {
@@ -95,7 +95,8 @@
         "distance": [
           70,
           260
-        ]
+        ],
+        "southOfSwamp": true
       },
       "becomes": "object.bridge",
       "cost": [
@@ -147,8 +148,16 @@
           {
             "item": "item.key-old",
             "count": 1
+          },
+          {
+            "item": "page.oak",
+            "count": 1
           }
         ]
+      },
+      "guard": {
+        "object": "object.thorn-hedge",
+        "radius": 5
       }
     },
     {
@@ -267,6 +276,45 @@
       "map": "map.cave",
       "to": {
         "place": "site.cave"
+      }
+    },
+    {
+      "id": "site.east-house",
+      "kind": "find",
+      "object": "object.house-abandoned",
+      "map": "map.codru",
+      "spot": {
+        "where": "eastBank",
+        "distance": [
+          60,
+          170
+        ]
+      },
+      "reward": {
+        "money": 0,
+        "items": [
+          {
+            "item": "gear.swamp-boots",
+            "count": 1
+          },
+          {
+            "item": "page.east-house",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.bear-den",
+      "kind": "den",
+      "object": "object.bear-den",
+      "map": "map.codru",
+      "spot": {
+        "where": "beyondSwamp",
+        "distance": [
+          200,
+          320
+        ]
       }
     }
   ],

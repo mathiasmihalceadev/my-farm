@@ -10,7 +10,7 @@ import type { MapSource } from '../map/map';
  *
  * Bump GENERATOR_VERSION when the output for the same seed changes (saves record it).
  */
-export const GENERATOR_VERSION = 5;
+export const GENERATOR_VERSION = 6;
 export const CHUNK = 32;
 /** Object IDs: chunk index × this + a counter within the chunk (stable per chunk). */
 const IDS_PER_CHUNK = 4096;
@@ -24,10 +24,10 @@ export interface TilesetJson {
   [key: string]: unknown;
 }
 
-type Base = 'grass' | 'water' | 'path' | 'shore';
+type Base = 'grass' | 'water' | 'path' | 'shore' | 'swamp';
 
 /** What a grass tile is like: decides which trees, plants and finds it gets. */
-export type Zone = 'waterside' | 'rocky' | 'thicket' | 'deep' | 'forest' | 'clearing';
+export type Zone = 'waterside' | 'rocky' | 'thicket' | 'deep' | 'forest' | 'clearing' | 'swamp';
 
 interface TiledObject {
   id: number;
@@ -153,10 +153,51 @@ export class RegionShape {
     return Math.hypot(dx, dy) < l.r * wobble;
   }
 
+  /** East of the stream on row y, a tile clear of its bank. */
+  eastOfStream(x: number, y: number): boolean {
+    const s = this.stream(y);
+    if (!s) return false;
+    const up = y > 0 ? this.stream(y - 1)! : s;
+    return x + 0.5 > Math.max(s.x, up.x) + s.w / 2 + 1;
+  }
+
+  /** The swamp's strip across the east bank on column x: its top and bottom rows. */
+  swampBand(x: number): { top: number; bottom: number } | null {
+    const sw = this.biome.swamp;
+    if (!sw) return null;
+    const top = Math.round(this.height * sw.band[0] + wave(this.seed + 41, x / 19) * sw.wobble);
+    const bottom = Math.round(this.height * sw.band[1] + wave(this.seed + 43, x / 23) * sw.wobble);
+    return { top, bottom };
+  }
+
+  /** Shallow swamp water (wading needs swamp boots): the unbroken strip, and patches north of it. */
+  isSwamp(x: number, y: number): boolean {
+    const sw = this.biome.swamp;
+    if (!sw || x < 1 || y < 1 || x >= this.width - 1 || y >= this.height - 1 || !this.eastOfStream(x, y)) return false;
+    const band = this.swampBand(x)!;
+    if (y >= band.top && y <= band.bottom) return true;
+    if (y > band.top || y < this.height * sw.north) return false;
+    return fbm(this.seed + 47, x * sw.scale, y * sw.scale, 3) >= sw.threshold;
+  }
+
+  /** North of the swamp's strip, on the east bank: the swamp district (the bear's den, the drowned tower). */
+  beyondSwamp(x: number, y: number): boolean {
+    const band = this.swampBand(x);
+    return !!band && y < band.top && this.eastOfStream(x, y);
+  }
+
+  /** Dry ground next to the swamp (8 neighbours). */
+  isMud(x: number, y: number): boolean {
+    if (!this.biome.swamp || this.isSwamp(x, y)) return false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && this.isSwamp(x + dx, y + dy)) return true;
+    return false;
+  }
+
   /** What a tile is underneath everything: the trail wins over water (a ford), shore borders water. */
   base(x: number, y: number): Base {
     if (this.isTrail(x, y)) return 'path';
     if (this.isWater(x, y)) return 'water';
+    if (this.isSwamp(x, y)) return 'swamp';
     for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) if (this.isWater(x + dx, y + dy)) return 'shore';
     return 'grass';
   }
@@ -180,7 +221,9 @@ export class RegionShape {
    * rocky ground, thicket (only in or at the edge of forest), deep forest, forest, clearing.
    */
   zone(x: number, y: number): Zone | null {
-    if (this.base(x, y) !== 'grass') return null;
+    const base = this.base(x, y);
+    if (base === 'swamp') return 'swamp';
+    if (base !== 'grass') return null;
     if (this.isWaterside(x, y)) return 'waterside';
     const b = this.biome;
     if (b.rocky && fbm(this.seed + 31, x * b.rocky.scale, y * b.rocky.scale, 3) >= b.rocky.threshold) return 'rocky';
@@ -215,7 +258,8 @@ export class RegionShape {
 
   private treeCandidate(x: number, y: number, h: number): string | null {
     if (x < 1 || y < 1 || x >= this.width - 1 || y >= this.height - 1) return null;
-    if (this.base(x, y) !== 'grass' || this.nearTrail(x, y, 1) || this.nearEntry(x, y)) return null;
+    const base = this.base(x, y);
+    if ((base !== 'grass' && base !== 'swamp') || this.nearTrail(x, y, 1) || this.nearEntry(x, y)) return null;
     const edge = Math.min(x, y, this.width - 1 - x, this.height - 1 - y) <= 3;
     const zone = this.zone(x, y);
     const special = zone && zone !== 'forest' && zone !== 'clearing' ? this.biome.trees.zones[zone] : undefined;
@@ -233,7 +277,13 @@ function groundType(shape: RegionShape, x: number, y: number): string {
     const m = (same(x, y - 1) ? 0 : 1) | (same(x + 1, y) ? 0 : 2) | (same(x, y + 1) ? 0 : 4) | (same(x - 1, y) ? 0 : 8);
     return `${b === 'water' ? 'water' : 'path-dirt'}-${m}`;
   }
+  if (b === 'swamp') {
+    const same = (nx: number, ny: number) => nx < 0 || ny < 0 || nx >= shape.width || ny >= shape.height || shape.base(nx, ny) === 'swamp' || shape.base(nx, ny) === 'water';
+    const m = (same(x, y - 1) ? 0 : 1) | (same(x + 1, y) ? 0 : 2) | (same(x, y + 1) ? 0 : 4) | (same(x - 1, y) ? 0 : 8);
+    return `swamp-${m}`;
+  }
   if (b === 'shore') return 'shore';
+  if (shape.isMud(x, y)) return rand3(shape.seed + 22, x, y) < 0.5 ? 'mud' : 'mud-2';
   const g = shape.biome.ground;
   if (!shape.isForest(x, y) && rand3(shape.seed + 21, x, y) < g.flowersInClearings) return g.flowers;
   return pick(g.tiles, rand3(shape.seed + 20, x, y));
@@ -312,7 +362,11 @@ export function generateChunk(
       for (let k = 0; k < scatter.length; k++) {
         const s = scatter[k]!;
         const ok =
-          s.where === 'deep' || s.where === 'waterside' || s.where === 'rocky' || s.where === 'thicket'
+          s.where === 'swamp'
+            ? b === 'swamp'
+            : s.where === 'mud'
+              ? b === 'grass' && shape.isMud(x, y)
+              : s.where === 'deep' || s.where === 'waterside' || s.where === 'rocky' || s.where === 'thicket'
             ? zone === s.where
             : s.where === 'lake'
               ? calm

@@ -4,7 +4,7 @@ const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}\\.[a-z0-9
 const minute = z.number().int().min(0).max(48 * 60);
 const chance01 = () => z.number().min(0).max(1);
 /** Any inventory item: materials, seeds, tools, food (later crops, placeables). */
-export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal|fish|dish|junk|relic|honey|weapon|pickup)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
+export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal|fish|dish|junk|relic|honey|weapon|pickup|gear|page)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
 const objectId = id('object');
 const soundKey = z.string().regex(/^[a-z0-9_]+$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -172,7 +172,7 @@ export const ObjectsSchema = z.object({ objects: z.array(ObjectDefSchema) });
 export const ItemDefSchema = z.object({
   id: itemId,
   /** `pickup`: used up the moment it is touched on the ground (a heart), never carried. */
-  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable', 'product', 'animal', 'fish', 'relic', 'weapon', 'pickup']),
+  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable', 'product', 'animal', 'fish', 'relic', 'weapon', 'pickup', 'gear', 'page']),
   /** Groups for recipes that take "any fish", "any mushroom" (`{ tag, count }` inputs). */
   tags: z.array(tag).optional(),
   /**
@@ -191,6 +191,8 @@ export const ItemDefSchema = z.object({
   health: z.number().int().min(0).optional(),
   /** Conditions it ends when eaten (herbal tea cures poison). */
   cures: z.array(z.enum(['poison'])).optional(),
+  /** What carrying it lets the farmer do (gear, v0.4): wade = walk through the swamp. */
+  lets: z.array(z.enum(['wade'])).optional(),
   tool: z
     .object({
       animation: z.string().regex(/^[a-z]+$/),
@@ -214,6 +216,8 @@ export const ObstacleDefSchema = z.object({
   object: objectId,
   /** Tools that damage it; any other tool does nothing. */
   tools: z.array(itemId).min(1),
+  /** What to tell the player when another tool bounces off (i18n key): a barrier says what opens it. */
+  hint: z.string().optional(),
   hits: z.number().int().positive(),
   drops: z.array(
     z.object({ item: itemId, min: z.number().int().min(0), max: z.number().int().min(0), chance: z.number().min(0).max(1).optional() }),
@@ -458,7 +462,7 @@ export const BiomeSchema = z.object({
     inClearing: chance,
     types: weighted(objectId),
     zones: z
-      .object({ deep: treeZone.optional(), waterside: treeZone.optional(), rocky: treeZone.optional(), thicket: treeZone.optional() })
+      .object({ deep: treeZone.optional(), waterside: treeZone.optional(), rocky: treeZone.optional(), thicket: treeZone.optional(), swamp: treeZone.optional() })
       .default({}),
   }),
   /**
@@ -469,12 +473,27 @@ export const BiomeSchema = z.object({
     z.object({
       object: objectId,
       density: chance,
-      where: z.enum(['forest', 'clearing', 'any', 'shore', 'lake', 'bank', 'deep', 'waterside', 'rocky', 'thicket']),
+      where: z.enum(['forest', 'clearing', 'any', 'shore', 'lake', 'bank', 'deep', 'waterside', 'rocky', 'thicket', 'swamp', 'mud']),
     }),
   ),
   /** A stream crossing the region from north to south; `wander` = how far it bends (fraction of the width). */
   stream: z.object({ width: z.tuple([z.number().int().positive(), z.number().int().positive()]), wander: chance }).optional(),
   lake: z.object({ radius: z.tuple([z.number().int().positive(), z.number().int().positive()]) }).optional(),
+  /**
+   * The swamp, east of the stream (v0.4): shallow water and mud that only swamp boots wade through.
+   * `band` = its unbroken strip across the east bank (top and bottom as fractions of the height, edges
+   * wobbling by `wobble` tiles); north of it, up to `north`, it lies in patches where its noise (`scale`)
+   * reaches `threshold`. Mud rings it on dry ground.
+   */
+  swamp: z
+    .object({
+      band: z.tuple([chance, chance]),
+      wobble: z.number().int().min(0),
+      north: chance,
+      scale: z.number().positive(),
+      threshold: chance,
+    })
+    .optional(),
   /**
    * Things to gather that come back every morning in new places (forage system): each morning yesterday's
    * leftovers go and `perDay` new ones appear in their zones, up to `maxOnMap`. `untilMinute`: gone at that
@@ -528,7 +547,7 @@ export const TaskDefSchema = z.object({
 });
 export const TasksSchema = z.object({ tasks: z.array(TaskDefSchema) });
 
-const spotKind = z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket']);
+const spotKind = z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket', 'swamp', 'eastBank', 'beyondSwamp']);
 /** People of the world (npcs.json): where they stand, when they are there, how they look. */
 export const NpcDefSchema = z.object({
   id: id('npc'),
@@ -606,18 +625,26 @@ export const PlaceDefSchema = z.object({
   /**
    * What right-clicking it does: cross (blessing, then fast travel home), find (something found once), repair
    * (materials turn it into `becomes`), cave and exit (go to `to`), lookout (clears the map's fog around),
-   * camp (sleep there), night (a gift at night), dig (dig with a hoe), chest (opens with `key`).
+   * camp (sleep there), night (a gift at night), dig (dig with a hoe), chest (opens with `key`),
+   * den (a boss lives there: see enemies.json `boss.place`).
    */
-  kind: z.enum(['cross', 'find', 'repair', 'cave', 'exit', 'lookout', 'camp', 'night', 'dig', 'chest']),
+  kind: z.enum(['cross', 'find', 'repair', 'cave', 'exit', 'lookout', 'camp', 'night', 'dig', 'chest', 'den']),
   object: objectId,
   map: id('map'),
   spot: z
     .object({
-      where: z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket', 'streamCrossing', 'streamBank']),
+      where: z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket', 'streamCrossing', 'streamBank', 'eastBank', 'beyondSwamp']),
+      /** Only south of the swamp's strip (a stream crossing that must not lead past the swamp). */
+      southOfSwamp: z.boolean().optional(),
       distance: z.tuple([z.number().int().min(0), z.number().int().positive()]).default([16, 1000]),
     })
     .optional(),
   reward: z.object({ money: z.number().int().min(0).default(0), items: z.array(itemCount).default([]) }).optional(),
+  /**
+   * A barrier round it (v0.4): a closed ring of `object` (an obstacle that only some tools clear) at
+   * `radius` tiles, so the place is reached only with that tool.
+   */
+  guard: z.object({ object: objectId, radius: z.number().int().min(2) }).optional(),
   /** Night places: after the first gift, one of these each night. */
   nightly: z.array(z.tuple([itemId, z.number().positive()])).optional(),
   becomes: objectId.optional(),
@@ -715,7 +742,7 @@ export const WildlifeSchema = z.object({
     z.object({
       id: id('wild'),
       sprite: z.string().min(1),
-      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing'])).min(1),
+      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing', 'swamp'])).min(1),
       /** Minute windows of the day when it is about (a window may not wrap past midnight: split it). */
       hours: z.array(minuteWindow).min(1),
       weight: z.number().positive(),
@@ -781,7 +808,7 @@ export const WeaponsSchema = z.object({
       speed: z.number().positive().optional(),
       range: z.number().positive().optional(),
       /** The farmer's rows for it (`<anim>-down`, `-up`, `-right` in sprites/farmer.json). */
-      anim: z.enum(['club', 'sword', 'swordc', 'sling']),
+      anim: z.enum(['club', 'sword', 'swordc', 'sling', 'bow']),
       sound: soundKey.optional(),
     }),
   ),
@@ -789,6 +816,56 @@ export const WeaponsSchema = z.object({
 
 /** Hostile creatures (enemies.json): where and when they live, how they fight, what they leave. */
 const minutePair = z.tuple([minute, minute]);
+/**
+ * Small places to search (spots.json, v0.4): one in every `square`×`square` tiles of a region, so no
+ * stretch of the Codru is empty. Each square gets a kind that fits its ground; searching it (right
+ * click) gives a roll from its loot table once. `pages`: journal pages hidden in spots of a kind.
+ */
+const lootEntry = z.object({ item: itemId, min: z.number().int().min(1).default(1), max: z.number().int().min(1).default(1), weight: z.number().positive() });
+export const SpotsSchema = z.object({
+  map: id('map'),
+  square: z.number().int().min(8),
+  /** Tiles kept clear: around the way in, and around the special places. */
+  awayFromEntry: z.number().int().min(0),
+  awayFromPlaces: z.number().int().min(0),
+  kinds: z
+    .array(
+      z.object({
+        id: id('spot'),
+        object: objectId,
+        /** Ground it stands on: zones, or the east bank / beyond the swamp. */
+        where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing', 'eastBank', 'beyondSwamp'])).min(1),
+        weight: z.number().positive(),
+        /** Rolls from the loot table, and the money found (0 for none). */
+        rolls: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
+        money: z.tuple([z.number().int().min(0), z.number().int().min(0)]).default([0, 0]),
+        loot: z.array(lootEntry).min(1),
+      }),
+    )
+    .min(1),
+  pages: z.array(z.object({ page: itemId, kind: id('spot') })).default([]),
+});
+export type SpotsDef = z.infer<typeof SpotsSchema>;
+
+const enemyAttack = z.object({
+  /**
+   * charge: runs straight at where the player was; strike: lunges from where it is; sting: darts in from
+   * close; swipe: rears up, then strikes everything in front of it within `range`.
+   */
+  kind: z.enum(['charge', 'strike', 'sting', 'swipe']),
+  /** Seconds of warning (it flashes), of the attack itself, and of rest after. */
+  windup: z.number().positive(),
+  active: z.number().positive(),
+  recover: z.number().min(0),
+  /** px: how far away it starts the attack; how fast it moves during it (charge, sting). */
+  range: z.number().positive(),
+  speed: z.number().min(0).default(0),
+  /** Half-hearts for this attack (else the enemy's damage). */
+  damage: z.number().int().positive().optional(),
+  /** Sheet rows for its warning and the attack (else the enemy's windup and attack rows). */
+  rows: z.object({ windup: z.string().optional(), attack: z.string().optional() }).default({}),
+});
+
 export const EnemiesSchema = z.object({
   rules: z.object({
     regions: z.array(id('map')),
@@ -819,7 +896,7 @@ export const EnemiesSchema = z.object({
       knockbackResist: z.number().min(0).max(1).default(0),
       flies: z.boolean().optional(),
       /** Where and when it appears on its own (weight 0: only from a nest). */
-      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing'])).default([]),
+      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing', 'swamp'])).default([]),
       hours: z.array(minutePair).default([]),
       weight: z.number().min(0),
       /** Tiles from the region's way in before it appears (danger grows the deeper you go). */
@@ -828,20 +905,39 @@ export const EnemiesSchema = z.object({
       aggro: z.number().positive(),
       /** Gives up the chase after this many seconds (wasps). */
       chaseSeconds: z.number().positive().optional(),
-      attack: z.object({
-        /** charge: runs straight at where the player was; strike: lunges from where it is; sting: darts in from close. */
-        kind: z.enum(['charge', 'strike', 'sting']),
-        /** Seconds of warning (it flashes), of the attack itself, and of rest after. */
-        windup: z.number().positive(),
-        active: z.number().positive(),
-        recover: z.number().min(0),
-        /** px: how far away it starts the attack; how fast it moves during it (charge, sting). */
-        range: z.number().positive(),
-        speed: z.number().min(0).default(0),
-      }),
+      attack: enemyAttack,
+      /** More attacks it takes turns with (a boss): picked at random each time it comes in range. */
+      attacks: z.array(enemyAttack).default([]),
+      /**
+       * A boss (v0.4): it lives at its place (`place`) and fights inside `arena` tiles of it. It attacks
+       * `series` times, then tires for `tired` seconds: only then does a blow land in full (`guard` =
+       * the share that lands otherwise). Beaten, it calms down (no death) and gives `reward`. Leaving
+       * the arena ends the fight and it recovers; fainting in it sends the farmer back to its edge.
+       */
+      boss: z
+        .object({
+          place: id('site'),
+          arena: z.number().positive(),
+          series: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+          tired: z.number().positive(),
+          guard: z.number().min(0).max(1),
+          reward: z.array(z.object({ item: itemId, count: z.number().int().positive() })).default([]),
+        })
+        .optional(),
       drops: z.array(z.object({ item: itemId, chance: z.number().min(0).max(1), min: z.number().int().min(1).default(1), max: z.number().int().min(1).default(1) })),
       /** Sheet rows for each pose. */
-      rows: z.object({ idle: z.string(), walk: z.string().optional(), windup: z.string().optional(), attack: z.string().optional(), hit: z.string().optional(), dead: z.string().optional(), eat: z.string().optional() }),
+      rows: z.object({
+        idle: z.string(),
+        walk: z.string().optional(),
+        windup: z.string().optional(),
+        attack: z.string().optional(),
+        hit: z.string().optional(),
+        dead: z.string().optional(),
+        eat: z.string().optional(),
+        /** A boss: tired (the moment to strike) and calmed (beaten). */
+        tired: z.string().optional(),
+        calm: z.string().optional(),
+      }),
     }),
   ),
   /** Nests that let out their swarm when the player comes near or hits them. */
@@ -855,7 +951,7 @@ export const EnemiesSchema = z.object({
       hits: z.number().int().positive(),
       drops: z.array(z.object({ item: itemId, chance: z.number().min(0).max(1), min: z.number().int().min(1).default(1), max: z.number().int().min(1).default(1) })),
       map: id('map'),
-      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing'])).min(1),
+      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing', 'swamp'])).min(1),
       /** Nests kept on the map; broken ones are replaced each morning up to this many. */
       perMap: z.number().int().min(0),
     }),
@@ -864,6 +960,28 @@ export const EnemiesSchema = z.object({
 
 export type Balance = z.infer<typeof BalanceSchema>;
 export type WeaponDef = z.infer<typeof WeaponsSchema>['weapons'][number];
+/**
+ * The story (story.json, v0.4): grandfather's journal. Pages are items (`page.*`) that go into the
+ * journal when found; each chapter lists its pages in reading order. `start` = the pages the farmer
+ * has from the first day (the first one lies in the house). A page's `sketch` names its drawing
+ * (sprites/journal/<sketch>.png); its words are i18n keys journal.<page id>.title / .text.
+ */
+export const StorySchema = z.object({
+  start: z.array(itemId),
+  chapters: z
+    .array(
+      z.object({
+        id: id('chapter'),
+        pages: z.array(itemId).min(1),
+        /** The boss whose defeat ends the chapter (none for the first). */
+        boss: id('enemy').optional(),
+      }),
+    )
+    .min(1),
+  pages: z.array(z.object({ id: itemId, sketch: z.string().regex(/^[a-z0-9-]+$/) })).min(1),
+});
+export type StoryDef = z.infer<typeof StorySchema>;
+
 export type EnemyDef = z.infer<typeof EnemiesSchema>['enemies'][number];
 export type NestDef = z.infer<typeof EnemiesSchema>['nests'][number];
 export type WildlifeDef = z.infer<typeof WildlifeSchema>;
@@ -936,4 +1054,6 @@ export interface Content {
   encyclopedia: EncyclopediaDef['categories'];
   weapons: { rules: z.infer<typeof WeaponsSchema>['rules']; byItem: ReadonlyMap<string, WeaponDef> };
   enemies: { rules: z.infer<typeof EnemiesSchema>['rules']; byId: ReadonlyMap<string, EnemyDef>; nests: readonly NestDef[] };
+  story: StoryDef;
+  spots: SpotsDef;
 }

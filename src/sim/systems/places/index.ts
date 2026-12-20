@@ -113,11 +113,18 @@ export function createPlacesSystem(): System {
         const d = Math.hypot(cx - entry.x, y + ht - entry.y);
         if (d < near || d > far) continue;
         if (others.some((o) => Math.hypot(o.x / TILE - cx, o.y / TILE - (y + ht)) < 16)) continue;
-        // reachable from the way in: some tile along its front (south side) or its sides
+        // reachable from the way in: some tile along its front (south side) or its sides; across the stream
+        // (reached over the bridge, or through the swamp) the front only has to be open ground
+        const across = where === 'eastBank' || where === 'beyondSwamp';
+        const open = across ? (i: number) => !map.blocked[i] && !water(i % map.width, Math.floor(i / map.width)) : (i: number) => !!reach[i];
         let ok = false;
-        for (let k = -1; k <= wt && !ok; k++) ok = !!reach[(y + ht) * map.width + x + k];
-        for (let k = 0; k < ht && !ok; k++) ok = !!reach[(y + k) * map.width + x - 1] || !!reach[(y + k) * map.width + x + wt];
+        for (let k = -1; k <= wt && !ok; k++) ok = open((y + ht) * map.width + x + k);
+        for (let k = 0; k < ht && !ok; k++) ok = open((y + k) * map.width + x - 1) || open((y + k) * map.width + x + wt);
         if (!ok || !fits(shape, map, where, x, y, wt, ht, water)) continue;
+        if (p.spot.southOfSwamp) {
+          const band = shape.swampBand(x + Math.floor(wt / 2));
+          if (band && y < band.bottom + 8) continue;
+        }
         candidates.push(y * map.width + x);
       }
     if (!candidates.length) return;
@@ -126,6 +133,33 @@ export function createPlacesSystem(): System {
     clearFor(map, def, tile);
     const object = addObject(ctx, p.map, type, tile, { overWater: where === 'streamCrossing' });
     if (object) ctx.state.places.at[p.id] = { mapId: p.map, objectId: object.id };
+    if (object && p.guard && !visited(p.id)) ring(p.map, object, p.guard.object, p.guard.radius);
+  }
+
+  /**
+   * A closed ring of a barrier round a place: every open tile at `radius` (rounded out to a band
+   * 1.4 tiles thick, so no gap opens even at a diagonal). Trees and rocks already there close the rest.
+   */
+  function ring(mapId: string, around: WorldObject, type: string, radius: number): void {
+    const map = ctx.maps.get(mapId);
+    const cx = around.x / TILE;
+    const cy = around.y / TILE - 0.5;
+    for (let y = Math.floor(cy - radius - 2); y <= Math.ceil(cy + radius + 2); y++)
+      for (let x = Math.floor(cx - radius - 2); x <= Math.ceil(cx + radius + 2); x++) {
+        if (x < 1 || y < 1 || x >= map.width - 1 || y >= map.height - 1) continue;
+        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+        if (Math.abs(d - radius) > 0.7) continue;
+        const i = y * map.width + x;
+        if (map.water[i]) continue;
+        // small things in the way (grass, flowers) make room; trees and rocks are part of the ring
+        const there = objectAt(ctx, mapId, { x, y });
+        if (there) {
+          if ((ctx.content.objects.get(there.type)?.collision.w ?? 0) > 0) continue;
+          removeObject(ctx, mapId, there.id);
+        }
+        if (map.blocked[i]) continue;
+        addObject(ctx, mapId, type, { x, y });
+      }
   }
 
   function fits(shape: RegionShape, map: GameMap, where: string, x: number, y: number, wt: number, ht: number, water: (x: number, y: number) => boolean): boolean {
@@ -264,6 +298,8 @@ export function createPlacesSystem(): System {
         return;
       case 'dig':
         return notice(p.id, 'dig');
+      case 'den':
+        return notice(p.id, 'den');
     }
   }
 
