@@ -4,6 +4,7 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-20 | Item icons are packed at build time into one atlas (`assets/atlas/items.png` + `.json`, a Vite plugin; the dev server serves it too); Boot turns each frame into its own `item:<id>` texture | One request instead of ~200, and the hosted game stays far under the 512-file limit; icons stay single PNGs in `public/assets/items`, so adding art needs no extra step |
 | 2026-12-20 | Combat is real time: left click with a weapon swings (or shoots the sling) toward the pointer, holding the button keeps swinging; Space with a weapon selected rolls (a door ahead still opens) | Space already means "use in front" for tools; with a weapon in hand, using in front has no meaning, so it becomes the dodge without a new key |
 | 2026-12-20 | Health is in half-hearts (`health.current`, start 10 = 5 hearts, max 20), separate from energy; food heals by its own `health` or energy/30 (at least half a heart); fainting ends the day like passing out and wakes the farmer with half his hearts | Stardew-like and readable; one food list feeds both bars without a second inventory |
 | 2026-12-20 | Poison ticks down half a heart every 2.5 s but never below `poisonFloor` (half a heart); herbal tea cures it | Poison hurts without killing on its own, so a viper bite is a reason to go home, not a death sentence |

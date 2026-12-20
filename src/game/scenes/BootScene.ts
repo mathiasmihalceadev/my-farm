@@ -40,6 +40,19 @@ function animalSheets(content: Content): string[] {
   return [...out];
 }
 
+const ITEM_ATLAS = { key: 'atlas:items', png: 'atlas/items.png', json: 'atlas/items.json' };
+
+/** Each icon of the item atlas becomes its own `item:<id>` texture (sharing the atlas picture), as if loaded alone. */
+function splitItemAtlas(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(ITEM_ATLAS.key)) return;
+  const atlas = scene.textures.get(ITEM_ATLAS.key);
+  for (const name of atlas.getFrameNames()) {
+    const key = textureKey.item(name);
+    const f = atlas.get(name);
+    if (!scene.textures.exists(key)) scene.textures.addSpriteSheetFromAtlas(key, { atlas: ITEM_ATLAS.key, frame: name, frameWidth: f.width, frameHeight: f.height });
+  }
+}
+
 export class BootScene extends Phaser.Scene {
   private content!: Content;
   private i18n!: I18n;
@@ -127,9 +140,12 @@ export class BootScene extends Phaser.Scene {
       if (n.portrait && hasAsset(assetPath.portrait(n.portrait))) this.load.spritesheet(textureKey.portrait(n.portrait), assetPath.portrait(n.portrait), { frameWidth: 48, frameHeight: 48 });
     if (hasAsset(assetPath.ui('map-markers'))) this.load.spritesheet(textureKey.ui('map-markers'), assetPath.ui('map-markers'), { frameWidth: 16, frameHeight: 16 });
     for (const name of ['coin', 'title', 'logo']) if (hasAsset(assetPath.ui(name))) this.load.image(textureKey.ui(name), assetPath.ui(name));
-    for (const item of this.content.items.values()) {
-      if (hasAsset(assetPath.item(item.id))) this.load.image(textureKey.item(item.id), assetPath.item(item.id));
-    }
+    // item icons: one atlas when the build packed them (see vite.config.ts), else one file each
+    if (hasAsset(ITEM_ATLAS.json)) this.load.atlas(ITEM_ATLAS.key, assetPath.map(ITEM_ATLAS.png), assetPath.map(ITEM_ATLAS.json));
+    else
+      for (const item of this.content.items.values()) {
+        if (hasAsset(assetPath.item(item.id))) this.load.image(textureKey.item(item.id), assetPath.item(item.id));
+      }
     for (const crop of this.content.crops.values()) {
       if (hasAsset(assetPath.crop(crop.sprite))) this.load.spritesheet(textureKey.crop(crop.sprite), assetPath.crop(crop.sprite), { frameWidth: crop.frame[0], frameHeight: crop.frame[1] });
     }
@@ -140,6 +156,7 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     if (this.failed) return;
     try {
+      splitItemAtlas(this);
       const maps = this.content.world.maps.map((m): LoadedMap => {
         const json = this.cache.json.get(`map:${m.id}`) as LoadedMap['json'] | undefined;
         if (!json) throw new Error(`missing map file ${m.file}`);
