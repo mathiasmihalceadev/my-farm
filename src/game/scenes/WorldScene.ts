@@ -32,6 +32,8 @@ import {
   type MapSource,
   type WorldObject,
   isFighting,
+  objectsOf,
+  spotOf,
 } from '../../sim';
 import { effectsVolume, playSfx, setLoopVolume, type AudioDirector } from '../audio';
 import { textureKey, type CharacterSheet } from '../assets';
@@ -380,10 +382,27 @@ export class WorldScene extends Phaser.Scene {
       }),
       ev.on('enemyAlerted', (e) => {
         this.enemies?.alerted(e.id);
-        const s = { 'enemy.boar': 'sfx_boar', 'enemy.viper': 'sfx_hiss' }[e.enemy];
+        const s = { 'enemy.boar': 'sfx_boar', 'enemy.viper': 'sfx_hiss', 'enemy.old-bear': 'sfx_bear' }[e.enemy];
         if (s) playSfx(this, s, 0.6);
       }),
-      ev.on('enemyAttack', (e) => e.enemy === 'enemy.boar' && playSfx(this, 'sfx_boar', 0.8)),
+      ev.on('enemyAttack', (e) => {
+        if (e.enemy === 'enemy.boar') playSfx(this, 'sfx_boar', 0.8);
+        if (e.enemy === 'enemy.old-bear') {
+          playSfx(this, 'sfx_bear', 0.9);
+          if (e.kind === 'swipe') this.cameras.main.shake(160, 0.006);
+        }
+      }),
+      // the story (v0.4)
+      ev.on('bossStarted', () => {
+        playSfx(this, 'sfx_bear_roar', 0.9);
+        this.cameras.main.shake(260, 0.005);
+      }),
+      ev.on('bossEnded', (e) => e.beaten && playSfx(this, 'sfx_task', 0.8)),
+      ev.on('pageFound', (e) => !e.quiet && playSfx(this, 'sfx_page', 0.7)),
+      ev.on('spotSearched', (e) => {
+        playSfx(this, 'sfx_search', 0.6);
+        this.burst({ x: e.tile.x * 16 + 8, y: e.tile.y * 16 }, 0xe8d8a8, 6);
+      }),
       ev.on('playerHurt', () => {
         this.hurtUntil = this.time.now + this.content.balance.health.invulnerableSeconds * 1000;
         this.cameras.main.shake(140, 0.004);
@@ -959,6 +978,24 @@ export class WorldScene extends Phaser.Scene {
     this.tweens.add({ targets, x: x + 1, duration: 45, yoyo: true, repeat: 1, onComplete: () => targets.forEach((t) => t.setX(x)) });
   }
 
+  private nextGlint = 0;
+
+  /** Now and then a glint over a spot not yet searched, near the farmer: something is there. */
+  private glintSpots(time: number): void {
+    if (time < this.nextGlint) return;
+    this.nextGlint = time + 900;
+    const p = this.sim.state.player;
+    const near = objectsOf(this.sim, p.mapId).filter((o) => {
+      const s = spotOf(this.sim, p.mapId, o);
+      return s && !s.searched && Math.abs(o.x - p.x) < 220 && Math.abs(o.y - p.y) < 140;
+    });
+    if (!near.length) return;
+    const o = near[Math.floor(Math.random() * near.length)]!;
+    const def = this.content.objects.get(o.type);
+    const h = def ? def.size[1] : 16;
+    this.fxOnce('fx/hit', o.x + (Math.random() - 0.5) * 10, o.y - h * (0.35 + Math.random() * 0.3), 3, 360);
+  }
+
   /** A short effect played once in the world (a hit spark, a puff of dust). */
   private fxOnce(sheet: string, x: number, y: number, frames: number, ms: number): void {
     const key = textureKey.sprite(sheet);
@@ -1175,6 +1212,7 @@ export class WorldScene extends Phaser.Scene {
     this.npcs?.sync(time);
     this.wild?.sync(time, delta);
     this.enemies?.sync(time);
+    this.glintSpots(time);
     (this.registry.get(REG.audio) as AudioDirector | undefined)?.tick(delta);
     this.syncPlayer();
     this.drawTarget();
@@ -1294,7 +1332,9 @@ export class WorldScene extends Phaser.Scene {
     if (!row) return false;
     this.heading = null;
     const side = p.facing === 'left' || p.facing === 'right';
-    const key = `farmer.${row}-${side ? 'right' : p.facing}`;
+    let key = `farmer.${row}-${side ? 'right' : p.facing}`;
+    // until the bow rows are drawn (sheet 22), the bow borrows the sling's pull and release
+    if (row === 'bow' && !this.anims.exists(key)) key = `farmer.sling-${side ? 'right' : p.facing}`;
     this.player.setFlipX(p.facing === 'left');
     if (this.anims.exists(key) && this.player.anims.currentAnim?.key !== key) this.player.play({ key, duration: seconds * 1000, repeat: 0 });
     this.player.anims.timeScale = 1;

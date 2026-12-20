@@ -103,6 +103,7 @@ export const BalanceSchema = z.object({
     saplingKit: z.array(itemCount),
     placeableKit: z.array(itemCount),
     weaponKit: z.array(itemCount),
+    storyKit: z.array(itemCount),
     /** Coins added by the developer menu. */
     money: z.number().int().positive(),
   }),

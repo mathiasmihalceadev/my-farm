@@ -11,6 +11,7 @@ import { DialogView } from '../ui/dialogView';
 import { FishingView } from '../ui/fishingView';
 import { MapView } from '../ui/mapView';
 import { BookView } from '../ui/bookView';
+import { JournalView } from '../ui/journalView';
 import { InventoryView } from '../ui/inventoryView';
 import { SettingsView } from '../ui/settingsView';
 import { ShopView } from '../ui/shopView';
@@ -79,6 +80,9 @@ export class UIScene extends Phaser.Scene {
   private chest!: ChestView;
   private map!: MapView;
   private book!: BookView;
+  private diary!: JournalView;
+  /** The boss's health bar across the top of the screen while a fight is on. */
+  private bossBar: { id: number; enemy: string; root: Phaser.GameObjects.Container; fill: Phaser.GameObjects.Rectangle; lost: Phaser.GameObjects.Rectangle; width: number; shown: number } | null = null;
   /** The "press B" hint is shown once, at the first encyclopedia entry. */
   private bookHinted = false;
   private cooking!: CookingView;
@@ -140,6 +144,7 @@ export class UIScene extends Phaser.Scene {
     this.chest = new ChestView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.map = new MapView(kit, this.sim, this.i18n, this.content);
     this.book = new BookView(kit, this.sim, this.i18n, this.content);
+    this.diary = new JournalView(kit, this.sim, this.i18n, this.content);
     this.cooking = new CookingView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.talk = new DialogView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.fishing = new FishingView(kit, this.sim, (x, y) => {
@@ -173,6 +178,12 @@ export class UIScene extends Phaser.Scene {
       const other = this.openPanel();
       if (other && other !== this.book) return;
       this.book.toggle();
+    });
+    kb.addKey(K.J).on('down', () => {
+      if (this.menuOpen || this.dialog.visible || this.sleeping || this.talk.isOpen) return;
+      const other = this.openPanel();
+      if (other && other !== this.diary) return;
+      this.diary.toggle();
     });
     kb.addKey(K.M).on('down', () => {
       if (this.menuOpen || this.dialog.visible || this.sleeping || this.talk.isOpen) return;
@@ -221,6 +232,39 @@ export class UIScene extends Phaser.Scene {
       this.sim.events.on('curedOf', () => this.showNotice(this.i18n.t('notice.cured'))),
       this.sim.events.on('playerFainted', () => this.showNotice(this.i18n.t('notice.fainted'))),
       this.sim.events.on('nestStirred', () => this.showNotice(this.i18n.t('notice.nestStirred'))),
+      // the story (v0.4)
+      // a page is usually found with something else (a place, a spot): its notice comes after that one
+      this.sim.events.on('pageFound', (e) => {
+        if (e.quiet) return;
+        const title = this.i18n.t(`journal.page.${e.page.replace(/^page\./, '')}.title` as I18nKey);
+        this.time.delayedCall(2400, () => this.showNotice(this.i18n.t('notice.pageFound', { title })));
+      }),
+      this.sim.events.on('chapterCompleted', (e) =>
+        this.time.delayedCall(3200, () => this.showNotice(this.i18n.t('notice.chapterDone', { chapter: this.i18n.t(`journal.chapter.${e.chapter}` as I18nKey) }))),
+      ),
+      this.sim.events.on('swampBlocked', () => this.showNotice(this.i18n.t('notice.needBoots'))),
+      this.sim.events.on('obstacleResisted', (e) => {
+        const hint = this.content.obstacles.get(e.type)?.hint;
+        if (hint) this.showNotice(this.i18n.t(hint as I18nKey));
+      }),
+      this.sim.events.on('spotSearched', (e) => {
+        const spot = this.i18n.t(`spots.${e.kind}` as I18nKey);
+        const things = e.items.filter((i) => this.content.items.get(i.item)?.category !== 'page').map((i) => `${i.count}× ${this.i18n.t(`items.${i.item}` as I18nKey)}`);
+        if (e.money > 0) things.push(`${e.money}`);
+        // (a page found there has its own notice, after this one)
+        this.showNotice(things.length ? this.i18n.t('notice.spotFound', { spot, items: things.join(', ') }) : this.i18n.t('notice.spotNothing', { spot }));
+      }),
+      this.sim.events.on('spotEmpty', () => this.showNotice(this.i18n.t('notice.spotEmpty'))),
+      this.sim.events.on('bossStarted', (e) => {
+        this.showBossBar(e.id, e.enemy);
+        this.showNotice(this.i18n.t('notice.bossStarted', { boss: this.i18n.t(`enemy.${e.enemy}` as I18nKey) }));
+      }),
+      this.sim.events.on('bossTired', () => this.showNotice(this.i18n.t('notice.bossTired'))),
+      this.sim.events.on('bossEnded', (e) => {
+        this.hideBossBar();
+        if (e.beaten) this.showNotice(this.i18n.t('notice.bossBeaten', { boss: this.i18n.t(`enemy.${e.enemy}` as I18nKey) }));
+        else if (e.retry) this.showNotice(this.i18n.t('notice.bossRetry'));
+      }),
       this.sim.events.on('selectionChanged', ({ index }) => {
         // the first time a weapon is picked up in this session, how to use it
         const stack = this.sim.state.inventory.slots[index];
@@ -371,6 +415,8 @@ export class UIScene extends Phaser.Scene {
       tasksOpen: () => this.tasksPanel.visible,
       mapOpen: () => this.map.isOpen,
       bookOpen: () => this.book.isOpen,
+      journalPage: () => this.diary.shown(),
+      bossBar: () => (this.bossBar ? { enemy: this.bossBar.enemy, fill: this.bossBar.shown } : null),
       cookingOpen: () => this.cooking.isOpen,
       talkOpen: () => this.talk.isOpen,
       talkText: () => (this.talk.isOpen ? this.talk.text : ''),
@@ -448,7 +494,7 @@ export class UIScene extends Phaser.Scene {
 
   /** The open menu panel (shop, chest or inventory), if any. */
   private openPanel(): Panel | undefined {
-    return [this.talk, this.map, this.book, this.shop, this.chest, this.cooking, this.inventory].find((p) => p.isOpen);
+    return [this.talk, this.map, this.book, this.diary, this.shop, this.chest, this.cooking, this.inventory].find((p) => p.isOpen);
   }
 
   /** True if the pointer is over UI that takes the click (the world then ignores it). */
@@ -497,6 +543,39 @@ export class UIScene extends Phaser.Scene {
     this.poisonIcon = this.add.image(x - 3, hy + 7, textureKey.ui('status'), 0).setOrigin(1, 0.5).setVisible(false);
     this.savedToast = this.text(x + w - 2, my + 18, this.i18n.t('hud.saved'), 7, '#faf3dc').setOrigin(1, 0).setStroke('#3a2414', 3).setVisible(false);
     this.refreshHud();
+  }
+
+  /** A wide wooden bar across the top: the boss's name and what is left of its strength. */
+  private showBossBar(id: number, enemy: string): void {
+    this.hideBossBar();
+    const width = 200;
+    const x = Math.round((GAME_WIDTH - width) / 2);
+    const y = 18;
+    const back = this.add.rectangle(x - 3, y - 3, width + 6, 12, 0x3a2414).setOrigin(0).setStrokeStyle(1, 0xc8a46a);
+    const lost = this.add.rectangle(x, y, width, 6, 0xc89a3a).setOrigin(0);
+    const fill = this.add.rectangle(x, y, width, 6, 0xc03a2a).setOrigin(0);
+    const name = this.text(GAME_WIDTH / 2, y - 13, this.i18n.t(`enemy.${enemy}` as I18nKey), 8, '#faf3dc').setOrigin(0.5, 0).setStroke('#3a2414', 3);
+    const root = this.add.container(0, 0, [back, lost, fill, name]).setDepth(60);
+    this.bossBar = { id, enemy, root, fill, lost, width, shown: 1 };
+  }
+
+  private hideBossBar(): void {
+    this.bossBar?.root.destroy();
+    this.bossBar = null;
+  }
+
+  private refreshBossBar(): void {
+    const b = this.bossBar;
+    if (!b) return;
+    const e = this.sim.state.enemies.actors.find((a) => a.id === b.id);
+    const def = this.content.enemies.byId.get(b.enemy);
+    if (!e || !def) return this.hideBossBar();
+    const share = Math.max(0, e.hp / def.hp);
+    b.shown = share;
+    b.fill.setSize(Math.max(0, Math.round(b.width * share)), 6);
+    // the ochre part shows what was just lost, then follows down
+    const lostW = Math.max(b.fill.width, b.lost.width - 1.2);
+    b.lost.setSize(lostW, 6);
   }
 
   /** Hearts: full, half or empty images; they flash after a hit. */
@@ -567,6 +646,7 @@ export class UIScene extends Phaser.Scene {
     }
 
     this.refreshHearts();
+    this.refreshBossBar();
 
     const g = this.energyBar;
     const bx = this.energyLabel.x + 30;
@@ -680,7 +760,7 @@ export class UIScene extends Phaser.Scene {
     }
     const h = ry - y + 6;
     this.journalRect = { x, y, w, h };
-    this.journal.add([this.panel(x, y, w, h), this.text(x + 6, y + 4, this.i18n.t('journal.title'), 9), ...rows]);
+    this.journal.add([this.panel(x, y, w, h), this.text(x + 6, y + 4, this.i18n.t('quests.title'), 9), ...rows]);
   }
 
   /** "300 coins, 2× Quartz". */
@@ -875,6 +955,11 @@ export class UIScene extends Phaser.Scene {
       { label: () => this.i18n.t('debug.spawnBoar'), run: () => this.sim.dispatch({ type: 'debugSpawnEnemy', enemy: 'enemy.boar', dx: 72 }) },
       { label: () => this.i18n.t('debug.spawnViper'), run: () => this.sim.dispatch({ type: 'debugSpawnEnemy', enemy: 'enemy.viper', dx: 56 }) },
       { label: () => this.i18n.t('debug.healthFull'), run: () => this.sim.dispatch({ type: 'debugSetHealth', value: this.sim.state.health.max }) },
+      // the story (v0.4)
+      { label: () => this.i18n.t('debug.storyKit'), run: () => this.sim.dispatch({ type: 'debugGiveItems', items: this.content.balance.debug.storyKit }) },
+      { label: () => this.i18n.t('debug.toHunter'), run: () => this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.east-house' }) },
+      { label: () => this.i18n.t('debug.toDen'), run: () => this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.bear-den' }) },
+      { label: () => this.i18n.t('debug.allPages'), run: () => this.content.story.pages.forEach((p) => this.sim.dispatch({ type: 'debugGivePage', page: p.id })) },
     ];
     // columns: the hotbar keys, then Shift + the same keys, then mouse-only items
     const x = 6;

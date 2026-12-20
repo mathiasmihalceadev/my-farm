@@ -130,6 +130,11 @@ export class BootScene extends Phaser.Scene {
     if (hasAsset(assetPath.sprite('fx/fish-shadow'))) this.load.image(textureKey.sprite('fx/fish-shadow'), assetPath.sprite('fx/fish-shadow'));
     // combat: things in flight, hearts and conditions
     for (const name of ['weapons/stone', 'weapons/arrow']) if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
+    // the journal's ink sketches (v0.4)
+    for (const p of this.content.story.pages) {
+      const name = `journal/${p.sketch}`;
+      if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
+    }
     if (hasAsset(assetPath.ui('hearts'))) this.load.spritesheet(textureKey.ui('hearts'), assetPath.ui('hearts'), { frameWidth: 12, frameHeight: 11 });
     if (hasAsset(assetPath.ui('status'))) this.load.spritesheet(textureKey.ui('status'), assetPath.ui('status'), { frameWidth: 12, frameHeight: 12 });
     // conversations: the box, the name plate, the arrow, quest marks over heads, friendship hearts, portraits

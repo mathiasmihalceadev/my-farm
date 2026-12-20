@@ -227,6 +227,7 @@ describe('the Old Bear', () => {
     const day = sim.state.time.day;
     const start = { ...b.retryAt! };
     sim.state.health.current = 1;
+    sim.state.health.invulnerable = 0;
     b.mode = 'attack';
     b.attackIx = -1;
     b.dir = { x: 0, y: 1 };

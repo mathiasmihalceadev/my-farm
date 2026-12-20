@@ -177,7 +177,10 @@ export class RegionShape {
     const band = this.swampBand(x)!;
     if (y >= band.top && y <= band.bottom) return true;
     if (y > band.top || y < this.height * sw.north) return false;
-    return fbm(this.seed + 47, x * sw.scale, y * sw.scale, 3) >= sw.threshold;
+    // patches thin out towards the stream, so none ends in a straight line along its bank
+    let near = 0;
+    while (near < 8 && this.eastOfStream(x - near - 1, y)) near++;
+    return fbm(this.seed + 47, x * sw.scale, y * sw.scale, 3) >= sw.threshold + (8 - near) * 0.04;
   }
 
   /** North of the swamp's strip, on the east bank: the swamp district (the bear's den, the drowned tower). */

@@ -456,6 +456,14 @@ export function createEnemiesSystem(): System {
           calmDown(e, def);
           break;
         }
+        // a boss keeps to its arena: past its edge it turns back towards its den
+        if (def.boss && Math.hypot(e.x - e.homeX, e.y - e.homeY) > def.boss.arena * TILE - 16) {
+          const hx = e.homeX - e.x;
+          const hy = e.homeY - e.y;
+          const hl = Math.hypot(hx, hy) || 1;
+          move(e, def, map, (hx / hl) * def.speed * dt, (hy / hl) * def.speed * dt);
+          break;
+        }
         move(e, def, map, toPlayer.x * def.speed * dt, toPlayer.y * def.speed * dt);
         break;
       }
@@ -480,7 +488,12 @@ export function createEnemiesSystem(): System {
         }
         let reachPoint: { x: number; y: number };
         if (k === 'charge' || k === 'sting') {
-          const ok = move(e, def, map, e.dir.x * atk.speed * dt, e.dir.y * atk.speed * dt);
+          let ok = move(e, def, map, e.dir.x * atk.speed * dt, e.dir.y * atk.speed * dt);
+          // a boss's charge ends at the edge of its arena, as if against a wall
+          if (def.boss && Math.hypot(e.x - e.homeX, e.y - e.homeY) > def.boss.arena * TILE - 8) ok = false;
+          // what it runs into on the way is hit, even if it stops right there
+          const c = centre(e, def);
+          if (!ok && Math.hypot(pc.x - c.x, pc.y - c.y) < def.radius + 7) hurtPlayer(ctx, hit, e.type, me, def.poison ?? 0);
           // a charging boar that runs into a tree is stunned for longer (a boss tires at once)
           if (!ok && k === 'charge') {
             if (def.boss) {

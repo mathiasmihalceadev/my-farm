@@ -603,5 +603,10 @@
   "journal.page.lost.title": "The lost page",
   "journal.page.lost.text": "The wind tore this page from me and I found it in a hollow tree. The village's old treasure is buried where the whole map shows. Its pieces are around the Codru: one in the sheepfold, one in the cave, one at the iele's ring, and the forester has one.",
   "journal.page.bear.title": "The Old Bear",
-  "journal.page.bear.text": "The bear has calmed down. He was guarding his den from something that passed this way on the night of the vanishing: the tracks lead north, to the village bell tower. In the den I found the hunter's bow; take it, you will need it. The village is further than I thought."
+  "journal.page.bear.text": "The bear has calmed down. He was guarding his den from something that passed this way on the night of the vanishing: the tracks lead north, to the village bell tower. In the den I found the hunter's bow; take it, you will need it. The village is further than I thought.",
+  "quests.title": "Requests",
+  "debug.storyKit": "Boots, bow, sickle",
+  "debug.toHunter": "To the hunter's house",
+  "debug.toDen": "To the bear's den",
+  "debug.allPages": "All pages"
 }

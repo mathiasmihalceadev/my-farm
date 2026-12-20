@@ -38,6 +38,8 @@ declare module '../../core/types' {
     fastTravel: { place: string };
     /** At the abandoned camp in the evening: sleep there (the day starts there, no save). */
     campSleep: { place: string };
+    /** Developer menu and tests: stand just in front of a place. */
+    debugGoToPlace: { place: string };
   }
   interface EventMap {
     /** A place needs a yes from the player (repair for materials, travel home, sleep at the camp). */
@@ -384,6 +386,15 @@ export function createPlacesSystem(): System {
       ctx.state.places = { at: {}, visited: [], repaired: [], nightDay: {}, relics: [], relicsDone: false };
       ctx.events.on('mapRegenerated', ({ mapId }) => {
         for (const [id, at] of Object.entries(ctx.state.places.at)) if (at.mapId === mapId) delete ctx.state.places.at[id];
+      });
+
+      ctx.commands.register('debugGoToPlace', ({ place }) => {
+        const at = ctx.state.places.at[place];
+        const o = at && objectById(ctx, at.mapId, at.objectId);
+        if (!at || !o) return reject('unknownPlace');
+        const f = frontOf(at.mapId, o);
+        moveToMap(ctx, at.mapId, f.x, f.y, 'up');
+        return OK;
       });
 
       ctx.events.on('tileInteracted', ({ mapId, tile, outcome }) => {

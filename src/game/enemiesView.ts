@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { Enemy, Simulation } from '../sim';
+import type { EnemyDef } from '../content';
 import { textureKey, type CharacterSheet } from './assets';
 import { DEPTH } from './config';
 
@@ -74,7 +75,9 @@ export class EnemiesView {
         };
         this.views.set(e.id, v);
       }
-      this.pose(v, e, def.rows, time);
+      // an attack of its own may have its own poses (a bear rears up before a swipe)
+      const atk = (e.attackIx ?? -1) >= 0 ? def.attacks[e.attackIx!] : undefined;
+      this.pose(v, e, { ...def.rows, windup: atk?.rows.windup ?? def.rows.windup, attack: atk?.rows.attack ?? def.rows.attack }, time);
       const lift = def.flies ? 10 + Math.round(Math.sin(time / 120 + e.id) * 1.5) : 0;
       const x = Math.round(e.x);
       const y = Math.round(e.y);
@@ -84,8 +87,8 @@ export class EnemiesView {
       const warn = e.mode === 'windup' && Math.floor(time / 90) % 2 === 0;
       if (time < v.flashUntil || warn) v.sprite.setTintFill(warn ? 0xfff2c0 : 0xffffff);
       else v.sprite.clearTint();
-      // health bar once hurt
-      const hurt = e.hp < def.hp && e.mode !== 'dead';
+      // health bar once hurt (a boss has its own, on the screen)
+      const hurt = e.hp < def.hp && e.mode !== 'dead' && !def.boss;
       const top = y - lift - v.sprite.height - 3;
       v.barBack.setVisible(hurt).setPosition(x, top).setDepth(DEPTH.rain - 2);
       v.bar.setVisible(hurt).setPosition(x - 6, top).setDepth(DEPTH.rain - 1).setSize(Math.max(1, Math.round((12 * e.hp) / def.hp)), 1);
@@ -100,10 +103,12 @@ export class EnemiesView {
     this.syncShots();
   }
 
-  private pose(v: EnemyView, e: Enemy, rows: { idle: string; walk?: string | undefined; windup?: string | undefined; attack?: string | undefined; hit?: string | undefined; dead?: string | undefined; eat?: string | undefined }, time: number): void {
+  private pose(v: EnemyView, e: Enemy, rows: EnemyDef['rows'], time: number): void {
     const moving = e.mode === 'wander' || e.mode === 'approach' || e.mode === 'leave';
     const row =
       e.mode === 'dead' ? (rows.dead ?? rows.idle)
+      : e.mode === 'calm' ? (rows.calm ?? rows.dead ?? rows.idle)
+      : e.mode === 'tired' ? (rows.tired ?? rows.idle)
       : e.mode === 'hurt' ? (rows.hit ?? rows.idle)
       : e.mode === 'windup' ? (rows.windup ?? rows.idle)
       : e.mode === 'attack' ? (rows.attack ?? rows.walk ?? rows.idle)
@@ -114,7 +119,8 @@ export class EnemiesView {
     const s = v.sprite;
     // side rows face right; everything else (idle-down, a hit, a body) is mirrored by the facing too
     s.setFlipX(e.facing === 'left');
-    if (s.anims.currentAnim?.key !== key && this.scene.anims.exists(key)) s.play({ key, repeat: e.mode === 'dead' || e.mode === 'hurt' ? 0 : -1 }, true);
+    const once = e.mode === 'dead' || e.mode === 'hurt' || e.mode === 'calm';
+    if (s.anims.currentAnim?.key !== key && this.scene.anims.exists(key)) s.play({ key, repeat: once ? 0 : -1 }, true);
   }
 
   private syncShots(): void {

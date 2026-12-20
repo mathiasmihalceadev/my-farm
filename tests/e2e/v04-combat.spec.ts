@@ -63,7 +63,8 @@ test('v0.4 stage 1: craft a club, fight a boar in the Codru, roll away and take 
 
   // a second boar charges: the hearts go down
   await page.waitForTimeout(800);
-  await run(page, 'sim.state.health.invulnerable = 0; sim.dispatch({ type: "debugSpawnEnemy", enemy: "enemy.boar", dx: 40, dy: 0 });');
+  // (it is already charging, right beside him: no tree between them can stop it)
+  await run(page, 'sim.state.health.invulnerable = 0; sim.dispatch({ type: "debugSpawnEnemy", enemy: "enemy.boar", dx: -18, dy: 0 }); const e = sim.state.enemies.actors[sim.state.enemies.actors.length - 1]; Object.assign(e, { mode: "attack", dir: { x: 1, y: 0 }, timer: 0.6, attackIx: -1 });');
   await expect.poll(() => run(page, 'return sim.state.health.current;'), { timeout: 10_000 }).toBeLessThan(10);
 
   expect(errors).toEqual([]);

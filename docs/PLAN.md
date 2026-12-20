@@ -225,3 +225,14 @@ and the last boss frees everyone, grandfather included. Six stages.
 - Accepted when: unit tests for health, weapons, enemies, spawning and nests; a browser test crafting a club,
   killing a boar, rolling and taking a hit.
 
+## Stage 2 — The story and the zones (on `v0.4-stage2`)
+- Grandfather's journal (J): pages found in the world go into it; chapters 1 and 2 have six pages.
+- The swamp across the east bank (world generator 6): only swamp boots wade through it.
+- Barriers: the thorn ring round the ancient oak (copper sickle). The bridge stays south of the swamp.
+- The hunter's house (boots and a page), the bear's den beyond the swamp.
+- A searchable spot in each 32×32 square of the Codru (houses, sheds, hollow trees, stones, cold camps).
+- The first boss, the Old Bear: charges and swipes, tires after each series, calms down when beaten
+  (bow, arrows, its claw, the next page); fainting in the arena means a retry, nothing lost.
+- Accepted when: unit tests for the journal, the swamp and boots, the thorn ring, spots and the bear;
+  a browser test reading the journal, finding a page, crossing the swamp and calming the bear.
+

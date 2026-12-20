@@ -20,6 +20,10 @@ export interface GameHook {
   /** The map (M) is open. */
   mapOpen: () => boolean;
   bookOpen: () => boolean;
+  /** The journal page shown, '' when the journal is closed. */
+  journalPage: () => string;
+  /** The boss bar: whose, and the share of strength left; null when no fight is on. */
+  bossBar: () => { enemy: string; fill: number } | null;
   cookingOpen: () => boolean;
   talkOpen: () => boolean;
   /** The line of the open conversation (in full, even while it is typed out). */

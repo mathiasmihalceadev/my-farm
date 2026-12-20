@@ -297,6 +297,28 @@
         "item": "dish.herbal-tea",
         "count": 3
       }
+    ],
+    "storyKit": [
+      {
+        "item": "gear.swamp-boots",
+        "count": 1
+      },
+      {
+        "item": "weapon.bow",
+        "count": 1
+      },
+      {
+        "item": "item.arrow",
+        "count": 40
+      },
+      {
+        "item": "tool.scythe-copper",
+        "count": 1
+      },
+      {
+        "item": "weapon.sword-iron",
+        "count": 1
+      }
     ]
   },
   "farming": {

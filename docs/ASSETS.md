@@ -152,3 +152,19 @@ public/assets/
 - Audio: `sfx_swing`, `sfx_sling`, `sfx_hit`, `sfx_hurt`, `sfx_roll`, `sfx_boar`, `sfx_hiss`, `sfx_enemy_down`,
   `sfx_crunch` (`tools/art/make_audio_v04_combat.py`).
 
+## The story and the zones (v0.4 stage 2)
+
+PLACEHOLDERS until Gemini sheets 19–23 (see the "Prompturi Gemini – v0.4" doc); each carries the magenta
+marker and is listed in `public/assets/placeholders.json`.
+
+- `sprites/enemy/old-bear.png` + `.json`: 64×48 frames; rows `idle-down`, `idle-up`, `walk-right`,
+  `charge-right`, `angry-right`, `rear-right`, `swipe-right`, `tired-right`, `hit`, `calm` (sheet 19).
+- `sprites/places/`: `bear-den` (80×64), `house-abandoned` (64×64), `shed-ruin` (48×48), `hollow-tree`
+  (32×48), `stone-pile` (32×32), `camp-cold` (32×32) (sheets 19 and 21).
+- `sprites/codru/thorn-hedge.png` (16×32, tiles left to right) and `thorn-cut.png` (16×16) (sheet 21).
+- `sprites/journal/<sketch>.png`: 56×40 ink sketches for the journal pages (`house`, `stana`, `iele`,
+  `bridge`, `map`, `bear`), drawn at screen pixels on the book's paper (sheet 23).
+- Item icons: `page.*`, `gear.swamp-boots`, `product.bear-claw`, `product.bear-fur` (sheets 19, 20, 23).
+- Ground tiles 175–192: `swamp-<mask>` (property `swamp`) and `mud`, `mud-2` (sheet 20 textures).
+- Audio: `sfx_bow`, `sfx_bear`, `sfx_bear_roar`, `sfx_page`, `sfx_search` (`tools/art/make_audio_v04_story.py`).
+

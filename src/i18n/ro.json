@@ -603,5 +603,10 @@
   "journal.page.lost.title": "Pagina pierdută",
   "journal.page.lost.text": "Vântul mi-a smuls pagina asta și am găsit-o într-o scorbură. Comoara veche a satului e îngropată unde arată harta întreagă. Bucățile hărții sunt prin Codru: una în stână, una în peșteră, una la cercul ielelor, iar una o are pădurarul.",
   "journal.page.bear.title": "Ursul bătrân",
-  "journal.page.bear.text": "Ursul s-a liniștit. Păzea bârlogul de ceva care a trecut pe aici în noaptea dispariției: urmele duc spre miazănoapte, la clopotnița satului. În bârlog am găsit arcul vânătorului; ia-l, o să-ți trebuiască. Satul e mai departe decât credeam."
+  "journal.page.bear.text": "Ursul s-a liniștit. Păzea bârlogul de ceva care a trecut pe aici în noaptea dispariției: urmele duc spre miazănoapte, la clopotnița satului. În bârlog am găsit arcul vânătorului; ia-l, o să-ți trebuiască. Satul e mai departe decât credeam.",
+  "quests.title": "Cereri",
+  "debug.storyKit": "Cizme, arc, seceră",
+  "debug.toHunter": "La casa vânătorului",
+  "debug.toDen": "La bârlogul ursului",
+  "debug.allPages": "Toate paginile"
 }
