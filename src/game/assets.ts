@@ -16,6 +16,8 @@ export const assetPath = {
   item: (id: string) => `${ASSET_ROOT}items/${id}.png`,
   /** HUD and menu pieces. */
   ui: (name: string) => `${ASSET_ROOT}ui/${name}.png`,
+  /** Dialogue portrait: 48x48 frames neutral, happy, worried. */
+  portrait: (name: string) => `${ASSET_ROOT}ui/portraits/${name}.png`,
 };
 
 const available = new Set(manifest);
@@ -43,6 +45,7 @@ export const textureKey = {
   item: (id: string) => `item:${id}`,
   crop: (name: string) => `crop:${name}`,
   ui: (name: string) => `ui:${name}`,
+  portrait: (name: string) => `portrait:${name}`,
   /** Placed path tile drawn as an image when the tileset has no tile for it. */
   floor: (tile: string) => `floor:${tile}`,
 };
@@ -57,8 +60,8 @@ export const CharacterSheetSchema = z.object({
   frame: z.tuple([z.number().int().positive(), z.number().int().positive()]),
   fps: z.object({ walk: z.number().positive(), tool: z.number().positive() }).partial().default({}),
   mirrorLeft: z.boolean().default(false),
-  /** Directional rows (`walk-down`) or one-shot rows without a facing (`harvest`, `eat`, `sleep`). */
-  rows: z.array(z.string().regex(/^[a-z]+(-(down|up|right|left))?$/)).min(1),
+  /** Directional rows (`walk-down`, diagonal `walk-downright`) or one-shot rows without a facing (`harvest`, `eat`, `sleep`). */
+  rows: z.array(z.string().regex(/^[a-z]+(-(down|up)?(right|left)|-down|-up)?$/)).min(1),
 });
 export type CharacterSheet = z.infer<typeof CharacterSheetSchema>;
 

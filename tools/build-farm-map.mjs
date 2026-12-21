@@ -377,6 +377,38 @@ for (let y = 1; y < H - 1; y++)
     }
   }
 
+// ---- v0.3: the north trail leads into the Codru (world.json links). Added last, so every ID above stays.
+collision[idx(OX + 17, 0)] = 0;
+zone('entry', 'from-codru', OX + 17, 2, 1, 1);
+// The pond: lily pads on calm water (a tile from the bank), a floating log, cattails and rocks
+// in the water along the bank, reeds on the shore. Appended last, so earlier object IDs stay.
+{
+  // (runs before the edge pass below, so the pond is still plain `water` here)
+  const W_ = gidOf('water');
+  const isW = (x, y) => inWorld(x, y) && ground[idx(x, y)] === W_;
+  const calm = (x, y) => isW(x, y) && isW(x + 1, y) && isW(x - 1, y) && isW(x, y + 1) && isW(x, y - 1);
+  const used = new Set();
+  const lilies = ['object.lily', 'object.lily-pink', 'object.lily-white', 'object.lily-cluster'];
+  let logPlaced = false;
+  for (let y = 1; y < H - 1; y++)
+    for (let x = 1; x < W - 1; x++) {
+      const r = rnd2();
+      const k = rnd2();
+      if (used.has(idx(x, y))) continue;
+      if (calm(x, y)) {
+        if (!logPlaced && calm(x + 1, y) && r < 0.12) {
+          // the log's footprint is two tiles: its anchor sits between them
+          addObject({ id: nextId++, name: '', type: 'object.log-floating', x: (x + 1) * T, y: (y + 1) * T, width: 0, height: 0, point: true, rotation: 0, visible: true });
+          used.add(idx(x + 1, y));
+          logPlaced = true;
+        } else if (r < 0.3) place(lilies[Math.floor(k * lilies.length)], x, y);
+      } else if (isW(x, y)) {
+        if (r < 0.22) place(k < 0.3 ? 'object.cattail-big' : 'object.cattail', x, y);
+        else if (r < 0.3) place(k < 0.5 ? 'object.water-rock' : 'object.water-rock-small', x, y);
+      } else if (ground[idx(x, y)] === gidOf('shore') && !owner[idx(x, y)] && !collision[idx(x, y)] && r < 0.3) place('object.reeds', x, y);
+    }
+}
+
 // Sort objects by anchor y so tools reading the file see draw order.
 objects.sort((a, b) => a.y - b.y || a.x - b.x);
 

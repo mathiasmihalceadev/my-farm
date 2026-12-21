@@ -953,6 +953,1928 @@
       "waterSource": true,
       "shadow": "silhouette",
       "fenceJoin": true
+    },
+    {
+      "id": "object.reeds",
+      "sprite": "reeds",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.lily",
+      "sprite": "lily",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.lily-pink",
+      "sprite": "water/lily-pink",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.lily-white",
+      "sprite": "water/lily-white",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.lily-cluster",
+      "sprite": "water/lily-cluster",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.cattail",
+      "sprite": "water/cattail",
+      "size": [
+        24,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.cattail-big",
+      "sprite": "water/cattail-big",
+      "size": [
+        40,
+        40
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.water-rock-small",
+      "sprite": "water/rock-small",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.water-rock",
+      "sprite": "water/rock",
+      "size": [
+        24,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.log-floating",
+      "sprite": "water/log",
+      "size": [
+        32,
+        24
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.tree-beech-old-1",
+      "sprite": "codru/tree-beech-old-1",
+      "size": [
+        80,
+        96
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        38,
+        9
+      ]
+    },
+    {
+      "id": "object.tree-beech-old-2",
+      "sprite": "codru/tree-beech-old-2",
+      "size": [
+        80,
+        96
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        38,
+        9
+      ]
+    },
+    {
+      "id": "object.tree-willow",
+      "sprite": "codru/tree-willow",
+      "size": [
+        64,
+        80
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        34,
+        8
+      ]
+    },
+    {
+      "id": "object.tree-hornbeam",
+      "sprite": "codru/tree-hornbeam",
+      "size": [
+        64,
+        80
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        24,
+        7
+      ]
+    },
+    {
+      "id": "object.tree-dead",
+      "sprite": "codru/tree-dead",
+      "size": [
+        64,
+        80
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        22,
+        6
+      ]
+    },
+    {
+      "id": "object.stump-big",
+      "sprite": "codru/stump-big",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        24,
+        6
+      ]
+    },
+    {
+      "id": "object.bush-hazel",
+      "sprite": "codru/bush-hazel",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        26,
+        6
+      ]
+    },
+    {
+      "id": "object.bramble",
+      "sprite": "codru/bramble",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        26,
+        6
+      ]
+    },
+    {
+      "id": "object.nettle",
+      "sprite": "codru/nettle",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false,
+      "sting": 2
+    },
+    {
+      "id": "object.nettle-tall",
+      "sprite": "codru/nettle-tall",
+      "size": [
+        16,
+        24
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false,
+      "sting": 3
+    },
+    {
+      "id": "object.fern",
+      "sprite": "codru/fern",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.fern-big",
+      "sprite": "codru/fern-big",
+      "size": [
+        32,
+        24
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.leaf-pile",
+      "sprite": "codru/leaf-pile",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.leaf-pile-big",
+      "sprite": "codru/leaf-pile-big",
+      "size": [
+        32,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.boulder-mossy",
+      "sprite": "codru/boulder-mossy",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -32,
+        "w": 32,
+        "h": 32
+      },
+      "shadow": [
+        30,
+        7
+      ]
+    },
+    {
+      "id": "object.rock-mossy",
+      "sprite": "codru/rock-mossy",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "object.river-stones",
+      "sprite": "codru/river-stones",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.log-fallen",
+      "sprite": "codru/log-fallen",
+      "size": [
+        64,
+        32
+      ],
+      "collision": {
+        "x": -32,
+        "y": -16,
+        "w": 64,
+        "h": 16
+      },
+      "shadow": [
+        58,
+        6
+      ]
+    },
+    {
+      "id": "object.tree-fallen",
+      "sprite": "codru/tree-fallen",
+      "size": [
+        64,
+        32
+      ],
+      "collision": {
+        "x": -32,
+        "y": -16,
+        "w": 64,
+        "h": 16
+      },
+      "shadow": [
+        56,
+        6
+      ]
+    },
+    {
+      "id": "object.clay-patch",
+      "sprite": "codru/clay-patch",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.burrow",
+      "sprite": "codru/burrow",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.forage-porcini",
+      "sprite": "codru/forage-porcini",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.forage-chanterelle",
+      "sprite": "codru/forage-chanterelle",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.forage-deathcap",
+      "sprite": "codru/forage-deathcap",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.forage-acorns",
+      "sprite": "codru/forage-acorns",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.forage-st-johns-wort",
+      "sprite": "codru/forage-st-johns-wort",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.forage-wild-garlic",
+      "sprite": "codru/forage-wild-garlic",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.forage-feather",
+      "sprite": "codru/forage-feather",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.forage-worms",
+      "sprite": "codru/forage-worms",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.forage-chamomile",
+      "sprite": "flowers/chamomile",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.blueberry-stage-0",
+      "sprite": "codru/bush-blueberry-stage-0",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.blueberry-stage-1",
+      "sprite": "codru/bush-blueberry-stage-1",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.blueberry-stage-2",
+      "sprite": "codru/bush-blueberry-stage-2",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        22,
+        6
+      ]
+    },
+    {
+      "id": "object.bush-blueberry",
+      "sprite": "codru/bush-blueberry",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        26,
+        6
+      ]
+    },
+    {
+      "id": "object.raspberry-stage-0",
+      "sprite": "codru/bush-raspberry-stage-0",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.raspberry-stage-1",
+      "sprite": "codru/bush-raspberry-stage-1",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.raspberry-stage-2",
+      "sprite": "codru/bush-raspberry-stage-2",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        22,
+        6
+      ]
+    },
+    {
+      "id": "object.bush-raspberry",
+      "sprite": "codru/bush-raspberry",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        26,
+        6
+      ]
+    },
+    {
+      "id": "object.hazel-stage-0",
+      "sprite": "codru/bush-hazel-stage-0",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.hazel-stage-1",
+      "sprite": "codru/bush-hazel-stage-1",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.hazel-stage-2",
+      "sprite": "codru/bush-hazel-stage-2",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        22,
+        6
+      ]
+    },
+    {
+      "id": "object.bush-hazel-nuts",
+      "sprite": "codru/bush-hazel-nuts",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        26,
+        6
+      ]
+    },
+    {
+      "id": "object.campfire",
+      "sprite": "cooking/campfire",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -14,
+        "w": 16,
+        "h": 12
+      },
+      "item": "place.campfire"
+    },
+    {
+      "id": "object.campfire-lit",
+      "sprite": "cooking/campfire-lit",
+      "size": [
+        32,
+        32
+      ],
+      "frames": 2,
+      "animation": {
+        "fps": 6
+      },
+      "collision": {
+        "x": -8,
+        "y": -14,
+        "w": 16,
+        "h": 12
+      },
+      "item": "place.campfire",
+      "light": true
+    },
+    {
+      "id": "object.oven",
+      "sprite": "cooking/oven",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -14,
+        "w": 32,
+        "h": 14
+      },
+      "item": "place.oven",
+      "shadow": [
+        26,
+        5
+      ],
+      "fenceJoin": true
+    },
+    {
+      "id": "object.oven-lit",
+      "sprite": "cooking/oven-lit",
+      "size": [
+        32,
+        32
+      ],
+      "frames": 2,
+      "animation": {
+        "fps": 5
+      },
+      "collision": {
+        "x": -16,
+        "y": -14,
+        "w": 32,
+        "h": 14
+      },
+      "item": "place.oven",
+      "shadow": [
+        26,
+        5
+      ],
+      "fenceJoin": true,
+      "light": true
+    },
+    {
+      "id": "object.merchant-stall",
+      "sprite": "places/merchant-stall",
+      "size": [
+        48,
+        48
+      ],
+      "collision": {
+        "x": -24,
+        "y": -14,
+        "w": 48,
+        "h": 14
+      },
+      "shadow": [
+        44,
+        6
+      ]
+    },
+    {
+      "id": "object.furnace",
+      "sprite": "cave/furnace",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -16,
+        "y": -14,
+        "w": 32,
+        "h": 14
+      },
+      "item": "place.furnace",
+      "shadow": [
+        28,
+        5
+      ],
+      "fenceJoin": true
+    },
+    {
+      "id": "object.furnace-lit",
+      "sprite": "cave/furnace-lit",
+      "size": [
+        32,
+        48
+      ],
+      "frames": 3,
+      "animation": {
+        "fps": 6
+      },
+      "collision": {
+        "x": -16,
+        "y": -14,
+        "w": 32,
+        "h": 14
+      },
+      "item": "place.furnace",
+      "shadow": [
+        28,
+        5
+      ],
+      "fenceJoin": true,
+      "light": true
+    },
+    {
+      "id": "object.fence-stone",
+      "sprite": "fence-stone-auto",
+      "size": [
+        16,
+        32
+      ],
+      "frames": 16,
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.fence-stone",
+      "connect": "fence"
+    },
+    {
+      "id": "object.gate-stone",
+      "sprite": "gate-stone",
+      "size": [
+        16,
+        32
+      ],
+      "frames": 4,
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.gate-stone",
+      "connect": "fence"
+    },
+    {
+      "id": "object.gate-stone-open",
+      "sprite": "gate-stone",
+      "size": [
+        16,
+        32
+      ],
+      "frames": 4,
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false,
+      "item": "place.gate-stone",
+      "connect": "fence"
+    },
+    {
+      "id": "object.lantern-iron",
+      "sprite": "decor/lantern-iron",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.lantern-iron",
+      "light": true,
+      "shadow": [
+        10,
+        4
+      ]
+    },
+    {
+      "id": "object.table-beech",
+      "sprite": "decor/table-beech",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "item": "place.table-beech",
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.chair-beech",
+      "sprite": "decor/chair-beech",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.chair-beech",
+      "shadow": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "object.bench-beech",
+      "sprite": "decor/bench-beech",
+      "size": [
+        32,
+        16
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "item": "place.bench-beech",
+      "shadow": [
+        28,
+        5
+      ]
+    },
+    {
+      "id": "object.shelf-beech",
+      "sprite": "decor/shelf-beech",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "item": "place.shelf-beech",
+      "shadow": [
+        28,
+        5
+      ]
+    },
+    {
+      "id": "object.troita",
+      "sprite": "places/troita",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -8,
+        "y": -14,
+        "w": 16,
+        "h": 12
+      },
+      "light": true,
+      "shadow": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "object.stana",
+      "sprite": "places/stana",
+      "size": [
+        160,
+        80
+      ],
+      "collision": {
+        "x": -80,
+        "y": -32,
+        "w": 160,
+        "h": 32
+      }
+    },
+    {
+      "id": "object.mill-ruin",
+      "sprite": "places/mill-ruin",
+      "size": [
+        96,
+        96
+      ],
+      "collision": {
+        "x": -48,
+        "y": -32,
+        "w": 96,
+        "h": 32
+      }
+    },
+    {
+      "id": "object.mill",
+      "sprite": "places/mill",
+      "size": [
+        96,
+        96
+      ],
+      "collision": {
+        "x": -48,
+        "y": -32,
+        "w": 96,
+        "h": 32
+      },
+      "frames": 3,
+      "animation": {
+        "fps": 4
+      }
+    },
+    {
+      "id": "object.bridge-broken",
+      "sprite": "places/bridge-broken-ew",
+      "size": [
+        64,
+        48
+      ],
+      "collision": {
+        "x": -32,
+        "y": -40,
+        "w": 64,
+        "h": 32
+      },
+      "solid": false,
+      "flat": true
+    },
+    {
+      "id": "object.bridge",
+      "sprite": "places/bridge-ew",
+      "size": [
+        64,
+        48
+      ],
+      "collision": {
+        "x": -32,
+        "y": -40,
+        "w": 64,
+        "h": 32
+      },
+      "solid": false,
+      "walkable": true,
+      "flat": true
+    },
+    {
+      "id": "object.cave-entrance",
+      "sprite": "places/cave-entrance",
+      "size": [
+        80,
+        64
+      ],
+      "collision": {
+        "x": -40,
+        "y": -32,
+        "w": 80,
+        "h": 32
+      }
+    },
+    {
+      "id": "object.oak-ancient",
+      "sprite": "places/oak-ancient",
+      "size": [
+        96,
+        112
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        60,
+        10
+      ]
+    },
+    {
+      "id": "object.fairy-ring",
+      "sprite": "places/fairy-ring",
+      "size": [
+        48,
+        32
+      ],
+      "collision": {
+        "x": -24,
+        "y": -24,
+        "w": 48,
+        "h": 24
+      },
+      "solid": false,
+      "light": true,
+      "flat": true
+    },
+    {
+      "id": "object.watchtower",
+      "sprite": "places/watchtower",
+      "size": [
+        48,
+        96
+      ],
+      "collision": {
+        "x": -24,
+        "y": -16,
+        "w": 48,
+        "h": 16
+      },
+      "shadow": [
+        40,
+        6
+      ]
+    },
+    {
+      "id": "object.camp",
+      "sprite": "places/camp",
+      "size": [
+        96,
+        64
+      ],
+      "collision": {
+        "x": -20,
+        "y": -30,
+        "w": 56,
+        "h": 16
+      },
+      "ground": "places/camp-ground",
+      "sortY": -17
+    },
+    {
+      "id": "object.dig-spot",
+      "sprite": "places/dig-spot",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false,
+      "flat": true
+    },
+    {
+      "id": "object.chest-old",
+      "sprite": "places/chest-old",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "frames": 2,
+      "frame": 0,
+      "shadow": [
+        14,
+        4
+      ]
+    },
+    {
+      "id": "object.chest-old-open",
+      "sprite": "places/chest-old",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "frames": 2,
+      "frame": 1,
+      "shadow": [
+        14,
+        4
+      ]
+    },
+    {
+      "id": "object.ore-copper-1",
+      "sprite": "cave/ore-copper-1",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.ore-copper-2",
+      "sprite": "cave/ore-copper-2",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.ore-iron-1",
+      "sprite": "cave/ore-iron-1",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.ore-iron-2",
+      "sprite": "cave/ore-iron-2",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.ore-coal-1",
+      "sprite": "cave/ore-coal-1",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.ore-coal-2",
+      "sprite": "cave/ore-coal-2",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.crystal-1",
+      "sprite": "cave/crystal-1",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "light": true
+    },
+    {
+      "id": "object.crystal-2",
+      "sprite": "cave/crystal-2",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "light": true
+    },
+    {
+      "id": "object.cave-rock",
+      "sprite": "cave/rock",
+      "size": [
+        24,
+        24
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.cave-rock-small",
+      "sprite": "cave/rock-small",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.stalagmite",
+      "sprite": "cave/stalagmite",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.stalagmites",
+      "sprite": "cave/stalagmites",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.glow-mushrooms",
+      "sprite": "cave/glow-mushrooms",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false,
+      "light": true
+    },
+    {
+      "id": "object.mine-beam",
+      "sprite": "cave/mine-beam",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.minecart",
+      "sprite": "cave/minecart",
+      "size": [
+        24,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.rope-ladder",
+      "sprite": "cave/rope-ladder",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.wall-crack",
+      "sprite": "cave/wall-crack",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.hive",
+      "sprite": "bees/hive",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.hive",
+      "shadow": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "object.hive-bees",
+      "sprite": "bees/hive",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.hive",
+      "shadow": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "object.hive-full",
+      "sprite": "bees/hive-full",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "item": "place.hive",
+      "shadow": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "object.wild-hive",
+      "sprite": "bees/wild-hive",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        26,
+        5
+      ]
+    },
+    {
+      "id": "object.tree-acacia",
+      "sprite": "bees/tree-acacia",
+      "size": [
+        64,
+        80
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        40,
+        8
+      ]
+    },
+    {
+      "id": "object.rainbow-chest",
+      "sprite": "places/chest-old",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "frames": 2,
+      "frame": 1,
+      "solid": false,
+      "shadow": [
+        14,
+        4
+      ]
+    },
+    {
+      "id": "object.tree-acacia-stage-0",
+      "sprite": "tree-oak-stage-0",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.tree-acacia-stage-1",
+      "sprite": "tree-oak-stage-1",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false,
+      "shadow": [
+        10,
+        4
+      ]
+    },
+    {
+      "id": "object.tree-acacia-stage-2",
+      "sprite": "tree-oak-stage-2",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        20,
+        6
+      ]
+    },
+    {
+      "id": "object.wasp-nest",
+      "sprite": "enemy/wasp-nest",
+      "size": [
+        16,
+        24
+      ],
+      "collision": {
+        "x": -6,
+        "y": -12,
+        "w": 12,
+        "h": 10
+      },
+      "shadow": [
+        10,
+        3
+      ]
+    },
+    {
+      "id": "object.thorn-hedge",
+      "sprite": "codru/thorn-hedge",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        16,
+        4
+      ]
+    },
+    {
+      "id": "object.thorn-cut",
+      "sprite": "codru/thorn-cut",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      }
+    },
+    {
+      "id": "object.house-abandoned",
+      "sprite": "places/house-abandoned",
+      "size": [
+        64,
+        64
+      ],
+      "collision": {
+        "x": -28,
+        "y": -26,
+        "w": 56,
+        "h": 26
+      },
+      "shadow": [
+        60,
+        8
+      ]
+    },
+    {
+      "id": "object.bear-den",
+      "sprite": "places/bear-den",
+      "size": [
+        80,
+        64
+      ],
+      "collision": {
+        "x": -40,
+        "y": -32,
+        "w": 80,
+        "h": 32
+      }
+    },
+    {
+      "id": "object.shed-ruin",
+      "sprite": "places/shed-ruin",
+      "size": [
+        48,
+        48
+      ],
+      "collision": {
+        "x": -20,
+        "y": -20,
+        "w": 40,
+        "h": 20
+      },
+      "shadow": [
+        44,
+        6
+      ]
+    },
+    {
+      "id": "object.hollow-tree",
+      "sprite": "places/hollow-tree",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -12,
+        "y": -14,
+        "w": 24,
+        "h": 14
+      },
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.stone-pile",
+      "sprite": "places/stone-pile",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -12,
+        "y": -12,
+        "w": 24,
+        "h": 12
+      },
+      "shadow": [
+        26,
+        5
+      ]
+    },
+    {
+      "id": "object.camp-cold",
+      "sprite": "places/camp-cold",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -10,
+        "y": -10,
+        "w": 20,
+        "h": 10
+      }
     }
   ]
 }

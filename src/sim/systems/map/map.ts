@@ -55,6 +55,8 @@ export interface GameMap {
    */
   floor: Uint8Array;
   water: Uint8Array;
+  /** Shallow swamp water (v0.4): walkable only with swamp boots. */
+  swamp: Uint8Array;
   /** Objects as authored in the map file. The live objects are in GameState (world system). */
   objects: MapObject[];
   zones: Zone[];
@@ -140,12 +142,14 @@ export function parseTiledMap(source: MapSource, objectDefs: ReadonlyMap<string,
   const blocked = new Uint8Array(n);
   const path = new Uint8Array(n);
   const water = new Uint8Array(n);
+  const swamp = new Uint8Array(n);
   tileData('ground').forEach((raw, i) => {
     const gid = raw & GID_MASK;
     ground[i] = gid;
     const props = gid ? tileProps(gid) : undefined;
     if (props?.has('path')) path[i] = 1;
     if (props?.has('water')) water[i] = 1;
+    if (props?.has('swamp')) swamp[i] = 1;
     if (props?.has('collision')) blocked[i] = 1;
   });
   tileData('collision').forEach((gid, i) => {
@@ -175,7 +179,7 @@ export function parseTiledMap(source: MapSource, objectDefs: ReadonlyMap<string,
 
   const cover = new Uint8Array(n);
   const floor = new Uint8Array(n);
-  return { id: source.id, width, height, tileSize, ground, baseBlocked, blocked, occupant, cover, path, floor, water, objects, zones };
+  return { id: source.id, width, height, tileSize, ground, baseBlocked, blocked, occupant, cover, path, floor, water, swamp, objects, zones };
 }
 
 /**
@@ -214,6 +218,10 @@ export function anchorForTile(tile: TilePos, ts: number, def: Pick<ObjectDef, 'c
   const c = def.collision;
   if (c.w <= 0 || c.h <= 0) return { x: tile.x * ts + ts / 2, y: (tile.y + 1) * ts };
   return { x: tile.x * ts - c.x, y: tile.y * ts - c.y };
+}
+
+export function isSwamp(map: GameMap, tx: number, ty: number): boolean {
+  return inBounds(map, tx, ty) && map.swamp[ty * map.width + tx] === 1;
 }
 
 export function isWater(map: GameMap, tx: number, ty: number): boolean {

@@ -4,7 +4,7 @@ import { taskAmount, taskProgress } from '../../src/sim';
 import { farmSim, hold, noRegrowth, record, runSeconds, simOn, standOn, swing, farmPlaces } from './helpers';
 
 describe('tasks content', () => {
-  it('has the six v0.1 tasks, then the v0.2 animal tasks, all with money rewards', () => {
+  it('has the six v0.1 tasks, then the v0.2 animal tasks and the v0.3 Codru tasks, all with money rewards', () => {
     const tasks = [...loadContent().tasks.values()];
     expect(tasks.map((t) => t.id)).toEqual([
       'task.clear-weeds',
@@ -15,6 +15,14 @@ describe('tasks content', () => {
       'task.build-chest',
       'task.first-animal',
       'task.animal-products',
+      'task.codru-forage',
+      'task.porcini',
+      'task.catch-fish',
+      'task.fallen-tree',
+      'task.catch-swarm',
+      'task.first-honey',
+      'task.wild-animals',
+      'task.special-places',
     ]);
     for (const t of tasks) expect(t.reward).toBeGreaterThan(0);
   });

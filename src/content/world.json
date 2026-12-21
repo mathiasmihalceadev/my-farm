@@ -1,5 +1,48 @@
 {
-  "maps": [{ "id": "map.farm", "file": "maps/farm.json" }],
+  "maps": [
+    {
+      "id": "map.farm",
+      "file": "maps/farm.json",
+      "mood": {
+        "music": "music_farm",
+        "ambDay": "amb_day",
+        "ambNight": "amb_night",
+        "fog": 0.25
+      }
+    },
+    {
+      "id": "map.cave",
+      "file": "maps/cave.json",
+      "dark": true,
+      "mood": {
+        "music": "music_cave",
+        "ambDay": "amb_cave",
+        "ambNight": "amb_cave"
+      }
+    }
+  ],
   "startMap": "map.farm",
-  "homeMap": "map.farm"
+  "homeMap": "map.farm",
+  "links": [
+    {
+      "from": {
+        "map": "map.farm",
+        "zone": "trail-north"
+      },
+      "to": {
+        "map": "map.codru",
+        "zone": "from-farm"
+      }
+    },
+    {
+      "from": {
+        "map": "map.codru",
+        "zone": "to-farm"
+      },
+      "to": {
+        "map": "map.farm",
+        "zone": "from-codru"
+      }
+    }
+  ]
 }

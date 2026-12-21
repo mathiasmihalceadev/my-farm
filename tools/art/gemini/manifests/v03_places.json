@@ -1,0 +1,416 @@
+[
+ {
+  "file": "sprites/places/troita.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   48
+  ],
+  "source": "v03_03_places.jpg #0",
+  "notes": "own scale 0.1589 (48 px tall)"
+ },
+ {
+  "file": "sprites/places/troita.light.png",
+  "kind": "light",
+  "size": [
+   32,
+   48
+  ],
+  "source": "v03_03_places.jpg #1",
+  "notes": "carved cross face of the blessed drawing; drawn over troita.png at night / when blessed"
+ },
+ {
+  "file": "sprites/places/stana.png",
+  "kind": "sprite",
+  "size": [
+   160,
+   80
+  ],
+  "source": "v03_03_places.jpg #2",
+  "notes": "log hut + broken pen at the building scale: 160x80 (pen makes it wider than 128)"
+ },
+ {
+  "file": "sprites/places/mill-ruin.png",
+  "kind": "sprite",
+  "size": [
+   96,
+   96
+  ],
+  "source": "v03_03_places.jpg #3",
+  "notes": "building scale; drawn 96x85"
+ },
+ {
+  "file": "sprites/places/mill.png",
+  "kind": "sheet",
+  "size": [
+   96,
+   96
+  ],
+  "source": "v03_03_places.jpg #4-#6",
+  "frames": 3,
+  "notes": "3 frames 96x96: spokes turned 0/15/30 deg (loops), building and wheel from drawing 1"
+ },
+ {
+  "file": "sprites/places/bridge-broken.png",
+  "kind": "sprite",
+  "size": [
+   48,
+   64
+  ],
+  "source": "v03_03_places.jpg #7",
+  "notes": "seen from above, spans bottom to top; fitted onto exactly 48x64 (x 0.196, y 0.189)"
+ },
+ {
+  "file": "sprites/places/bridge.png",
+  "kind": "sprite",
+  "size": [
+   48,
+   64
+  ],
+  "source": "v03_03_places.jpg #8",
+  "notes": "seen from above, spans bottom to top; fitted onto exactly 48x64 (x 0.196, y 0.189)"
+ },
+ {
+  "file": "sprites/places/oak-ancient.png",
+  "kind": "sprite",
+  "size": [
+   96,
+   112
+  ],
+  "source": "v03_03_places.jpg #9",
+  "notes": "own scale 0.1983"
+ },
+ {
+  "file": "sprites/places/fairy-ring.png",
+  "kind": "sprite",
+  "size": [
+   48,
+   32
+  ],
+  "source": "v03_03_places.jpg #10",
+  "notes": "flat ground ring 48x27 on a 48x32 canvas"
+ },
+ {
+  "file": "sprites/places/fairy-ring.light.png",
+  "kind": "light",
+  "size": [
+   48,
+   32
+  ],
+  "source": "v03_03_places.jpg #11",
+  "notes": "mushroom pixels of the day ring, coloured from the night drawing (exact fit on fairy-ring.png)"
+ },
+ {
+  "file": "sprites/places/watchtower.png",
+  "kind": "sprite",
+  "size": [
+   48,
+   96
+  ],
+  "source": "v03_03_places.jpg #12",
+  "notes": "building scale; drawn 41x87 -> 48x96"
+ },
+ {
+  "file": "sprites/places/camp.png",
+  "kind": "sprite",
+  "size": [
+   96,
+   64
+  ],
+  "source": "v03_03_places.jpg #13",
+  "notes": "building scale; drawn 92x61"
+ },
+ {
+  "file": "sprites/places/cave-entrance.png",
+  "kind": "sprite",
+  "size": [
+   80,
+   64
+  ],
+  "source": "v03_03_places.jpg #14",
+  "notes": "building scale; drawn 75x60"
+ },
+ {
+  "file": "sprites/places/chest-old.png",
+  "kind": "sheet",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_03_places.jpg #15-#16",
+  "frames": 2,
+  "notes": "closed, open with gold"
+ },
+ {
+  "file": "sprites/places/dig-spot.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_03_places.jpg #17",
+  "notes": "flat mark, own scale (fills 16 px wide: 16x8)"
+ },
+ {
+  "file": "sprites/places/signpost.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_03_places.jpg #18",
+  "notes": "prop scale"
+ },
+ {
+  "file": "sprites/places/trail-marker.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_03_places.jpg #19",
+  "notes": "prop scale"
+ },
+ {
+  "file": "sprites/cave/ore-copper-1.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #0",
+  "notes": "ore scale"
+ },
+ {
+  "file": "sprites/cave/ore-copper-2.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #1",
+  "notes": "ore scale"
+ },
+ {
+  "file": "sprites/cave/ore-iron-1.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #2",
+  "notes": "ore scale"
+ },
+ {
+  "file": "sprites/cave/ore-iron-2.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #3",
+  "notes": "ore scale"
+ },
+ {
+  "file": "sprites/cave/ore-coal-1.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #4",
+  "notes": "ore scale"
+ },
+ {
+  "file": "sprites/cave/ore-coal-2.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #5",
+  "notes": "ore scale"
+ },
+ {
+  "file": "sprites/cave/crystal-1.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #6",
+  "notes": "ore scale; glow halo dropped"
+ },
+ {
+  "file": "sprites/cave/crystal-1.light.png",
+  "kind": "light",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #6",
+  "notes": "bright crystal pixels"
+ },
+ {
+  "file": "sprites/cave/crystal-2.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #7",
+  "notes": "ore scale; glow halo dropped"
+ },
+ {
+  "file": "sprites/cave/crystal-2.light.png",
+  "kind": "light",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #7",
+  "notes": "bright crystal pixels"
+ },
+ {
+  "file": "sprites/cave/rock-small.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #8",
+  "notes": "own scale (fills 16 px wide)"
+ },
+ {
+  "file": "sprites/cave/rock.png",
+  "kind": "sprite",
+  "size": [
+   24,
+   24
+  ],
+  "source": "v03_05_cave.jpg #9",
+  "notes": "own scale (fills 24 px wide)"
+ },
+ {
+  "file": "sprites/cave/stalagmite.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_05_cave.jpg #10",
+  "notes": "fitted into 16x32 (scale 0.0842)"
+ },
+ {
+  "file": "sprites/cave/stalagmites.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #11",
+  "notes": "fitted into 16x16 (scale 0.0696)"
+ },
+ {
+  "file": "sprites/cave/ladder-down.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #12",
+  "notes": "fitted into 16x16 (scale 0.0623)"
+ },
+ {
+  "file": "sprites/cave/rope-ladder.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v03_05_cave.jpg #13",
+  "notes": "fitted into 16x32 (scale 0.0889)"
+ },
+ {
+  "file": "sprites/cave/mine-beam.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_05_cave.jpg #14",
+  "notes": "fitted into 32x32 (scale 0.0821)"
+ },
+ {
+  "file": "sprites/cave/minecart.png",
+  "kind": "sprite",
+  "size": [
+   24,
+   16
+  ],
+  "source": "v03_05_cave.jpg #15",
+  "notes": "fitted into 24x16 (scale 0.0721)"
+ },
+ {
+  "file": "sprites/cave/glow-mushrooms.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #16",
+  "notes": "fitted into 16x16 (scale 0.0860)"
+ },
+ {
+  "file": "sprites/cave/glow-mushrooms.light.png",
+  "kind": "light",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v03_05_cave.jpg #16",
+  "notes": "glowing caps"
+ },
+ {
+  "file": "sprites/cave/furnace.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   48
+  ],
+  "source": "v03_05_cave.jpg #17",
+  "notes": "scale 0.1081"
+ },
+ {
+  "file": "sprites/cave/furnace-lit.png",
+  "kind": "sheet",
+  "size": [
+   32,
+   48
+  ],
+  "source": "v03_05_cave.jpg #18-#20",
+  "frames": 3,
+  "notes": "3 frames; body from the unlit drawing, fire from each lit drawing; smoke left out"
+ },
+ {
+  "file": "sprites/cave/furnace-lit.light.png",
+  "kind": "light",
+  "size": [
+   32,
+   48
+  ],
+  "source": "v03_05_cave.jpg #18-#20",
+  "frames": 3,
+  "notes": "fire pixels only"
+ },
+ {
+  "file": "sprites/cave/wall-crack.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v03_05_cave.jpg #21",
+  "notes": "central square of the cracked wall chunk (crack kept), 32x32 wall piece"
+ }
+]

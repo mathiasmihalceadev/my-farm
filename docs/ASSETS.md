@@ -35,6 +35,14 @@ whoever makes it: generated from code, drawn by hand, or made with another tool.
   Row order: walk-down, walk-up, walk-right, walk-left (left may be a mirrored right; then omit the row and set `mirrorLeft: true`),
   then tool rows in the same direction order: hoe, axe, pickaxe, water, scythe
   (`hoe-down, hoe-up, hoe-right, axe-down, ..., scythe-right` with `mirrorLeft`). Rows are looked up by name.
+  Optional diagonal walk rows `walk-downright` and `walk-upright` (left mirrored), used while walking
+  diagonally; new rows are appended at the end so earlier row indices stay.
+  People (`sprites/npc/<name>.png` + JSON): rows `idle-down`, `idle-up`, `idle-right`, `walk-down`, `walk-up`,
+  `walk-right` (left mirrored), optional `cry`; portraits `ui/portraits/<name>.png`, 48x48 frames neutral, happy, worried.
+  Cave floor and rock tiles are drawn in code (`tools/art/make_tileset.py`); the east-west bridges are the
+  sheet's bridges turned a quarter turn (`sprites/places/bridge*-ew.png`).
+  Wanted next: fishing rows `fish-down`, `fish-up`, `fish-right` (cast, then holding the rod). Until they exist
+  the game draws the rod and line in code over the standing frame (`src/game/fishingFx.ts`).
 - Walk: 4 frames at about 8 fps. Tool use: 4 frames at about 12 fps; the impact happens on frame 3.
 - Each sheet has a sibling JSON with frame size, rows and fps, for example:
 
@@ -112,3 +120,51 @@ public/assets/
   `bare` sheet of a shorn sheep).
 - `items/animal.<name>.png`, `items/place.coop.png`, `items/place.barn.png`: 16×16 icons made by
   `tools/art/gemini/make_animal_icons.py` from the sprites.
+
+## Bees and wildlife (v0.3 stage 6)
+
+- `sprites/bees/hive.png` (16×32, empty and with bees), `hive-full.png` (16×32), `wild-hive.png` (32×48, a hollow
+  trunk), `tree-acacia.png` (64×80). Young acacias use the oak's stage sprites.
+- `sprites/wild/<name>.png` + `<name>.json`: character sheets like the animals' (`frame`, `mirrorLeft`, `rows`),
+  feet on the bottom edge; `wildlife.json` names the row for each pose (idle, walk, run, eat, curl). Flying
+  things (`bee`, `firefly` with `firefly.light.png`, `eagle-soar`) have one `fly`/`soar` row; `butterflies` has
+  one row per colour (`orange`, `white`, `yellow`).
+- `ui/book.png` (160×112, an open book), drawn at twice its size; pages at x 13–75 and 84–146, y 7–93.
+- The rainbow is drawn in code; the rainbow's pot uses the old chest's open frame.
+- Audio: `music_codru`, `music_cave`, `amb_forest`, `amb_cave`, `sfx_buzz`, `sfx_owl`, `sfx_frog`, `sfx_rustle`
+  (`tools/art/make_audio_v03_codru.py`). Which music and ambience a map plays is its `mood` in world.json /
+  regions.json.
+
+## Fighting (v0.4 stage 1)
+
+- Farmer rows after `walk-upright`: `sword-*`, `club-*`, `roll-*`, `sling-*` (down, up, right; left is mirrored),
+  `hurt` (down, up, right, knocked out) and `swordc-*` (the copper sword, a recolour). Played once over the
+  weapon's `seconds`.
+- `sprites/enemy/<name>.png` + `.json`: character sheets like the wild animals'. `wasp` (14×14: `fly`, `sting`),
+  `viper` (40×20: `idle-*`, `slither-right`, `coil-right`, `strike-*`, `hit`, `dead`); the boar keeps
+  `sprites/wild/boar`. `enemies.json` names the row for each mode.
+- `sprites/enemy/wasp-nest.png` (16×24) with `-angry` and `-broken`; `sprites/weapons/stone.png` (6×6),
+  `arrow.png` (16×5); `sprites/fx/hit.png`, `dust.png` (3 × 16×16), `poison.png` (3 × 8×16).
+- `ui/hearts.png` (5 × 12×11: full, half, empty, flash, golden), `ui/status.png` (5 × 12×12: poisoned, blessed,
+  slowed, well fed, garlic), `ui/boss-bar.png`, `ui/boss-fill.png` (later stages).
+- Imported from Gemini sheets 14–18 by `tools/art/gemini/import_v04_combat.py`; boar icons by
+  `tools/art/draw_v04_icons.py`.
+- Audio: `sfx_swing`, `sfx_sling`, `sfx_hit`, `sfx_hurt`, `sfx_roll`, `sfx_boar`, `sfx_hiss`, `sfx_enemy_down`,
+  `sfx_crunch` (`tools/art/make_audio_v04_combat.py`).
+
+## The story and the zones (v0.4 stage 2)
+
+PLACEHOLDERS until Gemini sheets 19–23 (see the "Prompturi Gemini – v0.4" doc); each carries the magenta
+marker and is listed in `public/assets/placeholders.json`.
+
+- `sprites/enemy/old-bear.png` + `.json`: 64×48 frames; rows `idle-down`, `idle-up`, `walk-right`,
+  `charge-right`, `angry-right`, `rear-right`, `swipe-right`, `tired-right`, `hit`, `calm` (sheet 19).
+- `sprites/places/`: `bear-den` (80×64), `house-abandoned` (64×64), `shed-ruin` (48×48), `hollow-tree`
+  (32×48), `stone-pile` (32×32), `camp-cold` (32×32) (sheets 19 and 21).
+- `sprites/codru/thorn-hedge.png` (16×32, tiles left to right) and `thorn-cut.png` (16×16) (sheet 21).
+- `sprites/journal/<sketch>.png`: 56×40 ink sketches for the journal pages (`house`, `stana`, `iele`,
+  `bridge`, `map`, `bear`), drawn at screen pixels on the book's paper (sheet 23).
+- Item icons: `page.*`, `gear.swamp-boots`, `product.bear-claw`, `product.bear-fur` (sheets 19, 20, 23).
+- Ground tiles 175–192: `swamp-<mask>` (property `swamp`) and `mud`, `mud-2` (sheet 20 textures).
+- Audio: `sfx_bow`, `sfx_bear`, `sfx_bear_roar`, `sfx_page`, `sfx_search` (`tools/art/make_audio_v04_story.py`).
+

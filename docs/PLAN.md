@@ -125,3 +125,114 @@ Lanterns that light at night, arches, benches, pots and more, crafted and placed
 All four steps are built, tested (unit + Playwright) and on the branches `v0.2-camera` → `v0.2-crops` →
 `v0.2-animals` → `v0.2-decor` (each builds on the previous one), waiting for the owner's approval to merge
 into `main`. The v0.3 plan ("Explorare") is in the owner's Claude doc "My Farm – plan v0.3: Explorare".
+
+
+# Development plan — v0.3 "Exploration: the Codru"
+
+The full plan (features, six stages, decisions) is the owner's doc "My Farm – plan v0.3: Explorare".
+
+## Stage 1 — World in chunks (done on `v0.3-world`)
+- Generated region `map.codru` (12×12 chunks, beech-oak forest, stream, lake, trail) from the world seed, in a Web Worker.
+- Travel: the farm's north trail ↔ the Codru's south edge (`world.json` links).
+- Chunk-streamed rendering (ground, objects), debug overlays limited to the screen.
+- Saves: Codru changes saved as chunk diffs, rebuilt from the seed; generator version recorded.
+- Accepted when: unit tests for determinism, chunk independence, < 8 ms per chunk, travel, save/load; browser tests walking farm → Codru → farm smoothly and continuing a save with a tree cut in the Codru.
+
+## Asset pass (done on `v0.3-world`)
+- All 21 Gemini sheets for v0.3 cleaned and imported by `tools/art/gemini/import_v03_*.py` (nature, characters,
+  animals, places, items), with manifests and a review page (`tools/art/gemini/build_review.py`).
+
+## Stage 2 — The Codru (done on `v0.3-stage2`)
+- Zones from the generator: deep forest, rocky ground, thickets, the water's edge; zone-specific trees
+  (old beeches, willows, hornbeams, dead trees) and plants (ferns, leaf piles, boulders, nettles, brambles,
+  clay, river stones, wild blueberry, raspberry and hazel bushes that fruit).
+- Forage that comes back every morning in its zones (porcini, chanterelles, the poisonous death cap,
+  acorns, St John's wort, chamomile, wild garlic and worms in the morning, feathers); right click to pick.
+- Nettles sting (energy), brambles block and are cut with the scythe or axe (berries, fiber).
+- Map with fog (M): the Codru clears as you walk; saved.
+- Accepted when: unit tests for zones, daily forage, picking, morning finds, poison, nettles, fog and its
+  save, wild bushes fruiting; a browser test picking a find, getting stung and opening and closing the map.
+
+## Stage 3 — Fishing and cooking (done on `v0.3-stage3`)
+- Fishing rod (cart, 250) and good rod (1800, wider bar, quicker bites); bait (worms) used automatically.
+- Cast with left click towards water (up to 3 tiles) or Space ahead; wait for the "!", strike in time; the
+  mini-game: hold to lift the green bar and keep the fish inside until the catch fills.
+- Fish by water, hour and weather: farm pond and Codru lake (crucian carp, bream, perch, carp, pike in rain
+  or lake mornings), stream (chub, trout, barbel in the evening or rain, grayling on sunny mornings), catfish
+  at night in the lake, the legendary Old Catfish (rain, night, bait, once). Junk: old boots, algae.
+- Biggest catch of each fish remembered (saved) for the encyclopedia.
+- Campfire (8 stone, 6 wood) and clay oven (15 clay, 20 stone, 5 river stones): right click lights them
+  (until morning) and opens their recipes; raw fish give a little energy, dishes much more.
+- Accepted when: unit tests for casting, reach, bites, the mini-game catch and escape, junk, bait,
+  determinism, save, the fish tables, water kinds on the farm and in the Codru, cooking stations, tag inputs
+  and lit fires going out; a browser test catching a fish in the farm pond and grilling it at a campfire.
+
+## Stage 4 — People and quests (done on `v0.3-stage4`)
+- Six people in the Codru with their own places and days: Vasile the forester (by the trail, Mon-Sat), Granny
+  Floarea the herb woman (a clearing, Mon/Wed/Fri/Sat), Toma the fisherman (the lake shore, every day), Ilie the
+  shepherd (rocky hill, Tue/Thu/Sat/Sun), Haralambie the travelling merchant (stall by the trail, Fri-Sun), and
+  Ionuț, the lost grandson, who appears only for his quest (and Albița the goat for hers).
+- Right click to talk: portrait with moods, name and friendship hearts, typed lines, answers; time pauses.
+- Ten quests: worms for a rod, a pike (fish in brine recipe), the Old Catfish; beech wood and brambles for the
+  forester; herbs (herbal tea) then the lost child for the herb woman; the runaway goat and hay for the shepherd;
+  the merchant's parcel to the forester (sarmale). "!" and "?" over heads and on the map; journal under the tasks (T).
+- The merchant's shop: the good rod, truffles, strawberry seeds, saplings, clay, bait.
+- Accepted when: unit tests for places, hours, strolling, talking, friendship, each kind of quest, the merchant's
+  shop, saves and locked recipes; a browser test taking the fisherman's quest and handing in the worms.
+
+## Stage 5 — Special places, treasures, the cave, better tools (done on `v0.3-stage5`)
+- Places set up in the Codru from the seed: two wayside crosses (blessing, then fast travel home for a quarter of
+  the energy), the abandoned sheepfold (journal, map piece), the ruined mill (repaired: grinds wheat into flour),
+  the broken bridge over the stream (repaired: a crossing; the forester's new quest), the cave entrance, the
+  ancient oak (figurine, old key), the mushroom ring (night gifts), the hunting watchtower (clears the map's fog),
+  the abandoned camp (sleep out, no save).
+- The cave: a drawn map, dark with the farmer's own light, copper, iron, coal, quartz crystals and rocks that come
+  back each night, a furnace, and a hidden room behind a crack with the old chest (opened with the oak's key).
+- Treasure: four map pieces make the treasure map; it marks a dig spot (dig with a hoe). Relic collection.
+- Furnace (copper and iron bars), copper and iron tools (more tiles, more hits, less energy), beech planks,
+  stone fence and gate, iron lantern, beech table, chair, bench and shelf; flour, bread and raspberry pie.
+- Accepted when: unit tests for every place, the cave, the treasure, the relics, the tool tiers and the furnace;
+  a browser test with a blessing, a bridge repair and a trip into the cave.
+
+## Stage 6 — Bees and finishing touches (on `v0.3-stage6`)
+- Bees: hives (8 beech planks, 4 fiber), the wild swarm caught in a swarm box (crafted or from the merchant) is
+  the first colony; honey every 3 days, acacia, sunflower or wildflower by what grows around; beeswax makes
+  candles; honey is high-energy food and goes into honey pie (oven). Acacia saplings from the merchant.
+- Daily surprises in the Codru: a storm-fallen tree across the trail (lots of wood), a wild hive (honeycomb, or
+  the swarm with a box), the rainbow's pot of coins after rain (one day only); the travelling merchant from stage 4.
+- Wild animals: deer, foxes, hares, squirrels, hedgehogs in the evening, boars, frogs by the water, owls at night;
+  they run off when you come close and sometimes leave a feather or a hazelnut. Butterflies by day, fireflies at
+  night, an eagle's shadow, bees about hives.
+- Encyclopedia (B): mushrooms, plants, fish (biggest catch) and animals seen, with a reward per full category.
+- Eight new tasks for the Codru in the T panel.
+- Morning fog (thicker by the water), a darker forest, the Codru's own music and ambience, the cave's own music.
+- Passing out far from home loses half of the day's finds. Hunting stays in v0.4.
+- Accepted when: unit tests for hives and honey, wild hives, surprises, wildlife, the encyclopedia and passing
+  out; a browser test catching a swarm, filling a hive with honey and opening the encyclopedia.
+
+# v0.4 — A reason to leave home
+
+Plan: the Claude Doc "My Farm – plan v0.4". People vanished in one night; each region's boss frees its people
+and the last boss frees everyone, grandfather included. Six stages.
+
+## Stage 1 — Life and fighting (on `v0.4-stage1`)
+- Hearts (half-hearts, 5 to start, up to 10) separate from energy; food heals; poison; fainting ends the day.
+- Weapons: wooden club (6 wood), copper and iron swords (furnace), sling with stones; combo on swords, a roll
+  (Space) with a short invulnerability.
+- Enemies in the Codru: boar (charges, evenings), viper (strikes and poisons, rocky clearings), wasps from nests
+  (break the nest for wasp paper). Drops: meat, tusks, viper skin, venom; roast boar at the campfire.
+- Hearts HUD, poison icon, hit effects, sounds; bestiary in the encyclopedia.
+- Accepted when: unit tests for health, weapons, enemies, spawning and nests; a browser test crafting a club,
+  killing a boar, rolling and taking a hit.
+
+## Stage 2 — The story and the zones (on `v0.4-stage2`)
+- Grandfather's journal (J): pages found in the world go into it; chapters 1 and 2 have six pages.
+- The swamp across the east bank (world generator 6): only swamp boots wade through it.
+- Barriers: the thorn ring round the ancient oak (copper sickle). The bridge stays south of the swamp.
+- The hunter's house (boots and a page), the bear's den beyond the swamp.
+- A searchable spot in each 32×32 square of the Codru (houses, sheds, hollow trees, stones, cold camps).
+- The first boss, the Old Bear: charges and swipes, tires after each series, calms down when beaten
+  (bow, arrows, its claw, the next page); fainting in the arena means a retry, nothing lost.
+- Accepted when: unit tests for the journal, the swamp and boots, the thorn ring, spots and the bear;
+  a browser test reading the journal, finding a page, crossing the swamp and calming the bear.
+

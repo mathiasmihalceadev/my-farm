@@ -34,28 +34,61 @@ export const AMBIENCE_NIGHT_KEY = 'amb_night';
 /** Base levels at 100% in the settings: music and ambience sit under the effects. */
 const MUSIC_LEVEL = 0.45;
 const AMBIENCE_LEVEL = 0.35;
+/** Crossfade speed between two maps' loops (full volume per second). */
+const FADE_PER_SECOND = 0.6;
 
 export type AudioMode = 'silent' | 'title' | 'game';
 
+/** The loops of the map shown (from its mood in world.json / regions.json). */
+export interface AudioMood {
+  music?: string | undefined;
+  ambDay?: string | undefined;
+  ambNight?: string | undefined;
+}
+
+type Loops = { music: string; ambDay: string; ambNight: string };
+const DEFAULT_MOOD: Loops = { music: MUSIC_KEY, ambDay: AMBIENCE_DAY_KEY, ambNight: AMBIENCE_NIGHT_KEY };
+
 /**
  * Music and ambience for the whole game (lives across scenes). Loops start once the
- * browser unlocks audio (first click or key), as autoplay rules require. In the game the
- * farm theme plays by day and fades out at night; birds by day crossfade to crickets at
- * night, following the day/night tint.
+ * browser unlocks audio (first click or key), as autoplay rules require. In the game each
+ * map has its own music and ambience (the farm, the Codru, the cave); moving between maps
+ * crossfades them. Music fades out at night; day ambience crossfades to the night one,
+ * following the day/night tint.
  */
 export class AudioDirector {
   private mode: AudioMode = 'silent';
   private night = 0;
   private music = 1;
+  private mood: Loops = { ...DEFAULT_MOOD };
+  /** Loops crossfading after a change of map (day/night changes apply at once). */
+  private fading = new Set<string>();
   private loops: Partial<Record<string, Phaser.Sound.BaseSound>> = {};
+  /** Current and target levels (0..1 before settings) of every loop. */
+  private level: Record<string, number> = {};
+  private target: Record<string, number> = {};
   private waiting = false;
 
   constructor(private readonly game: Phaser.Game) {}
 
   setMode(mode: AudioMode): void {
     this.mode = mode;
-    if (mode !== 'game') this.night = 0;
+    if (mode !== 'game') {
+      this.night = 0;
+      this.mood = { ...DEFAULT_MOOD };
+    }
     this.ensureLoops();
+    this.apply(true);
+  }
+
+  /** The map shown changed: its loops fade in, the others fade out (see `tick`). */
+  setMood(mood: AudioMood): void {
+    const next: Loops = { music: mood.music ?? DEFAULT_MOOD.music, ambDay: mood.ambDay ?? DEFAULT_MOOD.ambDay, ambNight: mood.ambNight ?? DEFAULT_MOOD.ambNight };
+    if (next.music === this.mood.music && next.ambDay === this.mood.ambDay && next.ambNight === this.mood.ambNight) return;
+    this.mood = next;
+    this.ensureLoops();
+    // every loop eases to its new level; `tick` ends each fade when it gets there
+    for (const key of [...Object.keys(this.loops), next.music, next.ambDay, next.ambNight]) this.fading.add(key);
     this.apply();
   }
 
@@ -71,13 +104,48 @@ export class AudioDirector {
     this.apply();
   }
 
-  /** Re-applies volumes (after the effects volume changed). */
-  apply(): void {
+  /** Re-applies volumes (after the effects volume changed); `now` also ends a crossfade. */
+  apply(now = false): void {
     const day = 1 - this.night;
     const game = this.mode === 'game';
-    setLoopVolume(this.loops[MUSIC_KEY], this.music * MUSIC_LEVEL * (this.mode === 'title' ? 1 : game ? day : 0));
-    setLoopVolume(this.loops[AMBIENCE_DAY_KEY], game ? effects * AMBIENCE_LEVEL * day : 0);
-    setLoopVolume(this.loops[AMBIENCE_NIGHT_KEY], game ? effects * AMBIENCE_LEVEL * this.night : 0);
+    const t: Record<string, number> = {};
+    for (const key of Object.keys(this.loops)) t[key] = 0;
+    const m = this.mood;
+    t[m.music] = this.mode === 'title' ? 1 : game ? day : 0;
+    if (game) {
+      if (m.ambDay === m.ambNight) t[m.ambDay] = 1;
+      else {
+        t[m.ambDay] = Math.max(t[m.ambDay] ?? 0, day);
+        t[m.ambNight] = Math.max(t[m.ambNight] ?? 0, this.night);
+      }
+    }
+    this.target = t;
+    for (const [key, goal] of Object.entries(t)) if (now || !this.fading.has(key)) this.level[key] = goal;
+    this.push();
+  }
+
+  /** Moves loops toward their levels; called every frame by the world scene. */
+  tick(deltaMs: number): void {
+    const step = (FADE_PER_SECOND * deltaMs) / 1000;
+    let changed = false;
+    for (const [key, goal] of Object.entries(this.target)) {
+      const cur = this.level[key] ?? 0;
+      if (cur === goal) {
+        this.fading.delete(key);
+        continue;
+      }
+      this.level[key] = cur < goal ? Math.min(goal, cur + step) : Math.max(goal, cur - step);
+      changed = true;
+    }
+    if (changed) this.push();
+  }
+
+  private push(): void {
+    for (const [key, s] of Object.entries(this.loops)) {
+      const music = key.startsWith('music_');
+      const base = music ? this.music * MUSIC_LEVEL : effects * AMBIENCE_LEVEL;
+      setLoopVolume(s, base * (this.level[key] ?? 0));
+    }
   }
 
   private ensureLoops(): void {
@@ -88,12 +156,12 @@ export class AudioDirector {
         sound.once('unlocked', () => {
           this.waiting = false;
           this.ensureLoops();
-          this.apply();
+          this.apply(true);
         });
       }
       return;
     }
-    for (const key of [MUSIC_KEY, AMBIENCE_DAY_KEY, AMBIENCE_NIGHT_KEY]) {
+    for (const key of [this.mood.music, this.mood.ambDay, this.mood.ambNight]) {
       if (this.loops[key] || !this.game.cache.audio.exists(key)) continue;
       try {
         const s = sound.add(key, { loop: true, volume: 0 });

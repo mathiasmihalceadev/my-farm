@@ -1,0 +1,154 @@
+import type Phaser from 'phaser';
+import type { Enemy, Simulation } from '../sim';
+import type { EnemyDef } from '../content';
+import { textureKey, type CharacterSheet } from './assets';
+import { DEPTH } from './config';
+
+interface EnemyView {
+  sprite: Phaser.GameObjects.Sprite;
+  shadow: Phaser.GameObjects.Ellipse;
+  bar: Phaser.GameObjects.Rectangle;
+  barBack: Phaser.GameObjects.Rectangle;
+  alert: Phaser.GameObjects.Image | null;
+  flashUntil: number;
+  sheet: string;
+}
+
+/**
+ * Enemies and things in flight on the shown map: poses by what each enemy does (it flashes while it
+ * gets ready to attack, the warning to read), a "!" when it notices the farmer, a small health bar
+ * once hurt, and the body fading after death. Stones and arrows fly as small sprites.
+ */
+export class EnemiesView {
+  private views = new Map<number, EnemyView>();
+  private shots = new Map<number, Phaser.GameObjects.Image>();
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly sim: Simulation,
+    private readonly mapId: string,
+  ) {}
+
+  destroy(): void {
+    for (const v of this.views.values()) this.drop(v);
+    this.views.clear();
+    for (const s of this.shots.values()) s.destroy();
+    this.shots.clear();
+  }
+
+  /** A flash of white (hit) for an enemy. */
+  flash(id: number, ms = 120): void {
+    const v = this.views.get(id);
+    if (v) v.flashUntil = this.scene.time.now + ms;
+  }
+
+  alerted(id: number): void {
+    const v = this.views.get(id);
+    if (!v || !this.scene.textures.exists(textureKey.ui('alert'))) return;
+    v.alert?.destroy();
+    v.alert = this.scene.add.image(v.sprite.x, v.sprite.y - v.sprite.height - 2, textureKey.ui('alert')).setDepth(DEPTH.rain - 1).setOrigin(0.5, 1);
+    const a = v.alert;
+    this.scene.tweens.add({ targets: a, y: a.y - 4, duration: 180, yoyo: true, onComplete: () => this.scene.time.delayedCall(250, () => (a.destroy(), v.alert === a && (v.alert = null))) });
+  }
+
+  sync(time: number): void {
+    const seen = new Set<number>();
+    for (const e of this.sim.state.enemies.actors) {
+      if (e.mapId !== this.mapId) continue;
+      const def = this.sim.content.enemies.byId.get(e.type);
+      if (!def) continue;
+      const sheet = this.scene.registry.get(`sheet:${def.sprite}`) as CharacterSheet | undefined;
+      if (!sheet || !this.scene.textures.exists(textureKey.character(def.sprite))) continue;
+      seen.add(e.id);
+      let v = this.views.get(e.id);
+      if (!v) {
+        const sprite = this.scene.add.sprite(e.x, e.y, textureKey.character(def.sprite)).setOrigin(0.5, 1).setAlpha(0);
+        this.scene.tweens.add({ targets: sprite, alpha: 1, duration: 300 });
+        v = {
+          sprite,
+          shadow: this.scene.add.ellipse(e.x, e.y, Math.max(6, sheet.frame[0] * 0.5), def.flies ? 3 : 4, 0x20150d, def.flies ? 0.18 : 0.28).setDepth(DEPTH.shadows),
+          barBack: this.scene.add.rectangle(0, 0, 14, 3, 0x2a1a10, 0.85).setOrigin(0.5).setVisible(false),
+          bar: this.scene.add.rectangle(0, 0, 12, 1, 0xd04030).setOrigin(0, 0.5).setVisible(false),
+          alert: null,
+          flashUntil: 0,
+          sheet: def.sprite,
+        };
+        this.views.set(e.id, v);
+      }
+      // an attack of its own may have its own poses (a bear rears up before a swipe)
+      const atk = (e.attackIx ?? -1) >= 0 ? def.attacks[e.attackIx!] : undefined;
+      this.pose(v, e, { ...def.rows, windup: atk?.rows.windup ?? def.rows.windup, attack: atk?.rows.attack ?? def.rows.attack }, time);
+      const lift = def.flies ? 10 + Math.round(Math.sin(time / 120 + e.id) * 1.5) : 0;
+      const x = Math.round(e.x);
+      const y = Math.round(e.y);
+      v.sprite.setPosition(x, y - lift).setDepth(DEPTH.objects + y + (def.flies ? 20 : 0));
+      v.shadow.setPosition(x, y - 1).setVisible(e.mode !== 'dead' || v.sprite.alpha > 0.3);
+      // the warning: it flashes while getting ready; and a white flash when hit
+      const warn = e.mode === 'windup' && Math.floor(time / 90) % 2 === 0;
+      if (time < v.flashUntil || warn) v.sprite.setTintFill(warn ? 0xfff2c0 : 0xffffff);
+      else v.sprite.clearTint();
+      // health bar once hurt (a boss has its own, on the screen)
+      const hurt = e.hp < def.hp && e.mode !== 'dead' && !def.boss;
+      const top = y - lift - v.sprite.height - 3;
+      v.barBack.setVisible(hurt).setPosition(x, top).setDepth(DEPTH.rain - 2);
+      v.bar.setVisible(hurt).setPosition(x - 6, top).setDepth(DEPTH.rain - 1).setSize(Math.max(1, Math.round((12 * e.hp) / def.hp)), 1);
+      if (v.alert) v.alert.setPosition(x, top - 2);
+      if (e.mode === 'dead' && v.sprite.alpha === 1) this.scene.tweens.add({ targets: [v.sprite, v.shadow], alpha: 0, delay: 350, duration: 400 });
+    }
+    for (const [id, v] of this.views) {
+      if (seen.has(id)) continue;
+      this.views.delete(id);
+      this.drop(v);
+    }
+    this.syncShots();
+  }
+
+  private pose(v: EnemyView, e: Enemy, rows: EnemyDef['rows'], time: number): void {
+    const moving = e.mode === 'wander' || e.mode === 'approach' || e.mode === 'leave';
+    const row =
+      e.mode === 'dead' ? (rows.dead ?? rows.idle)
+      : e.mode === 'calm' ? (rows.calm ?? rows.dead ?? rows.idle)
+      : e.mode === 'tired' ? (rows.tired ?? rows.idle)
+      : e.mode === 'hurt' ? (rows.hit ?? rows.idle)
+      : e.mode === 'windup' ? (rows.windup ?? rows.idle)
+      : e.mode === 'attack' ? (rows.attack ?? rows.walk ?? rows.idle)
+      : moving ? (rows.walk ?? rows.idle)
+      : e.mode === 'idle' && rows.eat && (e.id + Math.floor(time / 3000)) % 3 === 0 ? rows.eat
+      : rows.idle;
+    const key = `${v.sheet}.${row}`;
+    const s = v.sprite;
+    // side rows face right; everything else (idle-down, a hit, a body) is mirrored by the facing too
+    s.setFlipX(e.facing === 'left');
+    const once = e.mode === 'dead' || e.mode === 'hurt' || e.mode === 'calm';
+    if (s.anims.currentAnim?.key !== key && this.scene.anims.exists(key)) s.play({ key, repeat: once ? 0 : -1 }, true);
+  }
+
+  private syncShots(): void {
+    const seen = new Set<number>();
+    for (const p of this.sim.state.combat.projectiles) {
+      if (p.mapId !== this.mapId) continue;
+      seen.add(p.id);
+      let img = this.shots.get(p.id);
+      if (!img) {
+        const tex = this.sim.content.weapons.byItem.get(p.weapon)?.ammo === 'item.stone' ? 'weapons/stone' : 'weapons/arrow';
+        if (!this.scene.textures.exists(textureKey.sprite(tex))) continue;
+        img = this.scene.add.image(p.x, p.y, textureKey.sprite(tex)).setRotation(Math.atan2(p.vy, p.vx));
+        this.shots.set(p.id, img);
+      }
+      img.setPosition(Math.round(p.x), Math.round(p.y)).setDepth(DEPTH.objects + p.y + 12);
+    }
+    for (const [id, img] of this.shots) {
+      if (seen.has(id)) continue;
+      this.shots.delete(id);
+      img.destroy();
+    }
+  }
+
+  private drop(v: EnemyView): void {
+    v.sprite.destroy();
+    v.shadow.destroy();
+    v.bar.destroy();
+    v.barBack.destroy();
+    v.alert?.destroy();
+  }
+}

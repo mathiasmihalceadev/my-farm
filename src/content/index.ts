@@ -11,9 +11,37 @@ import shopJson from './shop.json';
 import buildingJson from './building.json';
 import tasksJson from './tasks.json';
 import animalsJson from './animals.json';
+import regionsJson from './regions.json';
+import fishingJson from './fishing.json';
+import cookingJson from './cooking.json';
+import npcsJson from './npcs.json';
+import questsJson from './quests.json';
+import placesJson from './places.json';
+import beesJson from './bees.json';
+import surprisesJson from './surprises.json';
+import wildlifeJson from './wildlife.json';
+import encyclopediaJson from './encyclopedia.json';
+import weaponsJson from './weapons.json';
+import enemiesJson from './enemies.json';
+import storyJson from './story.json';
+import spotsJson from './spots.json';
 import {
   AnimalsSchema,
+  CookingSchema,
+  NpcsSchema,
+  BeesSchema,
+  SurprisesSchema,
+  WildlifeSchema,
+  EncyclopediaSchema,
+  WeaponsSchema,
+  EnemiesSchema,
+  PlacesSchema,
+  QuestsSchema,
+  FishingSchema,
+  RegionsSchema,
   BalanceSchema,
+  StorySchema,
+  SpotsSchema,
   BuildingSchema,
   CropsSchema,
   ItemsSchema,
@@ -26,9 +54,10 @@ import {
   WorldSchema,
   itemId,
   type Content,
+  type MapMood,
 } from './schema';
 
-export type { AnimalDef, AnimalsDef, Balance, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
+export type { SpotsDef, StoryDef, AnimalDef, AnimalsDef, Balance, BeesDef, SurpriseDef, WildSpeciesDef, MapMood, WeaponDef, EnemyDef, NestDef, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -43,6 +72,20 @@ export interface RawContent {
   building: unknown;
   tasks: unknown;
   animals: unknown;
+  regions: unknown;
+  fishing: unknown;
+  cooking: unknown;
+  npcs: unknown;
+  quests: unknown;
+  places: unknown;
+  bees: unknown;
+  surprises: unknown;
+  wildlife: unknown;
+  encyclopedia: unknown;
+  weapons: unknown;
+  enemies: unknown;
+  story: unknown;
+  spots: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -58,6 +101,20 @@ export const bundledContent: RawContent = {
   building: buildingJson,
   tasks: tasksJson,
   animals: animalsJson,
+  regions: regionsJson,
+  fishing: fishingJson,
+  cooking: cookingJson,
+  npcs: npcsJson,
+  quests: questsJson,
+  places: placesJson,
+  bees: beesJson,
+  surprises: surprisesJson,
+  wildlife: wildlifeJson,
+  encyclopedia: encyclopediaJson,
+  weapons: weaponsJson,
+  enemies: enemiesJson,
+  story: storyJson,
+  spots: spotsJson,
 };
 
 export class ContentError extends Error {}
@@ -115,9 +172,16 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   for (const item of items.values()) {
     if ((item.category === 'tool') !== !!item.tool) throw new ContentError(`items.json: ${item.id} must have "tool" exactly when its category is tool`);
     if (item.category === 'food' && !item.energy) throw new ContentError(`items.json: food ${item.id} needs "energy"`);
-    if (item.energy && item.category !== 'food' && item.category !== 'crop') throw new ContentError(`items.json: only food and crops can have "energy" (${item.id})`);
+    if (item.energy && item.category !== 'food' && item.category !== 'crop' && item.category !== 'fish')
+      throw new ContentError(`items.json: only food, crops and fish can have "energy" (${item.id})`);
     if (item.tool?.action === 'water' && !item.tool.capacity) throw new ContentError(`items.json: watering tool ${item.id} needs "capacity"`);
     if (item.category === 'tool' && (item.maxStack ?? 1) !== 1) throw new ContentError(`items.json: tool ${item.id} cannot stack`);
+    if (item.tool?.base) {
+      const base = items.get(item.tool.base)?.tool;
+      if (!base || base.base) throw new ContentError(`items.json: ${item.id} upgrades ${item.tool.base}, which is not a basic tool`);
+      if (base.action !== item.tool.action || base.animation !== item.tool.animation)
+        throw new ContentError(`items.json: ${item.id} must work like ${item.tool.base} (same action and animation)`);
+    }
   }
   const inv = balance.inventory;
   if (inv.hotbarSlots > inv.slots) throw new ContentError('balance.json: inventory.hotbarSlots must not exceed slots');
@@ -165,9 +229,17 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   for (const o of objects.values()) {
     if (o.item) needItem('objects.json', o.item);
   }
-  for (const r of recipes.values()) for (const s of [r.output, ...r.inputs]) needItem('recipes.json', s.item);
+  const tags = new Set([...items.values()].flatMap((i) => i.tags ?? []));
+  for (const r of recipes.values()) {
+    needItem('recipes.json', r.output.item);
+    for (const input of r.inputs) {
+      if ('item' in input) needItem('recipes.json', input.item);
+      else if (!tags.has(input.tag)) throw new ContentError(`recipes.json: ${r.id} uses tag "${input.tag}", which no item has`);
+    }
+  }
   for (const shop of shops.values()) {
-    needObject('shop.json', shop.object);
+    if (shop.object) needObject('shop.json', shop.object);
+    if (!(shop.object && shop.zone) && !shop.npc) throw new ContentError(`shop.json: ${shop.id} needs "object" and "zone", or "npc"`);
     if (shop.closeMinute <= shop.openMinute) throw new ContentError(`shop.json: ${shop.id} must close after it opens`);
     for (const item of shop.stock) {
       needItem('shop.json', item);
@@ -219,7 +291,199 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   }
   for (const item of items.values())
     if (item.category === 'animal' && !animals.has(item.id)) throw new ContentError(`items.json: animal item ${item.id} has no entry in animals.json`);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules };
+  // Regions: biomes exist, everything a biome places is an object; links point at maps that exist.
+  const regionsFile = parse('regions.json', RegionsSchema, raw.regions);
+  const biomes = byKey('regions.json', regionsFile.biomes, (b) => b.id);
+  const regions = byKey('regions.json', regionsFile.regions, (r) => r.id);
+  for (const r of regions.values()) {
+    if (!biomes.has(r.biome)) throw new ContentError(`regions.json: ${r.id} uses unknown biome ${r.biome}`);
+    if (world.maps.some((m) => m.id === r.id)) throw new ContentError(`regions.json: ${r.id} is also a drawn map in world.json`);
+  }
+  for (const b of biomes.values()) {
+    for (const [o] of b.trees.types) needObject('regions.json', o);
+    for (const s of b.scatter) needObject('regions.json', s.object);
+    for (const z of Object.values(b.trees.zones)) for (const [o] of z?.types ?? []) needObject('regions.json', o);
+    for (const f of b.forage?.entries ?? []) {
+      needObject('regions.json', f.object);
+      if (!items.has(f.item)) throw new ContentError(`regions.json: forage ${f.object} gives unknown item ${f.item}`);
+    }
+  }
+  const allMaps = new Set([...world.maps.map((m) => m.id), ...regions.keys()]);
+  // Cooking: stations are objects with a lit look that picks up as the same item; recipes name stations that exist.
+  const cooking = parse('cooking.json', CookingSchema, raw.cooking);
+  const stations = byKey('cooking.json', cooking.stations, (s) => s.id);
+  for (const st of stations.values()) {
+    needObject('cooking.json', st.object);
+    if (st.lit) {
+      needObject('cooking.json', st.lit);
+      if (objects.get(st.object)?.item !== objects.get(st.lit)?.item) throw new ContentError(`cooking.json: ${st.lit} must pick up as the same item as ${st.object}`);
+    }
+  }
+  for (const r of recipes.values()) if (r.station && !stations.has(r.station)) throw new ContentError(`recipes.json: ${r.id} uses unknown station ${r.station}`);
+  // Fishing: rods are fishing tools, every fish and junk item exists, every kind of water a fish needs is defined.
+  const fishing = parse('fishing.json', FishingSchema, raw.fishing);
+  const fish = byKey('fishing.json', fishing.fish, (f) => f.item);
+  const rf = fishing.rules;
+  needItem('fishing.json', rf.bait);
+  if (rf.biteSeconds[1] < rf.biteSeconds[0]) throw new ContentError('fishing.json: biteSeconds max < min');
+  const rodItems = new Set(fishing.rods.map((r) => r.item));
+  for (const item of items.values())
+    if ((item.tool?.action === 'fish') !== rodItems.has(item.id)) throw new ContentError(`fishing.json / items.json: ${item.id} must be in "rods" exactly when its tool action is "fish"`);
+  const waterKinds = new Set<string>();
+  for (const w of fishing.waters) {
+    if (w.map && !allMaps.has(w.map)) throw new ContentError(`fishing.json: water on unknown map ${w.map}`);
+    waterKinds.add(w.kind);
+  }
+  for (const f of fish.values()) {
+    needItem('fishing.json', f.item);
+    if (items.get(f.item)?.category !== 'fish') throw new ContentError(`fishing.json: ${f.item} must have category "fish"`);
+    if (f.size[1] < f.size[0]) throw new ContentError(`fishing.json: ${f.item} size max < min`);
+    for (const s of f.spots) for (const k of s.waters) if (!waterKinds.has(k)) throw new ContentError(`fishing.json: ${f.item} bites in "${k}", which no water is`);
+  }
+  for (const j of fishing.junk) needItem('fishing.json', j.item);
+  // People and quests: places on maps that exist, quests between people that exist, rewards that exist.
+  const npcsFile = parse('npcs.json', NpcsSchema, raw.npcs);
+  const npcs = byKey('npcs.json', npcsFile.npcs, (n) => n.id);
+  for (const n of npcs.values()) {
+    if (!regions.has(n.map)) throw new ContentError(`npcs.json: ${n.id} lives on ${n.map}, which is not a generated region`);
+    if (n.prop) needObject('npcs.json', n.prop.object);
+  }
+  for (const shop of shops.values()) if (shop.npc && !npcs.has(shop.npc)) throw new ContentError(`shop.json: ${shop.id} is kept by unknown ${shop.npc}`);
+  const quests = byKey('quests.json', parse('quests.json', QuestsSchema, raw.quests).quests, (q) => q.id);
+  const needNpc = (q: string, npc: string) => {
+    if (!npcs.has(npc)) throw new ContentError(`quests.json: ${q} names unknown ${npc}`);
+  };
+  // Places: their objects exist, generated ones are on regions, drawn ones on drawn maps, links point at places.
+  const placesFile = parse('places.json', PlacesSchema, raw.places);
+  const places = byKey('places.json', placesFile.places, (p) => p.id);
+  for (const p of places.values()) {
+    needObject('places.json', p.object);
+    if (p.becomes) needObject('places.json', p.becomes);
+    if (p.spot && !regions.has(p.map)) throw new ContentError(`places.json: ${p.id} has a spot but ${p.map} is not a generated region`);
+    if (!p.spot && !world.maps.some((m) => m.id === p.map)) throw new ContentError(`places.json: ${p.id} is drawn on ${p.map}, which is not a drawn map`);
+    for (const s of [...(p.reward?.items ?? []), ...(p.cost ?? [])]) needItem('places.json', s.item);
+    for (const [i] of p.nightly ?? []) needItem('places.json', i);
+    for (const i of [p.key, p.revealedBy]) if (i) needItem('places.json', i);
+    if (p.to?.place && !placesFile.places.some((o) => o.id === p.to!.place)) throw new ContentError(`places.json: ${p.id} leads to unknown ${p.to.place}`);
+    if (p.to?.map && !allMaps.has(p.to.map)) throw new ContentError(`places.json: ${p.id} leads to unknown map ${p.to.map}`);
+    if (p.kind === 'repair' && (!p.becomes || !p.cost)) throw new ContentError(`places.json: repair ${p.id} needs "becomes" and "cost"`);
+    if (p.kind === 'chest' && (!p.key || !p.becomes)) throw new ContentError(`places.json: chest ${p.id} needs "key" and "becomes"`);
+  }
+  for (const r of placesFile.relics.items) needItem('places.json', r);
+  for (const [o] of placesFile.cave.ores) needObject('places.json', o);
+  if (!allMaps.has(placesFile.cave.map)) throw new ContentError(`places.json: cave map ${placesFile.cave.map} is unknown`);
+  // Bees and surprises: their objects, items and crops exist.
+  const bees = parse('bees.json', BeesSchema, raw.bees);
+  for (const o of [bees.hive.empty, bees.hive.active, bees.hive.full, bees.wildHive.object]) needObject('bees.json', o);
+  for (const i of [bees.hive.colony, bees.wax.item, bees.wildHive.honeycomb.item, bees.wildHive.swarmBox, bees.wildHive.colony]) needItem('bees.json', i);
+  for (const h of bees.honeys) {
+    needItem('bees.json', h.item);
+    for (const o of h.objects ?? []) needObject('bees.json', o);
+    for (const c of h.crops ?? []) if (!crops.has(c)) throw new ContentError(`bees.json: unknown crop ${c}`);
+  }
+  if (bees.honeys[bees.honeys.length - 1]!.objects || bees.honeys[bees.honeys.length - 1]!.crops) throw new ContentError('bees.json: the last honey must have no condition');
+  const surprises = byKey('surprises.json', parse('surprises.json', SurprisesSchema, raw.surprises).surprises, (s) => s.id);
+  for (const s of surprises.values()) {
+    needObject('surprises.json', s.object);
+    if (!regions.has(s.map)) throw new ContentError(`surprises.json: ${s.id} is on ${s.map}, which is not a generated region`);
+    for (const i of s.reward?.items ?? []) needItem('surprises.json', i.item);
+  }
+  // Wildlife and the encyclopedia: regions, drops and entries exist.
+  const wildFile = parse('wildlife.json', WildlifeSchema, raw.wildlife);
+  const species = byKey('wildlife.json', wildFile.species, (s) => s.id);
+  for (const r of wildFile.rules.regions) if (!regions.has(r)) throw new ContentError(`wildlife.json: ${r} is not a generated region`);
+  for (const s of species.values()) {
+    if (s.drop) needItem('wildlife.json', s.drop);
+    for (const [a, b] of s.hours) if (b <= a || b > 1440) throw new ContentError(`wildlife.json: ${s.id} has a bad hour window ${a}-${b}`);
+  }
+  // Weapons and enemies: their items, objects and ammo exist.
+  const weaponsFile = parse('weapons.json', WeaponsSchema, raw.weapons);
+  const weapons = byKey('weapons.json', weaponsFile.weapons, (w) => w.item);
+  for (const w of weapons.values()) {
+    needItem('weapons.json', w.item);
+    if (items.get(w.item)!.category !== 'weapon') throw new ContentError(`weapons.json: ${w.item} is not in the weapon category`);
+    if (w.kind === 'melee' && (w.reach === undefined || w.arc === undefined || w.activeFrom === undefined || w.activeTo === undefined)) throw new ContentError(`weapons.json: ${w.item} needs reach, arc and when it hurts`);
+    if (w.kind === 'ranged' && (!w.ammo || !w.speed || !w.range)) throw new ContentError(`weapons.json: ${w.item} needs ammo, speed and range`);
+    if (w.ammo) needItem('weapons.json', w.ammo);
+  }
+  for (const i of items.values()) if (i.category === 'weapon' && !weapons.has(i.id)) throw new ContentError(`items.json: weapon ${i.id} has no entry in weapons.json`);
+  const enemiesFile = parse('enemies.json', EnemiesSchema, raw.enemies);
+  const enemies = byKey('enemies.json', enemiesFile.enemies, (e) => e.id);
+  for (const r of enemiesFile.rules.regions) if (!regions.has(r)) throw new ContentError(`enemies.json: ${r} is not a generated region`);
+  for (const e of enemies.values()) for (const d of e.drops) needItem('enemies.json', d.item);
+  for (const n of enemiesFile.nests) {
+    needObject('enemies.json', n.object);
+    if (!enemies.has(n.enemy)) throw new ContentError(`enemies.json: nest of unknown enemy ${n.enemy}`);
+    if (!regions.has(n.map)) throw new ContentError(`enemies.json: nest on ${n.map}, which is not a generated region`);
+    for (const d of n.drops) needItem('enemies.json', d.item);
+  }
+  // The story: its pages are page items, each in one chapter, each with its drawing named.
+  const story = parse('story.json', StorySchema, raw.story);
+  const pageIds = new Set(story.pages.map((p) => p.id));
+  const inChapter = new Set<string>();
+  for (const p of story.pages) {
+    needItem('story.json', p.id);
+    if (items.get(p.id)!.category !== 'page') throw new ContentError(`story.json: ${p.id} is not a page item`);
+  }
+  for (const c of story.chapters) {
+    if (c.boss && !enemies.has(c.boss)) throw new ContentError(`story.json: ${c.id} ends with unknown boss ${c.boss}`);
+    for (const p of c.pages) {
+      if (!pageIds.has(p)) throw new ContentError(`story.json: ${c.id} lists ${p}, which is not in pages`);
+      if (inChapter.has(p)) throw new ContentError(`story.json: ${p} is in two chapters`);
+      inChapter.add(p);
+    }
+  }
+  for (const p of pageIds) if (!inChapter.has(p)) throw new ContentError(`story.json: ${p} is in no chapter`);
+  for (const p of story.start) if (!pageIds.has(p)) throw new ContentError(`story.json: start page ${p} is not in pages`);
+  // Spots: their objects and loot exist; hidden pages are pages, in a kind that exists.
+  const spots = parse('spots.json', SpotsSchema, raw.spots);
+  if (!regions.has(spots.map)) throw new ContentError(`spots.json: ${spots.map} is not a generated region`);
+  for (const k of spots.kinds) {
+    needObject('spots.json', k.object);
+    for (const l of k.loot) needItem('spots.json', l.item);
+  }
+  for (const pg of spots.pages) {
+    if (!pageIds.has(pg.page)) throw new ContentError(`spots.json: ${pg.page} is not a journal page`);
+    if (!spots.kinds.some((k) => k.id === pg.kind)) throw new ContentError(`spots.json: ${pg.page} hides in unknown kind ${pg.kind}`);
+  }
+  const encyclopedia = parse('encyclopedia.json', EncyclopediaSchema, raw.encyclopedia).categories;
+  const entrySeen = new Set<string>();
+  for (const c of encyclopedia) {
+    for (const e of c.entries) {
+      if (entrySeen.has(e)) throw new ContentError(`encyclopedia.json: ${e} is listed twice`);
+      entrySeen.add(e);
+      if (e.startsWith('wild.') ? !species.has(e) : e.startsWith('enemy.') ? !enemies.has(e) : !items.has(e)) throw new ContentError(`encyclopedia.json: unknown entry ${e}`);
+    }
+    for (const i of c.reward.items) needItem('encyclopedia.json', i.item);
+  }
+  for (const q of quests.values()) {
+    needNpc(q.id, q.giver);
+    if (!npcs.get(q.giver)!.schedule.length) throw new ContentError(`quests.json: ${q.id} is given by ${q.giver}, who only appears for quests`);
+    for (const a of q.after) if (!quests.has(a)) throw new ContentError(`quests.json: ${q.id} comes after unknown ${a}`);
+    const g = q.goal;
+    if (g.type === 'deliver') {
+      if (g.to) needNpc(q.id, g.to);
+      for (const input of g.items) {
+        if ('item' in input) needItem('quests.json', input.item);
+        else if (!tags.has(input.tag)) throw new ContentError(`quests.json: ${q.id} asks for tag "${input.tag}", which no item has`);
+      }
+    } else if (g.type === 'escort') {
+      needNpc(q.id, g.npc);
+      if (g.to) needNpc(q.id, g.to);
+      if (npcs.get(g.npc)!.schedule.length) throw new ContentError(`quests.json: ${q.id} escorts ${g.npc}, who must have no schedule (it appears for the quest)`);
+    } else {
+      for (const value of Object.values(g.where ?? {}))
+        if (typeof value === 'string' && itemId.safeParse(value).success) needItem('quests.json', value);
+    }
+    for (const s of [...q.gives, ...q.reward.items]) needItem('quests.json', s.item);
+    for (const r of q.reward.recipes) {
+      if (!recipes.has(r)) throw new ContentError(`quests.json: ${q.id} teaches unknown ${r}`);
+      if (!recipes.get(r)!.locked) throw new ContentError(`quests.json: ${q.id} teaches ${r}, which is not locked`);
+    }
+  }
+  for (const l of world.links)
+    for (const end of [l.from, l.to]) if (!allMaps.has(end.map)) throw new ContentError(`world.json: link to unknown map ${end.map}`);
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests }, story, spots };
 }
 
 /** Stack limit of an item: tools never stack. */
@@ -233,4 +497,9 @@ export function maxStackOf(content: Content, itemId: string): number {
 /** True if the item can be eaten (food, edible crops). */
 export function isEdible(content: Content, itemId: string): boolean {
   return (content.items.get(itemId)?.energy ?? 0) > 0;
+}
+
+/** How a map feels (music, ambience, shade, fog): from world.json for drawn maps, regions.json for generated ones. */
+export function moodOf(content: Content, mapId: string): MapMood {
+  return content.world.maps.find((m) => m.id === mapId)?.mood ?? content.regions.get(mapId)?.mood ?? {};
 }

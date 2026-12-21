@@ -1,0 +1,15 @@
+{
+  "start": ["page.leaving"],
+  "chapters": [
+    { "id": "chapter.journal", "pages": ["page.leaving", "page.stana", "page.oak"] },
+    { "id": "chapter.east-bank", "pages": ["page.east-house", "page.lost", "page.bear"], "boss": "enemy.old-bear" }
+  ],
+  "pages": [
+    { "id": "page.leaving", "sketch": "house" },
+    { "id": "page.stana", "sketch": "stana" },
+    { "id": "page.oak", "sketch": "iele" },
+    { "id": "page.east-house", "sketch": "bridge" },
+    { "id": "page.lost", "sketch": "map" },
+    { "id": "page.bear", "sketch": "bear" }
+  ]
+}

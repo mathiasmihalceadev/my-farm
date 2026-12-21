@@ -1,0 +1,380 @@
+{
+  "rules": {
+    "travelEnergyFraction": 0.25,
+    "lookoutRadius": 56,
+    "campFromMinute": 1080,
+    "nightFromMinute": 1260
+  },
+  "places": [
+    {
+      "id": "site.troita-1",
+      "kind": "cross",
+      "object": "object.troita",
+      "map": "map.codru",
+      "spot": {
+        "where": "trail",
+        "distance": [
+          40,
+          80
+        ]
+      }
+    },
+    {
+      "id": "site.troita-2",
+      "kind": "cross",
+      "object": "object.troita",
+      "map": "map.codru",
+      "spot": {
+        "where": "trail",
+        "distance": [
+          150,
+          240
+        ]
+      }
+    },
+    {
+      "id": "site.stana",
+      "kind": "find",
+      "object": "object.stana",
+      "map": "map.codru",
+      "spot": {
+        "where": "clearing",
+        "distance": [
+          90,
+          200
+        ]
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "page.stana",
+            "count": 1
+          },
+          {
+            "item": "item.map-piece-1",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.mill",
+      "kind": "repair",
+      "object": "object.mill-ruin",
+      "map": "map.codru",
+      "spot": {
+        "where": "streamBank",
+        "distance": [
+          60,
+          200
+        ]
+      },
+      "becomes": "object.mill",
+      "cost": [
+        {
+          "item": "item.wood",
+          "count": 30
+        },
+        {
+          "item": "item.stone",
+          "count": 20
+        },
+        {
+          "item": "item.plank-beech",
+          "count": 10
+        }
+      ]
+    },
+    {
+      "id": "site.bridge",
+      "kind": "repair",
+      "object": "object.bridge-broken",
+      "map": "map.codru",
+      "spot": {
+        "where": "streamCrossing",
+        "distance": [
+          70,
+          260
+        ],
+        "southOfSwamp": true
+      },
+      "becomes": "object.bridge",
+      "cost": [
+        {
+          "item": "item.plank-beech",
+          "count": 12
+        },
+        {
+          "item": "item.fiber",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "site.cave",
+      "kind": "cave",
+      "object": "object.cave-entrance",
+      "map": "map.codru",
+      "spot": {
+        "where": "rocky",
+        "distance": [
+          90,
+          240
+        ]
+      },
+      "to": {
+        "map": "map.cave",
+        "zone": "entry"
+      }
+    },
+    {
+      "id": "site.oak",
+      "kind": "find",
+      "object": "object.oak-ancient",
+      "map": "map.codru",
+      "spot": {
+        "where": "clearing",
+        "distance": [
+          100,
+          260
+        ]
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "relic.figurine",
+            "count": 1
+          },
+          {
+            "item": "item.key-old",
+            "count": 1
+          },
+          {
+            "item": "page.oak",
+            "count": 1
+          }
+        ]
+      },
+      "guard": {
+        "object": "object.thorn-hedge",
+        "radius": 5
+      }
+    },
+    {
+      "id": "site.fairy-ring",
+      "kind": "night",
+      "object": "object.fairy-ring",
+      "map": "map.codru",
+      "spot": {
+        "where": "deep",
+        "distance": [
+          80,
+          260
+        ]
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "relic.ring",
+            "count": 1
+          },
+          {
+            "item": "item.map-piece-4",
+            "count": 1
+          }
+        ]
+      },
+      "nightly": [
+        [
+          "item.quartz",
+          3
+        ],
+        [
+          "product.truffle",
+          1
+        ],
+        [
+          "food.porcini",
+          4
+        ]
+      ]
+    },
+    {
+      "id": "site.watchtower",
+      "kind": "lookout",
+      "object": "object.watchtower",
+      "map": "map.codru",
+      "spot": {
+        "where": "clearing",
+        "distance": [
+          50,
+          140
+        ]
+      }
+    },
+    {
+      "id": "site.camp",
+      "kind": "camp",
+      "object": "object.camp",
+      "map": "map.codru",
+      "spot": {
+        "where": "clearing",
+        "distance": [
+          130,
+          260
+        ]
+      }
+    },
+    {
+      "id": "site.treasure",
+      "kind": "dig",
+      "object": "object.dig-spot",
+      "map": "map.codru",
+      "spot": {
+        "where": "forest",
+        "distance": [
+          120,
+          300
+        ]
+      },
+      "revealedBy": "item.map-full",
+      "reward": {
+        "money": 1500,
+        "items": [
+          {
+            "item": "relic.bracelet",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.cave-chest",
+      "kind": "chest",
+      "object": "object.chest-old",
+      "map": "map.cave",
+      "key": "item.key-old",
+      "becomes": "object.chest-old-open",
+      "reward": {
+        "money": 300,
+        "items": [
+          {
+            "item": "relic.coin",
+            "count": 1
+          },
+          {
+            "item": "item.map-piece-2",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.cave-exit",
+      "kind": "exit",
+      "object": "object.rope-ladder",
+      "map": "map.cave",
+      "to": {
+        "place": "site.cave"
+      }
+    },
+    {
+      "id": "site.east-house",
+      "kind": "find",
+      "object": "object.house-abandoned",
+      "map": "map.codru",
+      "spot": {
+        "where": "eastBank",
+        "distance": [
+          60,
+          170
+        ]
+      },
+      "reward": {
+        "money": 0,
+        "items": [
+          {
+            "item": "gear.swamp-boots",
+            "count": 1
+          },
+          {
+            "item": "page.east-house",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.bear-den",
+      "kind": "den",
+      "object": "object.bear-den",
+      "map": "map.codru",
+      "spot": {
+        "where": "beyondSwamp",
+        "distance": [
+          200,
+          320
+        ]
+      }
+    }
+  ],
+  "relics": {
+    "items": [
+      "relic.ring",
+      "relic.figurine",
+      "relic.coin",
+      "relic.bracelet"
+    ],
+    "money": 2000
+  },
+  "cave": {
+    "map": "map.cave",
+    "ores": [
+      [
+        "object.ore-copper-1",
+        4
+      ],
+      [
+        "object.ore-copper-2",
+        3
+      ],
+      [
+        "object.ore-iron-1",
+        3
+      ],
+      [
+        "object.ore-iron-2",
+        2
+      ],
+      [
+        "object.ore-coal-1",
+        4
+      ],
+      [
+        "object.ore-coal-2",
+        3
+      ],
+      [
+        "object.crystal-1",
+        1
+      ],
+      [
+        "object.crystal-2",
+        1
+      ],
+      [
+        "object.cave-rock",
+        3
+      ],
+      [
+        "object.cave-rock-small",
+        4
+      ]
+    ],
+    "perNight": [
+      4,
+      8
+    ],
+    "max": 45
+  }
+}

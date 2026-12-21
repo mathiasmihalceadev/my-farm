@@ -69,6 +69,106 @@
         "everyDays": 2,
         "max": 3
       }
+    },
+    {
+      "id": "tree.blueberry",
+      "seed": "sapling.blueberry",
+      "stages": [
+        {
+          "object": "object.blueberry-stage-0",
+          "days": 3
+        },
+        {
+          "object": "object.blueberry-stage-1",
+          "days": 3
+        },
+        {
+          "object": "object.blueberry-stage-2",
+          "days": 4
+        },
+        {
+          "object": "object.bush-blueberry"
+        }
+      ],
+      "fruit": {
+        "item": "food.blueberry",
+        "everyDays": 2,
+        "max": 3
+      }
+    },
+    {
+      "id": "tree.raspberry",
+      "seed": "sapling.raspberry",
+      "stages": [
+        {
+          "object": "object.raspberry-stage-0",
+          "days": 3
+        },
+        {
+          "object": "object.raspberry-stage-1",
+          "days": 3
+        },
+        {
+          "object": "object.raspberry-stage-2",
+          "days": 4
+        },
+        {
+          "object": "object.bush-raspberry"
+        }
+      ],
+      "fruit": {
+        "item": "food.raspberry",
+        "everyDays": 2,
+        "max": 3
+      }
+    },
+    {
+      "id": "tree.hazel",
+      "seed": "sapling.hazel",
+      "stages": [
+        {
+          "object": "object.hazel-stage-0",
+          "days": 4
+        },
+        {
+          "object": "object.hazel-stage-1",
+          "days": 4
+        },
+        {
+          "object": "object.hazel-stage-2",
+          "days": 6
+        },
+        {
+          "object": "object.bush-hazel-nuts"
+        }
+      ],
+      "fruit": {
+        "item": "food.hazelnut",
+        "everyDays": 3,
+        "max": 3
+      }
+    },
+    {
+      "id": "tree.acacia",
+      "seed": "sapling.acacia",
+      "spacing": 1,
+      "stages": [
+        {
+          "object": "object.tree-acacia-stage-0",
+          "days": 3
+        },
+        {
+          "object": "object.tree-acacia-stage-1",
+          "days": 3
+        },
+        {
+          "object": "object.tree-acacia-stage-2",
+          "days": 4
+        },
+        {
+          "object": "object.tree-acacia"
+        }
+      ]
     }
   ]
 }

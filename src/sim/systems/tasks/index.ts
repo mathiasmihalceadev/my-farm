@@ -34,12 +34,17 @@ function field(payload: unknown, path: string): unknown {
   return v;
 }
 
+/** How much one event adds to a goal that counts events (0 if it does not match): tasks and quests. */
+export function eventAmount(goal: { where?: Record<string, string | number | boolean> | undefined; sum?: string | undefined }, payload: unknown): number {
+  for (const [path, value] of Object.entries(goal.where ?? {})) if (field(payload, path) !== value) return 0;
+  if (!goal.sum) return 1;
+  const n = field(payload, goal.sum);
+  return typeof n === 'number' && n > 0 ? n : 0;
+}
+
 /** How much one event adds to a task's goal (0 if it does not match). */
 export function taskAmount(task: TaskDef, payload: unknown): number {
-  for (const [path, value] of Object.entries(task.goal.where ?? {})) if (field(payload, path) !== value) return 0;
-  if (!task.goal.sum) return 1;
-  const n = field(payload, task.goal.sum);
-  return typeof n === 'number' && n > 0 ? n : 0;
+  return eventAmount(task.goal, payload);
 }
 
 export function taskProgress(ctx: SimContext, taskId: string): { progress: number; goal: number; done: boolean } {

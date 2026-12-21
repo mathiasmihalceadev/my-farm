@@ -1,7 +1,7 @@
 import type { SimContext, System } from '../../core/system';
 import { OK, reject, type Facing, type Vec2 } from '../../core/types';
 import { findZone, isBlocked, zonesAt, type Zone } from '../map/map';
-import { facingFromDir, moveWithCollision, normalizeDir, speedMultiplier } from './movement';
+import { facingFromDir, inSwamp, moveWithCollision, normalizeDir, speedMultiplier } from './movement';
 import { isAdjacent, playerTile } from './targeting';
 
 export interface PlayerState {
@@ -13,6 +13,10 @@ export interface PlayerState {
   moving: boolean;
   /** Current movement intent from input, -1..1 per axis. */
   input: Vec2;
+  /** Running (Shift held): faster walking that costs energy, not while exhausted. */
+  running: boolean;
+  /** Seconds run since energy was last taken for running. */
+  runTime: number;
 }
 
 declare module '../../core/types' {
@@ -20,19 +24,24 @@ declare module '../../core/types' {
     player: PlayerState;
   }
   interface CommandMap {
-    move: { dir: Vec2 };
+    /** `run`: hold to run (Shift). Omitted = walk. */
+    move: { dir: Vec2; run?: boolean };
     interact: { tile: TilePos };
     /** Developer tool and browser tests: put the player's feet at a position on the current map. */
     debugTeleport: { x: number; y: number };
   }
   interface EventMap {
     doorInteracted: { mapId: string; zone: string };
+    /** The farmer walked into the swamp without swamp boots (at most once per clock tick). */
+    swampBlocked: Record<string, never>;
     /**
      * Right click on a tile that is not a door. The first system that acts (harvest,
      * later gates and chests) sets `outcome.handled`; otherwise the command is rejected.
      */
     tileInteracted: { mapId: string; tile: TilePos; outcome: { handled: boolean } };
     playerTeleported: { mapId: string; x: number; y: number };
+    /** Running used up energy (every `balance.player.runEnergyEverySeconds` of running). */
+    playerExerted: { energyCost: number };
   }
 }
 
@@ -54,8 +63,14 @@ export function isPlayerNearZone(ctx: SimContext, type: string): boolean {
 }
 
 /** Movement, facing, collision and interaction with the world. */
+/** Carrying gear that lets the farmer wade (swamp boots). */
+export function canWade(ctx: SimContext): boolean {
+  return (ctx.state.inventory?.slots ?? []).some((s) => !!s && !!ctx.content.items.get(s.item)?.lets?.includes('wade'));
+}
+
 export function createPlayerSystem(): System {
   let ctx: SimContext;
+  let lastSwampNotice = -1;
 
   function teleportHome(): void {
     const mapId = ctx.content.world.homeMap;
@@ -71,11 +86,12 @@ export function createPlayerSystem(): System {
       ctx = c;
       const mapId = ctx.content.world.startMap;
       const at = spawnPoint(ctx, mapId);
-      ctx.state.player = { mapId, x: at.x, y: at.y, facing: 'down', moving: false, input: { x: 0, y: 0 } };
+      ctx.state.player = { mapId, x: at.x, y: at.y, facing: 'down', moving: false, input: { x: 0, y: 0 }, running: false, runTime: 0 };
 
-      ctx.commands.register('move', ({ dir }) => {
+      ctx.commands.register('move', ({ dir, run }) => {
         if (!Number.isFinite(dir.x) || !Number.isFinite(dir.y)) return reject('invalidDirection');
         ctx.state.player.input = { x: Math.max(-1, Math.min(1, dir.x)), y: Math.max(-1, Math.min(1, dir.y)) };
+        ctx.state.player.running = run === true;
         return OK;
       });
 
@@ -112,21 +128,37 @@ export function createPlayerSystem(): System {
         p.facing = facingFromDir({ x: tile.x - here.x, y: tile.y - here.y }, p.facing);
       });
 
-      ctx.events.on('dayStarted', teleportHome);
+      // after a night at the camp the day starts where the player slept
+      ctx.events.on('dayStarted', ({ cause }) => cause !== 'camp' && teleportHome());
     },
     step(c, dt) {
       const p = c.state.player;
       const dir = normalizeDir(p.input);
-      // No walking during a tool swing.
-      p.moving = (dir.x !== 0 || dir.y !== 0) && !c.state.tools?.action;
+      // No walking during a tool swing, while the fishing line is out, during a weapon swing or roll, or while pushed by a hit.
+      const fighting = !!c.state.combat?.swing || !!c.state.combat?.dodge || !!c.state.health?.knock;
+      p.moving = (dir.x !== 0 || dir.y !== 0) && !c.state.tools?.action && !c.state.fishing?.action && !fighting;
       if (!p.moving) return;
       p.facing = facingFromDir(dir, p.facing);
       const map = c.maps.get(p.mapId);
       const cfg = c.content.balance.player;
       const exhausted = c.state.energy !== undefined && c.state.energy.current <= 0;
-      const speed =
-        cfg.speed * speedMultiplier(map, p, cfg.collider, cfg.pathSpeedMultiplier) * (exhausted ? c.content.balance.energy.exhaustedSpeedMultiplier : 1);
-      const next = moveWithCollision(map, p, dir.x * speed * dt, dir.y * speed * dt, cfg.collider);
+      const running = p.running && !exhausted;
+      const pace = exhausted ? c.content.balance.energy.exhaustedSpeedMultiplier : running ? cfg.runMultiplier : 1;
+      if (running) {
+        p.runTime += dt;
+        if (p.runTime >= cfg.runEnergyEverySeconds) {
+          p.runTime -= cfg.runEnergyEverySeconds;
+          c.events.emit('playerExerted', { energyCost: cfg.runEnergyCost });
+        }
+      }
+      const speed = cfg.speed * speedMultiplier(map, p, cfg.collider, cfg.pathSpeedMultiplier) * pace;
+      // the swamp stops a farmer without swamp boots (but never traps one already in it)
+      const blockSwamp = !canWade(c) && !inSwamp(map, p, cfg.collider);
+      const next = moveWithCollision(map, p, dir.x * speed * dt, dir.y * speed * dt, cfg.collider, blockSwamp);
+      if (blockSwamp && next.x === p.x && next.y === p.y && inSwamp(map, { x: p.x + dir.x * 6, y: p.y + dir.y * 6 }, cfg.collider)) {
+        if (c.state.time.minute !== lastSwampNotice) c.events.emit('swampBlocked', {});
+        lastSwampNotice = c.state.time.minute;
+      }
       p.x = next.x;
       p.y = next.y;
     },

@@ -1,0 +1,41 @@
+{
+  "hive": {
+    "empty": "object.hive",
+    "active": "object.hive-bees",
+    "full": "object.hive-full",
+    "colony": "item.bee-colony",
+    "everyDays": 3,
+    "radius": 5
+  },
+  "honeys": [
+    {
+      "item": "honey.acacia",
+      "objects": [
+        "object.tree-acacia"
+      ]
+    },
+    {
+      "item": "honey.sunflower",
+      "crops": [
+        "crop.sunflower"
+      ]
+    },
+    {
+      "item": "honey.wildflower"
+    }
+  ],
+  "wax": {
+    "item": "item.beeswax",
+    "chance": 0.5
+  },
+  "wildHive": {
+    "object": "object.wild-hive",
+    "honeycomb": {
+      "item": "item.honeycomb",
+      "count": 2
+    },
+    "swarmBox": "item.swarm-box",
+    "colony": "item.bee-colony",
+    "sting": 6
+  }
+}

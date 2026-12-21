@@ -22,7 +22,9 @@ Theme: autumn in a Romanian village (white-washed house with a porch, wattle fen
 
 | Action | Control |
 | --- | --- |
-| Move | WASD or arrows, 8 directions |
+| Move | WASD or arrows, 8 directions; hold Shift to run (×1.3, 1 energy every 2 s of running, not while exhausted) |
+| Talk (v0.3) | Right click on a person: Enter or click to read on and answer, Esc to leave; quests in the journal (T) |
+| Fish (v0.3) | With a rod: left click towards water (or Space) to cast, again to reel in; click when "!" shows; hold to lift the bar in the mini-game |
 | Use selected item | Left click on one of the 8 tiles around the player |
 | Act on the tile in front (fallback) | Space |
 | Interact (harvest, eat, open, enter house, cart) | Right click |

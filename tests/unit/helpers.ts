@@ -10,6 +10,10 @@ export function readAsset(rel: string): unknown {
   return JSON.parse(readFileSync(join(assets, rel), 'utf8'));
 }
 
+export function caveSource(): MapSource {
+  return { id: 'map.cave', map: readAsset('maps/cave.json'), tilesets: { '../tilesets/ground.json': readAsset('tilesets/ground.json') } };
+}
+
 export function farmSource(): MapSource {
   return { id: 'map.farm', map: readAsset('maps/farm.json'), tilesets: { '../tilesets/ground.json': readAsset('tilesets/ground.json') } };
 }
@@ -109,7 +113,7 @@ export function asciiMap(rows: string[], id = 'map.test'): MapSource {
 
 export function testContent(mapId = 'map.test'): Content {
   const content = loadContent();
-  return { ...content, world: { maps: [{ id: mapId, file: 'x.json' }], startMap: mapId, homeMap: mapId } };
+  return { ...content, world: { maps: [{ id: mapId, file: 'x.json' }], startMap: mapId, homeMap: mapId, links: [] } };
 }
 
 export function simOn(rows: string[], seed = 1): Simulation {

@@ -1,4 +1,5 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { PNG } from 'pngjs';
 import { join, relative, resolve, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -18,7 +19,7 @@ function assetManifest(): Plugin {
   return {
     name: 'asset-manifest',
     resolveId: (source) => (source === id ? resolved : null),
-    load: (moduleId) => (moduleId === resolved ? `export default ${JSON.stringify(walk(root).sort())};` : null),
+    load: (moduleId) => (moduleId === resolved ? `export default ${JSON.stringify([...walk(root), ...ATLAS_FILES].sort())};` : null),
     configureServer(server) {
       const refresh = (file: string) => {
         if (!file.startsWith(root)) return;
@@ -31,10 +32,63 @@ function assetManifest(): Plugin {
   };
 }
 
+/** Files the item atlas adds to the asset folder (served by the dev server, written by the build). */
+const ATLAS_FILES = ['atlas/items.png', 'atlas/items.json'];
+
+/**
+ * The item icons (public/assets/items/*.png) packed into one picture and a Phaser JSON-hash atlas,
+ * so the game makes one request instead of one per item. Each cell is one icon with a 1 px
+ * transparent gap, so nothing bleeds when an icon is scaled or turned. The icons stay the
+ * source of truth: adding a PNG to items/ is all it takes.
+ */
+function itemAtlas(): Plugin {
+  const dir = resolve('public/assets/items');
+  let cache: { key: string; png: Buffer; json: string } | null = null;
+  const build = () => {
+    const files = readdirSync(dir).filter((f) => f.endsWith('.png')).sort();
+    const key = files.map((f) => `${f}:${statSync(join(dir, f)).mtimeMs}`).join('|');
+    if (cache?.key === key) return cache;
+    const icons = files.map((f) => ({ name: f.slice(0, -4), png: PNG.sync.read(readFileSync(join(dir, f))) }));
+    const cw = Math.max(1, ...icons.map((i) => i.png.width)) + 1;
+    const ch = Math.max(1, ...icons.map((i) => i.png.height)) + 1;
+    const cols = Math.max(1, Math.ceil(Math.sqrt(icons.length)));
+    const out = new PNG({ width: cols * cw, height: Math.max(1, Math.ceil(icons.length / cols)) * ch });
+    const frames: Record<string, unknown> = {};
+    icons.forEach(({ name, png }, i) => {
+      const x = (i % cols) * cw;
+      const y = Math.floor(i / cols) * ch;
+      PNG.bitblt(png, out, 0, 0, png.width, png.height, x, y);
+      const size = { w: png.width, h: png.height };
+      frames[name] = { frame: { x, y, ...size }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, ...size }, sourceSize: size };
+    });
+    const json = JSON.stringify({ frames, meta: { image: 'items.png', format: 'RGBA8888', size: { w: out.width, h: out.height }, scale: '1' } });
+    cache = { key, png: PNG.sync.write(out), json };
+    return cache;
+  };
+  return {
+    name: 'item-atlas',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const m = /\/assets\/atlas\/items\.(png|json)(\?|$)/.exec(req.url ?? '');
+        if (!m) return next();
+        const a = build();
+        res.setHeader('Content-Type', m[1] === 'png' ? 'image/png' : 'application/json');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.end(m[1] === 'png' ? a.png : a.json);
+      });
+    },
+    generateBundle() {
+      const a = build();
+      this.emitFile({ type: 'asset', fileName: 'assets/atlas/items.png', source: a.png });
+      this.emitFile({ type: 'asset', fileName: 'assets/atlas/items.json', source: a.json });
+    },
+  };
+}
+
 export default defineConfig({
   // Relative URLs so dist/ runs from any static host or sub-folder.
   base: './',
-  plugins: [assetManifest()],
+  plugins: [assetManifest(), itemAtlas()],
   build: {
     outDir: 'dist',
     // public/assets is the game's asset folder; keep Vite's bundle apart from it.

@@ -5,6 +5,7 @@ import { changeMoney } from '../economy';
 import { fitsAll, giveItems, takeFromSlot } from '../inventory';
 import { zonesAt } from '../map/map';
 import { isPlayerNearZone } from '../player';
+import { isNpcNear } from '../npcs';
 import { objectAt } from '../world';
 
 export interface ShopState {
@@ -18,6 +19,8 @@ declare module '../../core/types' {
   }
   interface CommandMap {
     closeShop: NoPayload;
+    /** Open a person's shop (the travelling merchant), from the conversation with them. */
+    openShop: { shop: string };
     /** Buy `count` (default 1) of an item from the open shop's stock. */
     buy: { item: string; count?: number };
     /** Sell `count` (default: the whole stack) from an inventory slot to the open shop. */
@@ -62,6 +65,7 @@ export function shopAt(ctx: SimContext, mapId: string, tile: TilePos): ShopDef |
   const map = ctx.maps.get(mapId);
   const zones = zonesAt(map, tile);
   for (const shop of ctx.content.shops.values()) {
+    if (!shop.object || !shop.zone) continue;
     const onShop = object?.type === shop.object || zones.some((z) => z.type === shop.zone);
     if (onShop && ctx.state.player.mapId === mapId && isPlayerNearZone(ctx, shop.zone)) return shop;
   }
@@ -107,6 +111,17 @@ export function createShopSystem(): System {
       });
 
       ctx.commands.register('closeShop', () => (close() ? OK : reject('shopNotOpen')));
+      ctx.commands.register('openShop', ({ shop: id }) => {
+        const shop = ctx.content.shops.get(id);
+        if (!shop?.npc) return reject('unknownShop');
+        if (ctx.state.shop.open) return reject('shopOpen');
+        if (!isNpcNear(ctx, shop.npc)) return reject('tooFar');
+        if (!isShopOpenAt(shop, ctx.state.time.minute)) return reject('shopClosed');
+        ctx.state.shop.open = shop.id;
+        ctx.commands.dispatch({ type: 'pause', reason: SHOP_PAUSE });
+        ctx.events.emit('shopOpened', { shop: shop.id });
+        return OK;
+      });
 
       ctx.commands.register('buy', ({ item, count = 1 }) => {
         const shop = openShop();

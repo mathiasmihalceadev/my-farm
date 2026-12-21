@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadContent } from '../../src/content';
-import { parseTiledMap, targetTile } from '../../src/sim';
+import { parseTiledMap, serializeGame, targetTile } from '../../src/sim';
 import { facingFromDir, moveWithCollision, normalizeDir } from '../../src/sim/systems/player';
 import { asciiMap, farmSim, runSeconds, simOn } from './helpers';
 
@@ -66,6 +66,44 @@ describe('player: movement', () => {
     sim.dispatch({ type: 'move', dir: { x: 1, y: 0 } });
     runSeconds(sim, 0.5);
     expect(sim.state.player.x - x0).toBeCloseTo(45, 0);
+  });
+
+  it('runs 30% faster while Shift is held, but not when exhausted; running is not saved', () => {
+    const sim = simOn(ROOM);
+    const x0 = sim.state.player.x;
+    sim.dispatch({ type: 'move', dir: { x: 1, y: 0 }, run: true });
+    runSeconds(sim, 0.5);
+    expect(sim.state.player.x - x0).toBeCloseTo(36 * 1.3, 0);
+    expect(sim.state.player.running).toBe(true);
+    expect(JSON.stringify(serializeGame(sim))).not.toContain('running');
+    expect(JSON.stringify(serializeGame(sim))).not.toContain('runTime');
+    // letting go of Shift walks again
+    sim.dispatch({ type: 'move', dir: { x: -1, y: 0 } });
+    expect(sim.state.player.running).toBe(false);
+    // exhausted: the exhausted pace wins over running
+    if (sim.state.energy) {
+      sim.state.energy.current = 0;
+      const x1 = sim.state.player.x;
+      sim.dispatch({ type: 'move', dir: { x: -1, y: 0 }, run: true });
+      runSeconds(sim, 0.25);
+      expect(x1 - sim.state.player.x).toBeCloseTo(36 * 0.5 * 0.5, 0);
+    }
+  });
+
+  it('running costs 1 energy every 2 seconds and pauses regeneration; walking costs nothing', () => {
+    const sim = farmSim();
+    const e0 = sim.state.energy.current;
+    sim.dispatch({ type: 'move', dir: { x: 1, y: 0 } });
+    runSeconds(sim, 3);
+    expect(sim.state.energy.current).toBe(e0);
+    sim.dispatch({ type: 'move', dir: { x: 0, y: 0 }, run: true });
+    runSeconds(sim, 3);
+    expect(sim.state.energy.current).toBe(e0); // standing still with Shift held is not running
+    sim.state.energy.current = 100;
+    sim.dispatch({ type: 'move', dir: { x: -1, y: 0 }, run: true });
+    runSeconds(sim, 4.05);
+    expect(sim.state.energy.current).toBe(98);
+    expect(sim.state.energy.restedTicks).toBe(0);
   });
 
   it('uses the nearest of 4 facings', () => {

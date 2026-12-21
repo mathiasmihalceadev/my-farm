@@ -1,0 +1,534 @@
+{
+  "regions": [
+    {
+      "id": "map.codru",
+      "biome": "biome.codru",
+      "chunks": [
+        12,
+        12
+      ],
+      "entry": {
+        "side": "south",
+        "exitZone": "to-farm",
+        "entryZone": "from-farm"
+      },
+      "mood": {
+        "music": "music_codru",
+        "ambDay": "amb_forest",
+        "ambNight": "amb_night",
+        "shade": 0.2,
+        "fog": 0.6
+      }
+    }
+  ],
+  "biomes": [
+    {
+      "id": "biome.codru",
+      "ground": {
+        "tiles": [
+          [
+            "grass",
+            6
+          ],
+          [
+            "grass-2",
+            4
+          ]
+        ],
+        "flowers": "grass-flowers",
+        "flowersInClearings": 0.1
+      },
+      "forest": {
+        "scale": 0.045,
+        "threshold": 0.42
+      },
+      "trees": {
+        "cell": 3,
+        "inForest": 0.8,
+        "inClearing": 0.08,
+        "types": [
+          [
+            "object.tree-beech",
+            5
+          ],
+          [
+            "object.tree-oak",
+            3
+          ],
+          [
+            "object.tree-hornbeam",
+            2
+          ],
+          [
+            "object.tree-pine",
+            1
+          ],
+          [
+            "object.tree-birch",
+            1
+          ]
+        ],
+        "zones": {
+          "deep": {
+            "keep": 0.85,
+            "types": [
+              [
+                "object.tree-beech-old-1",
+                3
+              ],
+              [
+                "object.tree-beech-old-2",
+                3
+              ],
+              [
+                "object.tree-beech",
+                3
+              ],
+              [
+                "object.tree-oak",
+                2
+              ],
+              [
+                "object.tree-hornbeam",
+                2
+              ],
+              [
+                "object.tree-dead",
+                0.6
+              ]
+            ]
+          },
+          "waterside": {
+            "keep": 0.22,
+            "types": [
+              [
+                "object.tree-willow",
+                5
+              ],
+              [
+                "object.tree-birch",
+                1
+              ]
+            ]
+          },
+          "rocky": {
+            "keep": 0.18,
+            "types": [
+              [
+                "object.tree-birch",
+                4
+              ],
+              [
+                "object.tree-pine",
+                2
+              ],
+              [
+                "object.tree-dead",
+                1
+              ]
+            ]
+          },
+          "thicket": {
+            "keep": 0.3,
+            "types": [
+              [
+                "object.tree-hornbeam",
+                2
+              ],
+              [
+                "object.tree-beech",
+                1
+              ]
+            ]
+          },
+          "swamp": {
+            "keep": 0.16,
+            "types": [
+              [
+                "object.tree-willow",
+                3
+              ],
+              [
+                "object.tree-dead",
+                3
+              ]
+            ]
+          }
+        }
+      },
+      "scatter": [
+        {
+          "object": "object.cattail",
+          "density": 0.05,
+          "where": "swamp"
+        },
+        {
+          "object": "object.lily",
+          "density": 0.03,
+          "where": "swamp"
+        },
+        {
+          "object": "object.reeds",
+          "density": 0.04,
+          "where": "swamp"
+        },
+        {
+          "object": "object.log-floating",
+          "density": 0.006,
+          "where": "swamp"
+        },
+        {
+          "object": "object.reeds",
+          "density": 0.06,
+          "where": "mud"
+        },
+        {
+          "object": "object.cattail-big",
+          "density": 0.02,
+          "where": "mud"
+        },
+        {
+          "object": "object.bramble",
+          "density": 0.08,
+          "where": "thicket"
+        },
+        {
+          "object": "object.nettle",
+          "density": 0.12,
+          "where": "thicket"
+        },
+        {
+          "object": "object.nettle-tall",
+          "density": 0.06,
+          "where": "thicket"
+        },
+        {
+          "object": "object.boulder-mossy",
+          "density": 0.025,
+          "where": "rocky"
+        },
+        {
+          "object": "object.rock-big",
+          "density": 0.015,
+          "where": "rocky"
+        },
+        {
+          "object": "object.rock-mossy",
+          "density": 0.05,
+          "where": "rocky"
+        },
+        {
+          "object": "object.stone",
+          "density": 0.04,
+          "where": "rocky"
+        },
+        {
+          "object": "object.burrow",
+          "density": 0.004,
+          "where": "rocky"
+        },
+        {
+          "object": "object.river-stones",
+          "density": 0.025,
+          "where": "waterside"
+        },
+        {
+          "object": "object.clay-patch",
+          "density": 0.02,
+          "where": "waterside"
+        },
+        {
+          "object": "object.fern-big",
+          "density": 0.02,
+          "where": "deep"
+        },
+        {
+          "object": "object.leaf-pile-big",
+          "density": 0.004,
+          "where": "deep"
+        },
+        {
+          "object": "object.boulder-mossy",
+          "density": 0.002,
+          "where": "deep"
+        },
+        {
+          "object": "object.rock-mossy",
+          "density": 0.004,
+          "where": "deep"
+        },
+        {
+          "object": "object.bush-blueberry",
+          "density": 0.004,
+          "where": "deep"
+        },
+        {
+          "object": "object.fern",
+          "density": 0.03,
+          "where": "forest"
+        },
+        {
+          "object": "object.leaf-pile",
+          "density": 0.006,
+          "where": "forest"
+        },
+        {
+          "object": "object.stump-big",
+          "density": 0.0015,
+          "where": "forest"
+        },
+        {
+          "object": "object.log-fallen",
+          "density": 0.0015,
+          "where": "forest"
+        },
+        {
+          "object": "object.bush-hazel",
+          "density": 0.005,
+          "where": "forest"
+        },
+        {
+          "object": "object.bush-blueberry",
+          "density": 0.004,
+          "where": "forest"
+        },
+        {
+          "object": "object.bush-hazel-nuts",
+          "density": 0.002,
+          "where": "forest"
+        },
+        {
+          "object": "object.bush-raspberry",
+          "density": 0.003,
+          "where": "clearing"
+        },
+        {
+          "object": "object.burrow",
+          "density": 0.001,
+          "where": "clearing"
+        },
+        {
+          "object": "object.bush-round",
+          "density": 0.018,
+          "where": "forest"
+        },
+        {
+          "object": "object.rock-big",
+          "density": 0.003,
+          "where": "any"
+        },
+        {
+          "object": "object.stone",
+          "density": 0.012,
+          "where": "any"
+        },
+        {
+          "object": "object.twig",
+          "density": 0.02,
+          "where": "forest"
+        },
+        {
+          "object": "object.weed",
+          "density": 0.02,
+          "where": "clearing"
+        },
+        {
+          "object": "object.grass-tall",
+          "density": 0.05,
+          "where": "clearing"
+        },
+        {
+          "object": "object.flower-chamomile",
+          "density": 0.025,
+          "where": "clearing"
+        },
+        {
+          "object": "object.flower-poppy",
+          "density": 0.015,
+          "where": "clearing"
+        },
+        {
+          "object": "object.flower-cornflower",
+          "density": 0.015,
+          "where": "clearing"
+        },
+        {
+          "object": "object.flower-buttercup",
+          "density": 0.015,
+          "where": "clearing"
+        },
+        {
+          "object": "object.reeds",
+          "density": 0.25,
+          "where": "shore"
+        },
+        {
+          "object": "object.log-floating",
+          "density": 0.006,
+          "where": "lake"
+        },
+        {
+          "object": "object.lily-pink",
+          "density": 0.03,
+          "where": "lake"
+        },
+        {
+          "object": "object.lily-white",
+          "density": 0.03,
+          "where": "lake"
+        },
+        {
+          "object": "object.lily-cluster",
+          "density": 0.04,
+          "where": "lake"
+        },
+        {
+          "object": "object.lily",
+          "density": 0.04,
+          "where": "lake"
+        },
+        {
+          "object": "object.cattail-big",
+          "density": 0.05,
+          "where": "bank"
+        },
+        {
+          "object": "object.cattail",
+          "density": 0.12,
+          "where": "bank"
+        },
+        {
+          "object": "object.water-rock",
+          "density": 0.025,
+          "where": "bank"
+        },
+        {
+          "object": "object.water-rock-small",
+          "density": 0.04,
+          "where": "bank"
+        }
+      ],
+      "stream": {
+        "width": [
+          2,
+          3
+        ],
+        "wander": 0.22
+      },
+      "lake": {
+        "radius": [
+          6,
+          9
+        ]
+      },
+      "deepForest": 0.58,
+      "rocky": {
+        "scale": 0.035,
+        "threshold": 0.68
+      },
+      "thicket": {
+        "scale": 0.09,
+        "threshold": 0.7
+      },
+      "forage": {
+        "perDay": [
+          40,
+          60
+        ],
+        "maxOnMap": 90,
+        "entries": [
+          {
+            "object": "object.forage-porcini",
+            "item": "food.porcini",
+            "count": [
+              1,
+              2
+            ],
+            "where": "deep",
+            "weight": 3
+          },
+          {
+            "object": "object.forage-chanterelle",
+            "item": "food.chanterelle",
+            "count": [
+              1,
+              3
+            ],
+            "where": "forest",
+            "weight": 4
+          },
+          {
+            "object": "object.forage-deathcap",
+            "item": "food.deathcap",
+            "where": "forest",
+            "weight": 2
+          },
+          {
+            "object": "object.forage-acorns",
+            "item": "item.acorn",
+            "count": [
+              1,
+              3
+            ],
+            "where": "forest",
+            "weight": 3
+          },
+          {
+            "object": "object.forage-st-johns-wort",
+            "item": "item.st-johns-wort",
+            "where": "clearing",
+            "weight": 3
+          },
+          {
+            "object": "object.forage-chamomile",
+            "item": "item.chamomile",
+            "count": [
+              1,
+              2
+            ],
+            "where": "clearing",
+            "weight": 3
+          },
+          {
+            "object": "object.forage-wild-garlic",
+            "item": "item.wild-garlic",
+            "count": [
+              1,
+              2
+            ],
+            "where": "waterside",
+            "weight": 3,
+            "untilMinute": 720
+          },
+          {
+            "object": "object.forage-worms",
+            "item": "item.bait",
+            "count": [
+              2,
+              4
+            ],
+            "where": "waterside",
+            "weight": 2,
+            "untilMinute": 600
+          },
+          {
+            "object": "object.forage-feather",
+            "item": "product.feather",
+            "where": "any",
+            "weight": 1
+          }
+        ]
+      },
+      "swamp": {
+        "band": [
+          0.36,
+          0.44
+        ],
+        "wobble": 4,
+        "north": 0.1,
+        "scale": 0.06,
+        "threshold": 0.56
+      }
+    }
+  ]
+}

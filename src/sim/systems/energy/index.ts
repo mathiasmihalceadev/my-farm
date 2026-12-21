@@ -24,6 +24,15 @@ declare module '../../core/types' {
   }
 }
 
+/** Sets the player's energy (a blessing fills it). */
+export function setEnergy(ctx: SimContext, value: number): void {
+  const e = ctx.state.energy;
+  const next = Math.max(0, Math.min(e.max, value));
+  if (next === e.current) return;
+  e.current = next;
+  ctx.events.emit('energyChanged', { current: e.current, max: e.max });
+}
+
 /** Player energy: spent by tools, restored by food, sleep and slowly by resting; reduced after passing out. */
 export function createEnergySystem(): System {
   let ctx: SimContext;
@@ -48,6 +57,11 @@ export function createEnergySystem(): System {
         ctx.events.emit('energyChanged', { current: e.current, max: e.max });
       });
       ctx.events.on('toolUsed', ({ energyCost }) => {
+        ctx.state.energy.restedTicks = 0;
+        if (energyCost > 0) set(ctx.state.energy.current - energyCost);
+      });
+      // running tires you like tool work: it costs energy and pauses the slow regeneration
+      ctx.events.on('playerExerted', ({ energyCost }) => {
         ctx.state.energy.restedTicks = 0;
         if (energyCost > 0) set(ctx.state.energy.current - energyCost);
       });

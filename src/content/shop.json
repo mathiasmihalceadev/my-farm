@@ -24,8 +24,13 @@
         "seed.corn",
         "sapling.apple",
         "sapling.blackberry",
+        "sapling.hazel",
+        "sapling.raspberry",
+        "sapling.blueberry",
         "tool.pickaxe",
         "tool.scythe",
+        "tool.fishing-rod",
+        "item.bait",
         "item.hay",
         "place.coop",
         "place.barn",
@@ -35,6 +40,22 @@
         "animal.cow",
         "animal.sheep",
         "animal.pig"
+      ]
+    },
+    {
+      "id": "shop.merchant",
+      "npc": "npc.merchant",
+      "openMinute": 540,
+      "closeMinute": 1020,
+      "stock": [
+        "tool.fishing-rod-good",
+        "product.truffle",
+        "seed.strawberry",
+        "sapling.hazel",
+        "item.clay",
+        "item.bait",
+        "sapling.acacia",
+        "item.swarm-box"
       ]
     }
   ]

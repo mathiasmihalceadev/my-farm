@@ -17,6 +17,21 @@ export interface GameHook {
   chestOpen: () => boolean;
   pauseOpen: () => boolean;
   tasksOpen: () => boolean;
+  /** The map (M) is open. */
+  mapOpen: () => boolean;
+  bookOpen: () => boolean;
+  /** The journal page shown, '' when the journal is closed. */
+  journalPage: () => string;
+  /** The boss bar: whose, and the share of strength left; null when no fight is on. */
+  bossBar: () => { enemy: string; fill: number } | null;
+  cookingOpen: () => boolean;
+  talkOpen: () => boolean;
+  /** The line of the open conversation (in full, even while it is typed out). */
+  talkText: () => string;
+  /** Phase of the fishing line (casting, waiting, bite, reeling), or null. */
+  fishingPhase: () => string | null;
+  /** The reeling mini-game is on screen. */
+  reelShown: () => boolean;
   /** Money shown in the HUD. */
   money: () => string;
   /** Centre (game pixels) of a named clickable UI area while it is visible: `shop.tab.sell`, `title.new`, `settings.lang.en`, ... */

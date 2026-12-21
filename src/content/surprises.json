@@ -1,0 +1,41 @@
+{
+  "surprises": [
+    {
+      "id": "surprise.fallen-tree",
+      "object": "object.tree-fallen",
+      "map": "map.codru",
+      "where": "trail",
+      "chance": 0.15,
+      "afterRain": 0.7,
+      "days": 3
+    },
+    {
+      "id": "surprise.wild-hive",
+      "object": "object.wild-hive",
+      "map": "map.codru",
+      "where": "forest",
+      "chance": 0.35,
+      "days": 3
+    },
+    {
+      "id": "surprise.rainbow",
+      "object": "object.rainbow-chest",
+      "map": "map.codru",
+      "where": "clearing",
+      "chance": 0,
+      "afterRain": 1,
+      "sunny": true,
+      "days": 1,
+      "reward": {
+        "money": 300,
+        "items": [
+          {
+            "item": "item.quartz",
+            "count": 2
+          }
+        ]
+      },
+      "sky": "rainbow"
+    }
+  ]
+}

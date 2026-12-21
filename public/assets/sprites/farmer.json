@@ -29,6 +29,24 @@
     "scythe-right",
     "harvest",
     "eat",
-    "sleep"
+    "sleep",
+    "walk-downright",
+    "walk-upright",
+    "sword-down",
+    "sword-up",
+    "sword-right",
+    "club-down",
+    "club-up",
+    "club-right",
+    "roll-down",
+    "roll-up",
+    "roll-right",
+    "sling-down",
+    "sling-up",
+    "sling-right",
+    "hurt",
+    "swordc-down",
+    "swordc-up",
+    "swordc-right"
   ]
 }

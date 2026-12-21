@@ -1,0 +1,258 @@
+[
+ {
+  "file": "sprites/npc/forester.png",
+  "kind": "sheet",
+  "size": [
+   128,
+   192
+  ],
+  "frames": 4,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "idle-right",
+   "walk-down",
+   "walk-up",
+   "walk-right"
+  ],
+  "source": "v03_09a_forester.jpg",
+  "notes": "scale 0.1088 (standing figure 285 src px -> 31 px); idle-down 31x15 px; colours per-character 32"
+ },
+ {
+  "file": "sprites/npc/herbwoman.png",
+  "kind": "sheet",
+  "size": [
+   128,
+   192
+  ],
+  "frames": 4,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "idle-right",
+   "walk-down",
+   "walk-up",
+   "walk-right"
+  ],
+  "source": "v03_09b_herbwoman.jpg",
+  "notes": "scale 0.0948 (standing figure 306 src px -> 29 px); idle-down 29x21 px; colours per-character 32"
+ },
+ {
+  "file": "sprites/npc/fisherman.png",
+  "kind": "sheet",
+  "size": [
+   128,
+   192
+  ],
+  "frames": 4,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "idle-right",
+   "walk-down",
+   "walk-up",
+   "walk-right"
+  ],
+  "source": "v03_09c_fisherman.jpg",
+  "notes": "scale 0.0969 (standing figure 320 src px -> 31 px); idle-down 32x17 px; colours per-character 32; walk-down#0 prop shortened by 1 rows/0 cols; walk-down#1 prop shortened by 1 rows/0 cols; walk-down#2 prop shortened by 1 rows/0 cols; walk-down#3 prop shortened by 1 rows/0 cols; walk-up#0 prop shortened by 1 rows/0 cols; walk-up#1 prop shortened by 1 rows/0 cols; walk-up#2 prop shortened by 1 rows/0 cols; walk-up#3 prop shortened by 1 rows/0 cols"
+ },
+ {
+  "file": "sprites/npc/shepherd.png",
+  "kind": "sheet",
+  "size": [
+   128,
+   192
+  ],
+  "frames": 4,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "idle-right",
+   "walk-down",
+   "walk-up",
+   "walk-right"
+  ],
+  "source": "v03_09d_shepherd.jpg",
+  "notes": "scale 0.1017 (standing figure 310 src px -> 32 px); idle-down 32x19 px; colours per-character 32; scale lowered to fit 32x32 (figure 31.5 px instead of 32)"
+ },
+ {
+  "file": "sprites/npc/child.png",
+  "kind": "sheet",
+  "size": [
+   128,
+   224
+  ],
+  "frames": 4,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "idle-right",
+   "walk-down",
+   "walk-up",
+   "walk-right",
+   "cry"
+  ],
+  "source": "v03_09e_child.jpg",
+  "notes": "scale 0.0984 (standing figure 244 src px -> 24 px); idle-down 24x11 px; colours per-character 32"
+ },
+ {
+  "file": "sprites/npc/merchant.png",
+  "kind": "sheet",
+  "size": [
+   128,
+   192
+  ],
+  "frames": 4,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "idle-right",
+   "walk-down",
+   "walk-up",
+   "walk-right"
+  ],
+  "source": "v03_09f_merchant.jpg",
+  "notes": "scale 0.1020 (standing figure 304 src px -> 31 px); idle-down 32x22 px; colours per-character 32; idle-down prop shortened by 1 rows/0 cols; idle-up prop shortened by 1 rows/0 cols; idle-right prop shortened by 2 rows/0 cols; walk-down#0 prop shortened by 1 rows/0 cols; walk-down#1 prop shortened by 1 rows/0 cols; walk-down#2 prop shortened by 1 rows/0 cols; walk-down#3 prop shortened by 1 rows/0 cols; walk-up#0 prop shortened by 1 rows/0 cols; walk-up#1 prop shortened by 1 rows/0 cols; walk-up#2 prop shortened by 1 rows/0 cols; walk-up#3 prop shortened by 1 rows/0 cols; walk-right#0 prop shortened by 2 rows/0 cols; walk-right#1 prop shortened by 2 rows/0 cols; walk-right#2 prop shortened by 2 rows/0 cols; walk-right#3 prop shortened by 3 rows/0 cols"
+ },
+ {
+  "file": "sprites/npc/merchant.light.png",
+  "kind": "light",
+  "size": [
+   128,
+   192
+  ],
+  "frames": 4,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "idle-right",
+   "walk-down",
+   "walk-up",
+   "walk-right"
+  ],
+  "source": "v03_09f_merchant.jpg",
+  "notes": "lantern glass of merchant.png only (40 px over all frames); same layout as the sheet; the lantern is not visible in the right-facing rows"
+ },
+ {
+  "file": "sprites/places/merchant-stall.png",
+  "kind": "sprite",
+  "size": [
+   48,
+   48
+  ],
+  "source": "v03_09f_merchant.jpg row 1 #4",
+  "notes": "scale 0.1351, 44x47 px, bottom-centre; colours per sprite (32)"
+ },
+ {
+  "file": "ui/portraits/forester.png",
+  "kind": "ui",
+  "size": [
+   144,
+   48
+  ],
+  "frames": 3,
+  "rows": [
+   "neutral",
+   "happy",
+   "worried"
+  ],
+  "source": "v03_11a_portraits.jpg row 1",
+  "notes": "cream square cropped 3 px inside its edge, longer side trimmed to a square, Lanczos to 48x48, 32 colours per portrait, opaque"
+ },
+ {
+  "file": "ui/portraits/herbwoman.png",
+  "kind": "ui",
+  "size": [
+   144,
+   48
+  ],
+  "frames": 3,
+  "rows": [
+   "neutral",
+   "happy",
+   "worried"
+  ],
+  "source": "v03_11a_portraits.jpg row 2",
+  "notes": "cream square cropped 3 px inside its edge, longer side trimmed to a square, Lanczos to 48x48, 32 colours per portrait, opaque"
+ },
+ {
+  "file": "ui/portraits/fisherman.png",
+  "kind": "ui",
+  "size": [
+   144,
+   48
+  ],
+  "frames": 3,
+  "rows": [
+   "neutral",
+   "happy",
+   "worried"
+  ],
+  "source": "v03_11a_portraits.jpg row 3",
+  "notes": "cream square cropped 3 px inside its edge, longer side trimmed to a square, Lanczos to 48x48, 32 colours per portrait, opaque"
+ },
+ {
+  "file": "ui/portraits/shepherd.png",
+  "kind": "ui",
+  "size": [
+   144,
+   48
+  ],
+  "frames": 3,
+  "rows": [
+   "neutral",
+   "happy",
+   "worried"
+  ],
+  "source": "v03_11a_portraits.jpg row 4",
+  "notes": "cream square cropped 3 px inside its edge, longer side trimmed to a square, Lanczos to 48x48, 32 colours per portrait, opaque"
+ },
+ {
+  "file": "ui/portraits/child.png",
+  "kind": "ui",
+  "size": [
+   144,
+   48
+  ],
+  "frames": 3,
+  "rows": [
+   "neutral",
+   "happy",
+   "worried"
+  ],
+  "source": "v03_11a_portraits.jpg row 5",
+  "notes": "cream square cropped 3 px inside its edge, longer side trimmed to a square, Lanczos to 48x48, 32 colours per portrait, opaque"
+ },
+ {
+  "file": "ui/portraits/merchant.png",
+  "kind": "ui",
+  "size": [
+   144,
+   48
+  ],
+  "frames": 3,
+  "rows": [
+   "neutral",
+   "happy",
+   "worried"
+  ],
+  "source": "v03_11a_portraits.jpg row 6",
+  "notes": "cream square cropped 3 px inside its edge, longer side trimmed to a square, Lanczos to 48x48, 32 colours per portrait, opaque"
+ },
+ {
+  "file": "ui/portraits/farmer.png",
+  "kind": "ui",
+  "size": [
+   144,
+   48
+  ],
+  "frames": 3,
+  "rows": [
+   "neutral",
+   "happy",
+   "worried"
+  ],
+  "source": "v03_11a_portraits.jpg row 7",
+  "notes": "cream square cropped 3 px inside its edge, longer side trimmed to a square, Lanczos to 48x48, 32 colours per portrait, opaque"
+ }
+]

@@ -30,11 +30,53 @@
       }
     },
     {
+      "id": "tool.hoe-copper",
+      "category": "tool",
+      "tool": {
+        "animation": "hoe",
+        "sound": "sfx_hoe",
+        "action": "till",
+        "base": "tool.hoe",
+        "area": 3
+      }
+    },
+    {
+      "id": "tool.hoe-iron",
+      "category": "tool",
+      "tool": {
+        "animation": "hoe",
+        "sound": "sfx_hoe",
+        "action": "till",
+        "base": "tool.hoe",
+        "area": 5
+      }
+    },
+    {
       "id": "tool.axe",
       "category": "tool",
       "tool": {
         "animation": "axe",
         "sound": "sfx_axe"
+      }
+    },
+    {
+      "id": "tool.axe-copper",
+      "category": "tool",
+      "tool": {
+        "animation": "axe",
+        "sound": "sfx_axe",
+        "base": "tool.axe",
+        "power": 2
+      }
+    },
+    {
+      "id": "tool.axe-iron",
+      "category": "tool",
+      "tool": {
+        "animation": "axe",
+        "sound": "sfx_axe",
+        "base": "tool.axe",
+        "power": 3
       }
     },
     {
@@ -48,6 +90,30 @@
       }
     },
     {
+      "id": "tool.watering-can-copper",
+      "category": "tool",
+      "tool": {
+        "animation": "water",
+        "sound": "sfx_water",
+        "action": "water",
+        "capacity": 60,
+        "base": "tool.watering-can",
+        "area": 3
+      }
+    },
+    {
+      "id": "tool.watering-can-iron",
+      "category": "tool",
+      "tool": {
+        "animation": "water",
+        "sound": "sfx_water",
+        "action": "water",
+        "capacity": 90,
+        "base": "tool.watering-can",
+        "area": 5
+      }
+    },
+    {
       "id": "tool.pickaxe",
       "category": "tool",
       "tool": {
@@ -57,6 +123,26 @@
       "buyPrice": 500
     },
     {
+      "id": "tool.pickaxe-copper",
+      "category": "tool",
+      "tool": {
+        "animation": "pickaxe",
+        "sound": "sfx_pickaxe",
+        "base": "tool.pickaxe",
+        "power": 2
+      }
+    },
+    {
+      "id": "tool.pickaxe-iron",
+      "category": "tool",
+      "tool": {
+        "animation": "pickaxe",
+        "sound": "sfx_pickaxe",
+        "base": "tool.pickaxe",
+        "power": 3
+      }
+    },
+    {
       "id": "tool.scythe",
       "category": "tool",
       "tool": {
@@ -64,6 +150,46 @@
         "sound": "sfx_scythe"
       },
       "buyPrice": 300
+    },
+    {
+      "id": "tool.scythe-copper",
+      "category": "tool",
+      "tool": {
+        "animation": "scythe",
+        "sound": "sfx_scythe",
+        "base": "tool.scythe",
+        "area": 3
+      }
+    },
+    {
+      "id": "tool.scythe-iron",
+      "category": "tool",
+      "tool": {
+        "animation": "scythe",
+        "sound": "sfx_scythe",
+        "base": "tool.scythe",
+        "area": 5
+      }
+    },
+    {
+      "id": "tool.fishing-rod",
+      "category": "tool",
+      "tool": {
+        "animation": "fish",
+        "sound": "sfx_cast",
+        "action": "fish"
+      },
+      "buyPrice": 250
+    },
+    {
+      "id": "tool.fishing-rod-good",
+      "category": "tool",
+      "tool": {
+        "animation": "fish",
+        "sound": "sfx_cast",
+        "action": "fish"
+      },
+      "buyPrice": 1800
     },
     {
       "id": "food.apple",
@@ -361,7 +487,8 @@
     {
       "id": "product.truffle",
       "category": "product",
-      "sellPrice": 200
+      "sellPrice": 200,
+      "buyPrice": 600
     },
     {
       "id": "place.lantern-small",
@@ -446,6 +573,636 @@
     {
       "id": "place.well",
       "category": "placeable"
+    },
+    {
+      "id": "food.porcini",
+      "category": "food",
+      "sellPrice": 60,
+      "energy": 30,
+      "tags": [
+        "mushroom"
+      ]
+    },
+    {
+      "id": "food.chanterelle",
+      "category": "food",
+      "sellPrice": 40,
+      "energy": 20,
+      "tags": [
+        "mushroom"
+      ]
+    },
+    {
+      "id": "food.deathcap",
+      "category": "food",
+      "sellPrice": 5,
+      "energy": -40
+    },
+    {
+      "id": "food.blueberry",
+      "category": "food",
+      "sellPrice": 25,
+      "energy": 12
+    },
+    {
+      "id": "food.raspberry",
+      "category": "food",
+      "sellPrice": 25,
+      "energy": 12
+    },
+    {
+      "id": "food.hazelnut",
+      "category": "food",
+      "sellPrice": 15,
+      "energy": 8
+    },
+    {
+      "id": "item.wild-garlic",
+      "category": "food",
+      "sellPrice": 20,
+      "energy": 10
+    },
+    {
+      "id": "item.acorn",
+      "category": "material",
+      "sellPrice": 5
+    },
+    {
+      "id": "item.st-johns-wort",
+      "category": "material",
+      "sellPrice": 30
+    },
+    {
+      "id": "item.chamomile",
+      "category": "material",
+      "sellPrice": 20
+    },
+    {
+      "id": "item.clay",
+      "category": "material",
+      "sellPrice": 10,
+      "buyPrice": 15
+    },
+    {
+      "id": "item.river-stone",
+      "category": "material",
+      "sellPrice": 8
+    },
+    {
+      "id": "item.beech-wood",
+      "category": "material",
+      "sellPrice": 6
+    },
+    {
+      "id": "item.bait",
+      "category": "material",
+      "sellPrice": 3,
+      "buyPrice": 8
+    },
+    {
+      "id": "sapling.blueberry",
+      "category": "sapling",
+      "buyPrice": 250
+    },
+    {
+      "id": "sapling.raspberry",
+      "category": "sapling",
+      "buyPrice": 250
+    },
+    {
+      "id": "sapling.hazel",
+      "category": "sapling",
+      "buyPrice": 300
+    },
+    {
+      "id": "fish.crucian-carp",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 30,
+      "energy": 8
+    },
+    {
+      "id": "fish.bream",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 45,
+      "energy": 10
+    },
+    {
+      "id": "fish.perch",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 55,
+      "energy": 10
+    },
+    {
+      "id": "fish.carp",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 80,
+      "energy": 14
+    },
+    {
+      "id": "fish.pike",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 140,
+      "energy": 18
+    },
+    {
+      "id": "fish.chub",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 40,
+      "energy": 8
+    },
+    {
+      "id": "fish.trout",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 95,
+      "energy": 14
+    },
+    {
+      "id": "fish.barbel",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 75,
+      "energy": 12
+    },
+    {
+      "id": "fish.grayling",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 120,
+      "energy": 14
+    },
+    {
+      "id": "fish.catfish",
+      "category": "fish",
+      "tags": [
+        "fish"
+      ],
+      "sellPrice": 220,
+      "energy": 22
+    },
+    {
+      "id": "fish.catfish-legendary",
+      "category": "fish",
+      "tags": [
+        "legendary"
+      ],
+      "maxStack": 1,
+      "sellPrice": 1500
+    },
+    {
+      "id": "junk.boot",
+      "category": "material",
+      "sellPrice": 1
+    },
+    {
+      "id": "junk.algae",
+      "category": "material",
+      "sellPrice": 5
+    },
+    {
+      "id": "dish.grilled-fish",
+      "category": "food",
+      "sellPrice": 70,
+      "energy": 45
+    },
+    {
+      "id": "dish.skewer",
+      "category": "food",
+      "sellPrice": 60,
+      "energy": 40
+    },
+    {
+      "id": "dish.fish-brine",
+      "category": "food",
+      "sellPrice": 150,
+      "energy": 80,
+      "health": 5
+    },
+    {
+      "id": "dish.fish-soup",
+      "category": "food",
+      "sellPrice": 190,
+      "energy": 95,
+      "health": 6
+    },
+    {
+      "id": "dish.mushroom-stew",
+      "category": "food",
+      "sellPrice": 150,
+      "energy": 75,
+      "health": 6
+    },
+    {
+      "id": "dish.herbal-tea",
+      "category": "food",
+      "sellPrice": 55,
+      "energy": 35,
+      "cures": [
+        "poison"
+      ]
+    },
+    {
+      "id": "dish.roasted-hazelnuts",
+      "category": "food",
+      "sellPrice": 55,
+      "energy": 35
+    },
+    {
+      "id": "dish.blueberry-jam",
+      "category": "food",
+      "sellPrice": 130,
+      "energy": 50
+    },
+    {
+      "id": "dish.polenta",
+      "category": "food",
+      "sellPrice": 80,
+      "energy": 50
+    },
+    {
+      "id": "dish.porridge",
+      "category": "food",
+      "sellPrice": 90,
+      "energy": 55
+    },
+    {
+      "id": "dish.sarmale",
+      "category": "food",
+      "sellPrice": 240,
+      "energy": 110,
+      "health": 8
+    },
+    {
+      "id": "place.campfire",
+      "category": "placeable"
+    },
+    {
+      "id": "place.oven",
+      "category": "placeable"
+    },
+    {
+      "id": "item.parcel",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.ore-copper",
+      "category": "material",
+      "sellPrice": 12
+    },
+    {
+      "id": "item.ore-iron",
+      "category": "material",
+      "sellPrice": 18
+    },
+    {
+      "id": "item.coal",
+      "category": "material",
+      "sellPrice": 10
+    },
+    {
+      "id": "item.quartz",
+      "category": "material",
+      "sellPrice": 60
+    },
+    {
+      "id": "item.bar-copper",
+      "category": "material",
+      "sellPrice": 70
+    },
+    {
+      "id": "item.bar-iron",
+      "category": "material",
+      "sellPrice": 110
+    },
+    {
+      "id": "item.plank-beech",
+      "category": "material",
+      "sellPrice": 8
+    },
+    {
+      "id": "item.journal",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.key-old",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.map-piece-1",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.map-piece-2",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.map-piece-3",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.map-piece-4",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.map-full",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "relic.ring",
+      "category": "relic",
+      "maxStack": 1,
+      "sellPrice": 400
+    },
+    {
+      "id": "relic.figurine",
+      "category": "relic",
+      "maxStack": 1,
+      "sellPrice": 500
+    },
+    {
+      "id": "relic.coin",
+      "category": "relic",
+      "maxStack": 1,
+      "sellPrice": 300
+    },
+    {
+      "id": "relic.bracelet",
+      "category": "relic",
+      "maxStack": 1,
+      "sellPrice": 800
+    },
+    {
+      "id": "place.furnace",
+      "category": "placeable"
+    },
+    {
+      "id": "place.fence-stone",
+      "category": "placeable"
+    },
+    {
+      "id": "place.gate-stone",
+      "category": "placeable"
+    },
+    {
+      "id": "place.lantern-iron",
+      "category": "placeable"
+    },
+    {
+      "id": "place.table-beech",
+      "category": "placeable"
+    },
+    {
+      "id": "place.chair-beech",
+      "category": "placeable"
+    },
+    {
+      "id": "place.bench-beech",
+      "category": "placeable"
+    },
+    {
+      "id": "place.shelf-beech",
+      "category": "placeable"
+    },
+    {
+      "id": "item.flour",
+      "category": "material",
+      "sellPrice": 25
+    },
+    {
+      "id": "food.bread",
+      "category": "food",
+      "sellPrice": 50,
+      "energy": 35
+    },
+    {
+      "id": "dish.raspberry-pie",
+      "category": "food",
+      "sellPrice": 160,
+      "energy": 70
+    },
+    {
+      "id": "place.hive",
+      "category": "placeable"
+    },
+    {
+      "id": "item.swarm-box",
+      "category": "material",
+      "maxStack": 5,
+      "buyPrice": 120
+    },
+    {
+      "id": "item.bee-colony",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "honey.acacia",
+      "category": "food",
+      "tags": [
+        "honey"
+      ],
+      "energy": 60,
+      "sellPrice": 140
+    },
+    {
+      "id": "honey.sunflower",
+      "category": "food",
+      "tags": [
+        "honey"
+      ],
+      "energy": 50,
+      "sellPrice": 110
+    },
+    {
+      "id": "honey.wildflower",
+      "category": "food",
+      "tags": [
+        "honey"
+      ],
+      "energy": 45,
+      "sellPrice": 90
+    },
+    {
+      "id": "item.honeycomb",
+      "category": "food",
+      "energy": 30,
+      "sellPrice": 45
+    },
+    {
+      "id": "item.beeswax",
+      "category": "material",
+      "sellPrice": 30
+    },
+    {
+      "id": "item.candle",
+      "category": "material",
+      "sellPrice": 75
+    },
+    {
+      "id": "dish.honey-pie",
+      "category": "food",
+      "energy": 100,
+      "sellPrice": 230,
+      "health": 4
+    },
+    {
+      "id": "sapling.acacia",
+      "category": "sapling",
+      "buyPrice": 450
+    },
+    {
+      "id": "weapon.club",
+      "category": "weapon",
+      "maxStack": 1,
+      "sellPrice": 20
+    },
+    {
+      "id": "weapon.sword-copper",
+      "category": "weapon",
+      "maxStack": 1,
+      "sellPrice": 250
+    },
+    {
+      "id": "weapon.sword-iron",
+      "category": "weapon",
+      "maxStack": 1,
+      "sellPrice": 500
+    },
+    {
+      "id": "weapon.sling",
+      "category": "weapon",
+      "maxStack": 1,
+      "sellPrice": 40
+    },
+    {
+      "id": "product.boar-tusk",
+      "category": "product",
+      "sellPrice": 120
+    },
+    {
+      "id": "food.boar-meat",
+      "category": "food",
+      "energy": 10,
+      "health": 1,
+      "sellPrice": 60
+    },
+    {
+      "id": "dish.roast-boar",
+      "category": "food",
+      "energy": 90,
+      "health": 8,
+      "sellPrice": 220
+    },
+    {
+      "id": "product.viper-skin",
+      "category": "product",
+      "sellPrice": 90
+    },
+    {
+      "id": "product.venom",
+      "category": "product",
+      "sellPrice": 140
+    },
+    {
+      "id": "product.wasp-paper",
+      "category": "product",
+      "sellPrice": 25
+    },
+    {
+      "id": "pickup.heart",
+      "category": "pickup",
+      "health": 2
+    },
+    {
+      "id": "page.leaving",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.stana",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.oak",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.east-house",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.lost",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.bear",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "gear.swamp-boots",
+      "category": "gear",
+      "maxStack": 1,
+      "lets": [
+        "wade"
+      ]
+    },
+    {
+      "id": "weapon.bow",
+      "category": "weapon",
+      "maxStack": 1,
+      "sellPrice": 120
+    },
+    {
+      "id": "item.arrow",
+      "category": "material",
+      "sellPrice": 2
+    },
+    {
+      "id": "product.bear-claw",
+      "category": "relic",
+      "maxStack": 1
+    },
+    {
+      "id": "product.bear-fur",
+      "category": "product",
+      "sellPrice": 160
     }
   ]
 }

@@ -1,0 +1,290 @@
+[
+ {
+  "file": "sprites/wild/deer.png",
+  "kind": "sheet",
+  "size": [
+   32,
+   32
+  ],
+  "frames": 20,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "eat-right",
+   "walk-right",
+   "run-right"
+  ],
+  "source": "v03_04a_deer_fox.jpg #0.0 #0.1 #0.2 #0.3 #1.0 #1.1 #1.2 #1.3 #2.0 #2.1 #2.2 #2.3",
+  "notes": "scale 0.0909: longest gallop frame = 32 px"
+ },
+ {
+  "file": "sprites/wild/fox.png",
+  "kind": "sheet",
+  "size": [
+   32,
+   24
+  ],
+  "frames": 24,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "sit-right",
+   "sniff-right",
+   "walk-right",
+   "run-right"
+  ],
+  "source": "v03_04a_deer_fox.jpg #3.0 #3.1 #3.2 #3.3 #3.4 #4.0 #4.1 #4.2 #4.3 #5.0 #5.1 #5.2 #5.3",
+  "notes": "scale 0.0813: walking fox 0.62x the deer's height"
+ },
+ {
+  "file": "sprites/wild/hedgehog.png",
+  "kind": "sheet",
+  "size": [
+   16,
+   16
+  ],
+  "frames": 16,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "walk-right",
+   "curl"
+  ],
+  "source": "v03_04b_small_animals.jpg #0.0 #0.1 #0.2 #0.3 #0.4 #0.5 #0.6",
+  "notes": "scale 0.0521: walking hedgehog = 16 px"
+ },
+ {
+  "file": "sprites/wild/squirrel.png",
+  "kind": "sheet",
+  "size": [
+   16,
+   16
+  ],
+  "frames": 16,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "eat-right",
+   "hop-right"
+  ],
+  "source": "v03_04b_small_animals.jpg #1.0 #1.1 #1.2 #1.3 #1.4 #1.5 #1.6 #1.7",
+  "notes": "scale 0.0494: longest leap = 16 px"
+ },
+ {
+  "file": "sprites/wild/owl.png",
+  "kind": "sheet",
+  "size": [
+   24,
+   32
+  ],
+  "frames": 16,
+  "rows": [
+   "perch-down",
+   "sleep-down",
+   "perch-right",
+   "fly-right"
+  ],
+  "source": "v03_04b_small_animals.jpg #2.0 #2.1 #2.2 #2.3 #2.4 #2.5 #2.6",
+  "notes": "scale 0.0680: widest flying frame = 24 px; perched frames keep the small stump"
+ },
+ {
+  "file": "sprites/wild/butterfly-white.png",
+  "kind": "sheet",
+  "size": [
+   8,
+   8
+  ],
+  "frames": 2,
+  "rows": [
+   "fly"
+  ],
+  "source": "v03_04b_small_animals.jpg #3.0,#3.1",
+  "notes": "frame 1 open wings (from above), frame 2 side view; scale 0.0349"
+ },
+ {
+  "file": "sprites/wild/butterfly-yellow.png",
+  "kind": "sheet",
+  "size": [
+   8,
+   8
+  ],
+  "frames": 2,
+  "rows": [
+   "fly"
+  ],
+  "source": "v03_04b_small_animals.jpg #3.2,#3.3",
+  "notes": "frame 1 open wings (from above), frame 2 side view; scale 0.0349"
+ },
+ {
+  "file": "sprites/wild/butterfly-orange.png",
+  "kind": "sheet",
+  "size": [
+   8,
+   8
+  ],
+  "frames": 2,
+  "rows": [
+   "fly"
+  ],
+  "source": "v03_04b_small_animals.jpg #3.4,#3.5",
+  "notes": "frame 1 open wings (from above), frame 2 side view; scale 0.0349"
+ },
+ {
+  "file": "sprites/wild/firefly.png",
+  "kind": "sheet",
+  "size": [
+   8,
+   8
+  ],
+  "frames": 3,
+  "rows": [
+   "fly"
+  ],
+  "source": "v03_04b_small_animals.jpg #3.6-8",
+  "notes": "3 frames dim->bright, no halo (the game adds the glow)"
+ },
+ {
+  "file": "sprites/wild/firefly.light.png",
+  "kind": "light",
+  "size": [
+   8,
+   8
+  ],
+  "frames": 3,
+  "source": "v03_04b_small_animals.jpg #3.6-8",
+  "notes": "night light: only the lit abdomen pixels of firefly.png"
+ },
+ {
+  "file": "sprites/wild/hare.png",
+  "kind": "sheet",
+  "size": [
+   24,
+   24
+  ],
+  "frames": 32,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "idle-right",
+   "eat-right",
+   "hop-right",
+   "run-right",
+   "hit",
+   "ko"
+  ],
+  "source": "v03_04c_hare_boar_frog_eagle.jpg #0.0 #0.1 #0.2 #0.3 #0.4 #1.0 #1.1 #1.2 #1.3 #1.5 #1.6 #1.7 #1.8 #2.0 #2.1",
+  "notes": "scale 0.1532: sitting hare ~17 px tall; row 2 of the sheet has 9 drawings: hop = #1.0-3, run = #1.5-8 (three long leaps + the landing crouch); #1.4 unused"
+ },
+ {
+  "file": "sprites/wild/boar.png",
+  "kind": "sheet",
+  "size": [
+   32,
+   24
+  ],
+  "frames": 32,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "root-right",
+   "walk-right",
+   "charge-right",
+   "angry-right",
+   "hit",
+   "ko"
+  ],
+  "source": "v03_04c_hare_boar_frog_eagle.jpg #3.0 #3.1 #3.2 #3.3 #4.0 #4.1 #4.2 #4.3 #5.0 #5.1 #5.2 #5.3 #5.4 #5.5 #6.0 #6.1",
+  "notes": "scale 0.1950; root frames keep the dirt, angry frame 2 keeps the dust puff, hit keeps the sparks"
+ },
+ {
+  "file": "sprites/wild/frog.png",
+  "kind": "sheet",
+  "size": [
+   16,
+   16
+  ],
+  "frames": 20,
+  "rows": [
+   "idle-down",
+   "idle-up",
+   "idle-right",
+   "croak-right",
+   "hop-right"
+  ],
+  "source": "v03_04c_hare_boar_frog_eagle.jpg #7.0 #7.1 #7.2 #7.3 #7.4 #7.5 #7.6 #7.7",
+  "notes": "scale 0.1311; hop has 3 drawings, filled to 4 as a,b,c,b"
+ },
+ {
+  "file": "sprites/wild/frog-lily.png",
+  "kind": "sheet",
+  "size": [
+   16,
+   16
+  ],
+  "frames": 2,
+  "rows": [
+   "idle"
+  ],
+  "source": "v03_04c_hare_boar_frog_eagle.jpg #8.0,#8.1",
+  "notes": "frog on a lily pad, 2 frames (bob); frog scale 0.1311; water ring dropped"
+ },
+ {
+  "file": "sprites/wild/eagle.png",
+  "kind": "sheet",
+  "size": [
+   32,
+   32
+  ],
+  "frames": 16,
+  "rows": [
+   "perch-down",
+   "perch-right",
+   "preen-right",
+   "fly-right"
+  ],
+  "source": "v03_04c_hare_boar_frog_eagle.jpg #9.0 #9.1 #9.2 #10.0 #10.1 #10.2 #10.3",
+  "notes": "scale 0.2095: widest flying frame = 31 px; perched frames keep the small stump"
+ },
+ {
+  "file": "sprites/wild/eagle-soar.png",
+  "kind": "sheet",
+  "size": [
+   48,
+   32
+  ],
+  "frames": 2,
+  "rows": [
+   "soar"
+  ],
+  "source": "v03_04c_hare_boar_frog_eagle.jpg #11.0,#11.1",
+  "notes": "seen from above, centred on the canvas; scale 0.2449"
+ },
+ {
+  "file": "sprites/wild/bee.png",
+  "kind": "sheet",
+  "size": [
+   8,
+   8
+  ],
+  "frames": 2,
+  "rows": [
+   "fly"
+  ],
+  "source": "v03_08_bees.jpg flying bee (2 drawings)",
+  "notes": "2 frames (wing beat), 5x4 bee drawn as a pixel template after the source pose"
+ },
+ {
+  "file": "sprites/wild/bee-swarm.png",
+  "kind": "sheet",
+  "size": [
+   16,
+   16
+  ],
+  "frames": 3,
+  "rows": [
+   "fly"
+  ],
+  "source": "v03_08_bees.jpg small swarms (3 drawings, 5 bees each)",
+  "notes": "3 frames; a 3x2 mini bee at the scaled position of each of the 5 bees; dashed flight trails dropped"
+ }
+]

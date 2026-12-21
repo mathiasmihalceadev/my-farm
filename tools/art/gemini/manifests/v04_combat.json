@@ -1,0 +1,343 @@
+[
+ {
+  "file": "items/weapon.club.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_15_weapons.png (45,254)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/weapon.sword-copper.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_15_weapons.png (374,255)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/weapon.sword-iron.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_15_weapons.png (709,254)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/weapon.mace.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_15_weapons.png (1045,254)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/weapon.sling.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_15_weapons.png (1395,268)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/weapon.bow.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_15_weapons.png (1717,254)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/item.arrow.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_15_weapons.png (2053,254)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "items/item.stone-pouch.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_15_weapons.png (2417,275)",
+  "notes": "scale 0.0551, colours hybrid"
+ },
+ {
+  "file": "sprites/weapons/stone.png",
+  "kind": "sprite",
+  "size": [
+   6,
+   6
+  ],
+  "source": "v04_15_weapons.png row 2"
+ },
+ {
+  "file": "sprites/weapons/arrow.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   5
+  ],
+  "source": "v04_15_weapons.png row 2"
+ },
+ {
+  "file": "items/pickup.heart.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_15_weapons.png (869,1059)",
+  "notes": "scale 0.0591, colours hybrid"
+ },
+ {
+  "file": "items/pickup.heart-piece.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_15_weapons.png (1249,1060)",
+  "notes": "scale 0.0591, colours hybrid"
+ },
+ {
+  "file": "items/item.heart-container.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_15_weapons.png (1599,1011)",
+  "notes": "scale 0.0591, colours hybrid"
+ },
+ {
+  "file": "ui/hearts.png",
+  "kind": "ui",
+  "size": [
+   12,
+   11
+  ],
+  "source": "v04_18_combat_ui.png row 1",
+  "frames": 5,
+  "notes": "full, half, empty, flash, golden"
+ },
+ {
+  "file": "ui/status.png",
+  "kind": "ui",
+  "size": [
+   12,
+   12
+  ],
+  "source": "v04_18_combat_ui.png row 2",
+  "frames": 5,
+  "notes": "poisoned, blessed, slowed, well fed, garlic"
+ },
+ {
+  "file": "ui/boss-bar.png",
+  "kind": "ui",
+  "size": [
+   48,
+   16
+  ],
+  "source": "v04_18_combat_ui.png row 3",
+  "notes": "9-slice, corners 8x8"
+ },
+ {
+  "file": "ui/boss-fill.png",
+  "kind": "ui",
+  "size": [
+   8,
+   8
+  ],
+  "source": "v04_18_combat_ui.png row 3",
+  "frames": 2,
+  "notes": "red, ochre"
+ },
+ {
+  "file": "sprites/fx/hit.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_18_combat_ui.png row 4",
+  "frames": 3
+ },
+ {
+  "file": "sprites/fx/dust.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_18_combat_ui.png row 4",
+  "frames": 3
+ },
+ {
+  "file": "sprites/fx/poison.png",
+  "kind": "sprite",
+  "size": [
+   8,
+   16
+  ],
+  "source": "v04_18_combat_ui.png row 4",
+  "frames": 3
+ },
+ {
+  "file": "sprites/enemy/viper.png",
+  "kind": "sheet",
+  "size": [
+   160,
+   180
+  ],
+  "source": "v04_17_viper.png",
+  "notes": "scale 0.0603, 40x20 frames"
+ },
+ {
+  "file": "items/product.viper-skin.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_17_viper.png (1109,1293)",
+  "notes": "scale 0.0718, colours hybrid"
+ },
+ {
+  "file": "items/product.venom.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_17_viper.png (1418,1292)",
+  "notes": "scale 0.0718, colours hybrid"
+ },
+ {
+  "file": "sprites/enemy/wasp-nest.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   24
+  ],
+  "source": "v04_16_wasps.png #0.0",
+  "notes": "scale 0.0396"
+ },
+ {
+  "file": "sprites/enemy/wasp-nest-angry.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   24
+  ],
+  "source": "v04_16_wasps.png #0.1-2",
+  "frames": 2
+ },
+ {
+  "file": "sprites/enemy/wasp-nest-broken.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_16_wasps.png #0.3"
+ },
+ {
+  "file": "sprites/enemy/wasp.png",
+  "kind": "sheet",
+  "size": [
+   56,
+   28
+  ],
+  "source": "v04_16_wasps.png row 2",
+  "notes": "scale 0.0493; rows fly, sting"
+ },
+ {
+  "file": "items/product.wasp-paper.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_16_wasps.png (1026,1209)",
+  "notes": "scale 0.0526, colours hybrid"
+ },
+ {
+  "file": "items/product.dead-wasp.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_16_wasps.png (1385,1256)",
+  "notes": "scale 0.0526, colours hybrid"
+ },
+ {
+  "file": "sprites/farmer.png",
+  "kind": "sheet",
+  "size": [
+   32,
+   32
+  ],
+  "rows": [
+   "walk-down",
+   "walk-up",
+   "walk-right",
+   "hoe-down",
+   "hoe-up",
+   "hoe-right",
+   "axe-down",
+   "axe-up",
+   "axe-right",
+   "pickaxe-down",
+   "pickaxe-up",
+   "pickaxe-right",
+   "water-down",
+   "water-up",
+   "water-right",
+   "scythe-down",
+   "scythe-up",
+   "scythe-right",
+   "harvest",
+   "eat",
+   "sleep",
+   "walk-downright",
+   "walk-upright",
+   "sword-down",
+   "sword-up",
+   "sword-right",
+   "club-down",
+   "club-up",
+   "club-right",
+   "roll-down",
+   "roll-up",
+   "roll-right",
+   "sling-down",
+   "sling-up",
+   "sling-right",
+   "hurt",
+   "swordc-down",
+   "swordc-up",
+   "swordc-right"
+  ],
+  "source": "v04_14_farmer_fight.png",
+  "notes": "fighting rows at scale 0.2650 (figure 31 px); sword-down#0: weapon tip shortened by 2 rows/0 cols; sword-down#2: weapon tip shortened by 0 rows/2 cols; sword-up#0: weapon tip shortened by 1 rows/0 cols; sword-up#1: weapon tip shortened by 1 rows/0 cols; sword-up#2: weapon tip shortened by 0 rows/3 cols; sword-right#1: weapon tip shortened by 0 rows/1 cols; sword-right#2: weapon tip shortened by 0 rows/1 cols; club-down#0: weapon tip shortened by 1 rows/0 cols; club-down#1: weapon tip shortened by 1 rows/0 cols; club-down#3: centred on the feet (hat not found); club-down#3: weapon tip shortened by 0 rows/1 cols; club-up#0: weapon tip shortened by 1 rows/0 cols; club-right#0: weapon tip shortened by 0 rows/1 cols; club-right#1: centred on the feet (hat not found); club-right#3: centred on the feet (hat not found); club-right#3: weapon tip shortened by 0 rows/1 cols; roll-down#0: centred on the feet (hat not found); roll-down#3: centred on the feet (hat not found); roll-right#0: centred on the feet (hat not found); sling#0: weapon tip shortened by 0 rows/1 cols; sling#3: weapon tip shortened by 1 rows/0 cols; sling#4: weapon tip shortened by 0 rows/1 cols; hurt#0: centred on the feet (hat not found); hurt#3: weapon tip shortened by 0 rows/1 cols; hurt#3: 12 px trimmed at the ends to fit 32 px"
+ }
+]

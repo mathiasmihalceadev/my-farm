@@ -1,0 +1,269 @@
+{
+  "rules": {
+    "regions": [
+      "map.codru"
+    ],
+    "maxNear": 4,
+    "spawnEverySeconds": 5,
+    "spawnRadius": [
+      10,
+      16
+    ],
+    "despawnRadius": 26,
+    "safeRadius": 24,
+    "leash": 14,
+    "corpseSeconds": 0.8
+  },
+  "enemies": [
+    {
+      "id": "enemy.boar",
+      "sprite": "wild/boar",
+      "hp": 8,
+      "damage": 2,
+      "speed": 28,
+      "radius": 10,
+      "knockbackResist": 0.6,
+      "where": [
+        "thicket",
+        "deep",
+        "forest"
+      ],
+      "hours": [
+        [
+          1020,
+          1440
+        ],
+        [
+          0,
+          330
+        ]
+      ],
+      "weight": 2,
+      "minDistance": 40,
+      "aggro": 4,
+      "attack": {
+        "kind": "charge",
+        "windup": 0.75,
+        "active": 0.9,
+        "recover": 1.1,
+        "range": 96,
+        "speed": 150
+      },
+      "drops": [
+        {
+          "item": "food.boar-meat",
+          "chance": 1,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item": "product.boar-tusk",
+          "chance": 0.5
+        },
+        {
+          "item": "pickup.heart",
+          "chance": 0.3
+        }
+      ],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "walk-right",
+        "windup": "angry-right",
+        "attack": "charge-right",
+        "hit": "hit",
+        "dead": "ko",
+        "eat": "root-right"
+      }
+    },
+    {
+      "id": "enemy.viper",
+      "sprite": "enemy/viper",
+      "hp": 3,
+      "damage": 1,
+      "poison": 7,
+      "speed": 10,
+      "radius": 7,
+      "where": [
+        "rocky",
+        "clearing"
+      ],
+      "hours": [
+        [
+          420,
+          1200
+        ]
+      ],
+      "weight": 3,
+      "minDistance": 28,
+      "aggro": 1.8,
+      "attack": {
+        "kind": "strike",
+        "windup": 0.55,
+        "active": 0.16,
+        "recover": 0.9,
+        "range": 26
+      },
+      "drops": [
+        {
+          "item": "product.viper-skin",
+          "chance": 0.6
+        },
+        {
+          "item": "product.venom",
+          "chance": 0.3
+        },
+        {
+          "item": "pickup.heart",
+          "chance": 0.15
+        }
+      ],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "slither-right",
+        "windup": "coil-right",
+        "attack": "strike-right",
+        "hit": "hit",
+        "dead": "dead"
+      }
+    },
+    {
+      "id": "enemy.wasp",
+      "sprite": "enemy/wasp",
+      "hp": 1,
+      "damage": 1,
+      "speed": 62,
+      "radius": 5,
+      "flies": true,
+      "weight": 0,
+      "aggro": 6,
+      "chaseSeconds": 9,
+      "attack": {
+        "kind": "sting",
+        "windup": 0.4,
+        "active": 0.22,
+        "recover": 0.7,
+        "range": 14,
+        "speed": 140
+      },
+      "drops": [
+        {
+          "item": "pickup.heart",
+          "chance": 0.08
+        }
+      ],
+      "rows": {
+        "idle": "fly",
+        "walk": "fly",
+        "windup": "fly",
+        "attack": "sting",
+        "hit": "fly",
+        "dead": "fly"
+      }
+    },
+    {
+      "id": "enemy.old-bear",
+      "sprite": "enemy/old-bear",
+      "hp": 40,
+      "damage": 3,
+      "speed": 34,
+      "radius": 15,
+      "knockbackResist": 1,
+      "where": [],
+      "hours": [],
+      "weight": 0,
+      "aggro": 8,
+      "attack": {
+        "kind": "charge",
+        "windup": 0.85,
+        "active": 1.0,
+        "recover": 0.5,
+        "range": 150,
+        "speed": 185
+      },
+      "attacks": [
+        {
+          "kind": "swipe",
+          "windup": 0.75,
+          "active": 0.25,
+          "recover": 0.55,
+          "range": 30,
+          "damage": 4,
+          "rows": {
+            "windup": "rear-right",
+            "attack": "swipe-right"
+          }
+        }
+      ],
+      "boss": {
+        "place": "site.bear-den",
+        "arena": 11,
+        "series": [
+          2,
+          3
+        ],
+        "tired": 2.6,
+        "guard": 0.2,
+        "reward": [
+          {
+            "item": "weapon.bow",
+            "count": 1
+          },
+          {
+            "item": "item.arrow",
+            "count": 20
+          },
+          {
+            "item": "product.bear-claw",
+            "count": 1
+          },
+          {
+            "item": "page.bear",
+            "count": 1
+          }
+        ]
+      },
+      "drops": [
+        {
+          "item": "product.bear-fur",
+          "chance": 1
+        }
+      ],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "walk-right",
+        "windup": "angry-right",
+        "attack": "charge-right",
+        "hit": "hit",
+        "dead": "calm",
+        "tired": "tired-right",
+        "calm": "calm"
+      }
+    }
+  ],
+  "nests": [
+    {
+      "object": "object.wasp-nest",
+      "enemy": "enemy.wasp",
+      "count": [
+        3,
+        4
+      ],
+      "trigger": 2.5,
+      "hits": 2,
+      "drops": [
+        {
+          "item": "product.wasp-paper",
+          "chance": 1,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "map": "map.codru",
+      "where": [
+        "forest",
+        "deep"
+      ],
+      "perMap": 14
+    }
+  ]
+}

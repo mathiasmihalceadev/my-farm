@@ -8,7 +8,7 @@ const sim0 = () => simOn(['S...', '....']);
 describe('crafting', () => {
   it('recipes match the GDD', () => {
     const r = loadContent().recipes;
-    const inputs = (id: string) => Object.fromEntries(r.get(id)!.inputs.map((i) => [i.item, i.count]));
+    const inputs = (id: string) => Object.fromEntries(r.get(id)!.inputs.map((i) => ['item' in i ? i.item : i.tag, i.count]));
     expect(inputs('recipe.fence-wattle')).toEqual({ 'item.wood': 2, 'item.fiber': 1 });
     expect(inputs('recipe.gate')).toEqual({ 'item.wood': 5, 'item.fiber': 2 });
     expect(inputs('recipe.path-straw')).toEqual({ 'item.hay': 1 });

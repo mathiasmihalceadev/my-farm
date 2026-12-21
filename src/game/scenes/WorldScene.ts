@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { isEdible, type Content } from '../../content';
+import { isEdible, moodOf, type Content } from '../../content';
 import {
   anchorForTile,
+  castTarget,
   connectionMask,
   cropStage,
   frontTile,
@@ -15,9 +16,11 @@ import {
   objectAt,
   objectTile,
   pathsOf,
+  rodOf,
   placementFootprint,
   placementProblem,
   plantingProblem,
+  playerTile,
   soilOf,
   targetTile,
   treeForSeed,
@@ -25,15 +28,26 @@ import {
   type Simulation,
   type TilePos,
   type Vec2,
+  CHUNK,
+  type MapSource,
   type WorldObject,
+  isFighting,
+  objectsOf,
+  spotOf,
 } from '../../sim';
 import { effectsVolume, playSfx, setLoopVolume, type AudioDirector } from '../audio';
 import { textureKey, type CharacterSheet } from '../assets';
-import { chooseAnim, firstFrameOf } from '../characters';
+import { chooseAnim, chooseWalk, firstFrameOf } from '../characters';
 import { DEPTH, GAME_HEIGHT, GAME_WIDTH, REG, TILE } from '../config';
 import { nightFactor } from '../dayNight';
 import { cameraBounds, followZoom } from '../scaling';
 import { AnimalsView } from '../animalsView';
+import { NpcsView } from '../npcsView';
+import { WildView } from '../wildView';
+import { EnemiesView } from '../enemiesView';
+import { WaterRipples } from '../waterFx';
+import { FishingFx } from '../fishingFx';
+import { ChunkedTileLayer, chunkKey, type MapTileset } from '../chunkedLayer';
 import type { UIScene } from './UIScene';
 
 interface ObjectView {
@@ -41,11 +55,22 @@ interface ObjectView {
   image: Phaser.GameObjects.Image;
   shadow?: Phaser.GameObjects.Ellipse | Phaser.GameObjects.Image;
   light?: Phaser.GameObjects.Image;
+  /** How much of its glow shows (it eases out while the farmer stands in front of it). */
+  lightShown?: number;
+  /** The flat part under it (`ground` in objects.json). */
+  ground?: Phaser.GameObjects.Image;
   /** Fruit drawn over a fruit plant. */
   overlay?: Phaser.GameObjects.Image;
   /** Fence rails reaching into a neighbouring building, behind its wall, so the fence meets it with no gap. */
   stubs?: Phaser.GameObjects.Image[];
 }
+
+/** Shade of an underground map (the cave), and the farmer's light there. */
+const CAVE_SHADE = 0.5;
+const GLOW = 'fx:player-glow';
+
+/** How long a fresh catch is held up over the farmer's head. */
+const CATCH_SHOW_MS = 1300;
 
 /** Fence sheet frame with rails both ways (east + west), used for the stubs into buildings. */
 const FENCE_RAIL_EW = 2 | 8;
@@ -84,10 +109,11 @@ interface CropView {
   image: Phaser.GameObjects.Image;
 }
 
-interface TiledTilesetData {
-  firstgid: number;
-  tiles?: { id: number; type?: string; class?: string }[];
-}
+/** Chunks around the camera that are built (ground layer, object sprites); a wider ring is kept before dropping. */
+const CHUNK_MARGIN = 1;
+/** How long each water animation frame shows (ms): slow, like a calm pond. */
+const WATER_FRAME_MS = 450;
+const CHUNK_KEEP = 2;
 
 /** Renders the current map, its objects and the player from simulation state; turns input into commands. */
 export class WorldScene extends Phaser.Scene {
@@ -101,8 +127,11 @@ export class WorldScene extends Phaser.Scene {
   private target!: Phaser.GameObjects.Graphics;
   private night!: Phaser.GameObjects.Rectangle;
   private debug!: Phaser.GameObjects.Graphics;
-  private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'space', Phaser.Input.Keyboard.Key>;
+  private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'space' | 'shift', Phaser.Input.Keyboard.Key>;
   private lastDir: Vec2 = { x: 0, y: 0 };
+  private lastRun = false;
+  /** Last diagonal heading while walking (null: walking straight), for the diagonal walk rows. */
+  private heading: { x: number; y: number } | null = null;
   private mouseTile: TilePos | null = null;
   private renderedMapId = '';
   private renderedRev = -1;
@@ -113,23 +142,46 @@ export class WorldScene extends Phaser.Scene {
   private popups = 0;
   /** Global tile ID by tile type name (`soil-tilled-5`) for the current map's tilesets. */
   private tileGids = new Map<string, number>();
-  private soilLayer: Phaser.Tilemaps.TilemapLayer | null = null;
+  private soilLayer: ChunkedTileLayer | null = null;
+  private groundLayer: ChunkedTileLayer | null = null;
+  /** Objects of the shown map by chunk (rebuilt when the world changes) and the chunks drawn now. */
+  private objectChunks = new Map<string, WorldObject[]>();
+  private shownChunks = new Set<string>();
+  private chunkRange = '';
+  private objectsDirty = true;
+  private waterFrame = -1;
+  private ripples?: WaterRipples;
   private soilTiles = new Set<string>();
   private cropViews = new Map<string, CropView>();
   private renderedFarmRev = -1;
   private rain!: Phaser.GameObjects.Particles.ParticleEmitter;
   private rainTint!: Phaser.GameObjects.Rectangle;
   private animals: AnimalsView | null = null;
+  private npcs: NpcsView | null = null;
+  private wild: WildView | null = null;
+  private enemies: EnemiesView | null = null;
+  /** The farmer was hit: he flashes red until then. */
+  private hurtUntil = 0;
+  /** Extra shade by day of the map shown (its mood). */
+  private shade = 0;
   /** Area the camera may show (the map, or a screen centred on a small map). */
   private view = { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
   private rainSound: Phaser.Sound.BaseSound | null = null;
   private renderedWeather = '';
-  private floorLayer: Phaser.Tilemaps.TilemapLayer | null = null;
+  private floorLayer: ChunkedTileLayer | null = null;
   /** Placed paths drawn as images (when the tileset has no tile for them), by `x,y`. */
   private floorImages = new Map<string, Phaser.GameObjects.Image>();
   private floorTiles = new Set<string>();
   private renderedFloorRev = -1;
   private ghost!: Phaser.GameObjects.Image;
+  private fishingFx: FishingFx | null = null;
+  private playerGlow: Phaser.GameObjects.Image | null = null;
+  /** The reel button state last sent to the simulation (mini-game). */
+  private lastReel = false;
+  /** A fresh catch held up over the farmer's head. */
+  private caught: { until: number; icon: Phaser.GameObjects.Image } | null = null;
+  /** Objects whose frames play in a loop (lit fires), with their frame count and speed. */
+  private animated = new Map<ObjectView, { frames: number; fps: number }>();
 
   constructor() {
     super('World');
@@ -145,6 +197,8 @@ export class WorldScene extends Phaser.Scene {
     this.holdingUse = false;
     this.mouseTile = null;
     this.rainSound = null;
+    this.lastReel = false;
+    this.caught = null;
     followZoom(this, undefined, false);
     if (!this.textures.exists(FX_PIXEL)) {
       const g = this.make.graphics({}, false);
@@ -165,6 +219,7 @@ export class WorldScene extends Phaser.Scene {
       s: kb.addKey(K.S),
       d: kb.addKey(K.D),
       space: kb.addKey(K.SPACE),
+      shift: kb.addKey(K.SHIFT),
     };
     this.keys.space.on('down', () => this.actInFront());
     this.input.mouse?.disableContextMenu();
@@ -175,7 +230,10 @@ export class WorldScene extends Phaser.Scene {
       if (p.rightButtonDown()) this.rightClick();
       else if (p.leftButtonDown()) {
         this.holdingUse = true;
-        this.useItem(this.currentTarget());
+        // a rod casts towards the clicked tile, however far (the simulation keeps it within reach)
+        if (this.weaponSelected()) this.attack(p);
+        else if (this.rodSelected()) this.fish(this.mouseTile ?? undefined);
+        else this.useItem(this.currentTarget());
       }
     });
     this.input.on('pointerup', () => (this.holdingUse = false));
@@ -215,7 +273,8 @@ export class WorldScene extends Phaser.Scene {
       ev.on('obstacleHit', (e) => this.onHit(e.objectId, e.type, e.tile)),
       ev.on('obstacleResisted', (e) => this.shake(e.objectId)),
       ev.on('obstacleCleared', (e) => this.onCleared(e.type, e.tile, e.leaves !== null)),
-      ev.on('itemsGained', (e) => this.popup(e.item, `+${e.count}`)),
+      // a fresh catch is held up over the farmer's head instead
+      ev.on('itemsGained', (e) => !this.sim.state.fishing.action && this.popup(e.item, `+${e.count}`)),
       ev.on('treePlanted', (e) => {
         playSfx(this, 'sfx_plant');
         this.burst(this.tileCentre(e.tile), 0x8a5a34, 4);
@@ -252,9 +311,118 @@ export class WorldScene extends Phaser.Scene {
         this.renderedRev = -1;
       }),
       ev.on('itemPickedUp', () => playSfx(this, 'sfx_pickup')),
+      ev.on('lineCast', () => playSfx(this, 'sfx_cast')),
+      ev.on('bobberLanded', (e) => {
+        playSfx(this, 'sfx_plop', 0.8);
+        this.fishingFx?.splash(e.tile.x * TILE + 8, e.tile.y * TILE + 10);
+      }),
+      ev.on('fishBit', () => {
+        playSfx(this, 'sfx_bite');
+        this.fishingFx?.bite(this.time.now);
+      }),
+      ev.on('fishHooked', () => playSfx(this, 'sfx_reel', 0.7)),
+      ev.on('fishCaught', (e) => {
+        playSfx(this, 'sfx_catch');
+        this.fishingFx?.splash(e.tile.x * TILE + 8, e.tile.y * TILE + 10);
+        this.holdUp(e.item);
+      }),
+      ev.on('fishEscaped', (e) => {
+        if (e.reason !== 'cancelled') playSfx(this, 'sfx_escape', 0.8);
+        this.fishingFx?.splash(e.tile.x * TILE + 8, e.tile.y * TILE + 10);
+      }),
+      ev.on('fireLit', (e) => {
+        playSfx(this, 'sfx_fire');
+        this.burst(this.tileCentre(e.tile), 0xf0a040, 8);
+      }),
+      ev.on('dishCooked', () => playSfx(this, 'sfx_cook', 0.8)),
+      ev.on('placeBlessed', () => playSfx(this, 'sfx_task', 0.7)),
+      ev.on('placeRepaired', () => playSfx(this, 'sfx_place')),
+      ev.on('placeFound', (e) => {
+        playSfx(this, e.money > 0 ? 'sfx_coins' : 'sfx_chest_open');
+        const it = e.items[0];
+        if (it) this.holdUp(it.item);
+      }),
+      ev.on('mapChanged', () => playSfx(this, 'sfx_steps_grass', 0.5)),
+      ev.on('hiveColonized', () => playSfx(this, 'sfx_buzz', 0.6)),
+      ev.on('honeyHarvested', (e) => {
+        playSfx(this, 'sfx_harvest');
+        this.holdUp(e.honey);
+      }),
+      ev.on('swarmCaught', () => {
+        playSfx(this, 'sfx_buzz', 0.7);
+        this.holdUp('item.bee-colony');
+      }),
+      ev.on('wildHiveRobbed', (e) => {
+        playSfx(this, 'sfx_buzz', 0.7);
+        if (!e.empty) this.cameras.main.shake(120, 0.002);
+      }),
+      ev.on('surpriseFound', () => playSfx(this, 'sfx_coins')),
+      ev.on('wildStartled', (e) => {
+        const species = this.content.wildlife.species.get(e.species);
+        const sound = e.species === 'wild.owl' ? 'sfx_owl' : e.species === 'wild.frog' ? 'sfx_frog' : species?.curls ? null : 'sfx_rustle';
+        if (sound) playSfx(this, sound, 0.45);
+      }),
+      ev.on('encyclopediaCompleted', () => playSfx(this, 'sfx_task')),
+      // fighting
+      ev.on('attackStarted', (e) => playSfx(this, this.content.weapons.byItem.get(e.weapon)?.sound, e.combo === 3 ? 0.9 : 0.6)),
+      ev.on('dodgeStarted', () => {
+        playSfx(this, 'sfx_roll', 0.5);
+        const p = this.sim.state.player;
+        this.fxOnce('fx/dust', p.x, p.y - 4, 3, 300);
+      }),
+      ev.on('enemyHit', (e) => {
+        this.enemies?.flash(e.id);
+        playSfx(this, 'sfx_hit', 0.7);
+        const def = this.content.enemies.byId.get(e.enemy);
+        this.fxOnce('fx/hit', e.x, e.y - (def?.flies ? 16 : (def?.radius ?? 8)), 3, 220);
+      }),
+      ev.on('enemyKilled', (e) => {
+        playSfx(this, 'sfx_enemy_down', 0.7);
+        this.fxOnce('fx/dust', e.x, e.y - 2, 3, 420);
+      }),
+      ev.on('enemyAlerted', (e) => {
+        this.enemies?.alerted(e.id);
+        const s = { 'enemy.boar': 'sfx_boar', 'enemy.viper': 'sfx_hiss', 'enemy.old-bear': 'sfx_bear' }[e.enemy];
+        if (s) playSfx(this, s, 0.6);
+      }),
+      ev.on('enemyAttack', (e) => {
+        if (e.enemy === 'enemy.boar') playSfx(this, 'sfx_boar', 0.8);
+        if (e.enemy === 'enemy.old-bear') {
+          playSfx(this, 'sfx_bear', 0.9);
+          if (e.kind === 'swipe') this.cameras.main.shake(160, 0.006);
+        }
+      }),
+      // the story (v0.4)
+      ev.on('bossStarted', () => {
+        playSfx(this, 'sfx_bear_roar', 0.9);
+        this.cameras.main.shake(260, 0.005);
+      }),
+      ev.on('bossEnded', (e) => e.beaten && playSfx(this, 'sfx_task', 0.8)),
+      ev.on('pageFound', (e) => !e.quiet && playSfx(this, 'sfx_page', 0.7)),
+      ev.on('spotSearched', (e) => {
+        playSfx(this, 'sfx_search', 0.6);
+        this.burst({ x: e.tile.x * 16 + 8, y: e.tile.y * 16 }, 0xe8d8a8, 6);
+      }),
+      ev.on('playerHurt', () => {
+        this.hurtUntil = this.time.now + this.content.balance.health.invulnerableSeconds * 1000;
+        this.cameras.main.shake(140, 0.004);
+        playSfx(this, 'sfx_hurt', 0.8);
+      }),
+      ev.on('poisoned', () => {
+        const p = this.sim.state.player;
+        this.fxOnce('fx/poison', p.x, p.y - 30, 3, 600);
+      }),
+      ev.on('nestStirred', (e) => {
+        this.shake(e.objectId);
+        playSfx(this, 'sfx_buzz', 0.8);
+      }),
+      ev.on('nestBroken', (e) => {
+        playSfx(this, 'sfx_crunch', 0.7);
+        this.burst({ x: e.x, y: e.y - 12 }, 0xb8b2a4, 10);
+      }),
       ev.on('itemEaten', (e) => {
         playSfx(this, 'sfx_eat');
-        this.popup(e.item, `+${e.energy}`, '#f0bc60');
+        this.popup(e.item, e.energy > 0 ? `+${e.energy}` : `${e.energy}`, e.energy > 0 ? '#f0bc60' : '#d0503c');
       }),
     ];
     this.events.once('shutdown', () => {
@@ -262,6 +430,14 @@ export class WorldScene extends Phaser.Scene {
       this.stopRainSound();
       this.animals?.destroy();
       this.animals = null;
+      this.npcs?.destroy();
+      this.npcs = null;
+      this.wild?.destroy();
+      this.wild = null;
+      this.enemies?.destroy();
+      this.enemies = null;
+      this.fishingFx = null;
+      this.animated.clear();
     });
   }
 
@@ -283,13 +459,24 @@ export class WorldScene extends Phaser.Scene {
     this.map = this.sim.maps.get(p.mapId);
     this.renderedMapId = p.mapId;
 
-    const tm = this.make.tilemap({ key: this.map.id });
-    const tilesets = tm.tilesets.map((ts) => tm.addTilesetImage(ts.name, textureKey.tileset(ts.name))).filter((t): t is Phaser.Tilemaps.Tileset => !!t);
-    tm.createLayer('ground', tilesets, 0, 0)?.setDepth(DEPTH.ground);
-    this.tileGids = this.collectTileGids();
-    this.soilLayer = tm.createBlankLayer('soil', tilesets, 0, 0)?.setDepth(DEPTH.soil) ?? null;
+    // The map is drawn in chunks: the ground near the camera from the simulation's map data, soil and paths
+    // where they are. Phaser's own map loader is not used, so drawn and generated maps work the same way.
+    const tm = this.make.tilemap({ tileWidth: TILE, tileHeight: TILE, width: this.map.width, height: this.map.height });
+    const sets = this.tilesetsOfMap(this.map.id);
+    const tilesets = sets
+      .map((ts) => tm.addTilesetImage(ts.name, textureKey.tileset(ts.name), ts.tilewidth ?? TILE, ts.tileheight ?? TILE, ts.margin ?? 0, ts.spacing ?? 0, ts.firstgid))
+      .filter((t): t is Phaser.Tilemaps.Tileset => !!t);
+    this.tileGids = this.collectTileGids(sets);
+    const m = this.map;
+    this.groundLayer = new ChunkedTileLayer(tm, tilesets, 'ground', DEPTH.ground, m.width, m.height, CHUNK, (x, y) => m.ground[y * m.width + x] ?? 0);
+    this.groundLayer.animations = this.tileAnimations(sets);
+    this.soilLayer = new ChunkedTileLayer(tm, tilesets, 'soil', DEPTH.soil, m.width, m.height, CHUNK);
     // Placed paths and tilled soil never share a tile, so they share a depth.
-    this.floorLayer = tm.createBlankLayer('floor', tilesets, 0, 0)?.setDepth(DEPTH.soil) ?? null;
+    this.floorLayer = new ChunkedTileLayer(tm, tilesets, 'floor', DEPTH.soil, m.width, m.height, CHUNK);
+    this.objectChunks.clear();
+    this.shownChunks.clear();
+    this.chunkRange = '';
+    this.objectsDirty = true;
     this.floorTiles.clear();
     this.floorImages.clear();
     this.renderedFloorRev = -1;
@@ -302,6 +489,23 @@ export class WorldScene extends Phaser.Scene {
     this.playerShadow = this.add.ellipse(0, 0, 12, 4, 0x20150d, 0.3).setDepth(DEPTH.shadows);
     this.player = this.add.sprite(p.x, p.y, textureKey.character('farmer')).setOrigin(0.5, 1);
     this.toolIcon = this.add.image(0, 0, '__DEFAULT').setVisible(false);
+    this.fishingFx = new FishingFx(this, this.sim, { objects: DEPTH.objects, overlay: DEPTH.rain - 1 });
+    if (!this.textures.exists(GLOW)) {
+      // a soft warm disc, brightest in the middle
+      const size = 112;
+      const tex = this.textures.createCanvas(GLOW, size, size)!;
+      const c = tex.getContext();
+      const grad = c.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
+      grad.addColorStop(0, 'rgba(255,214,150,0.55)');
+      grad.addColorStop(0.5, 'rgba(255,190,120,0.22)');
+      grad.addColorStop(1, 'rgba(255,170,100,0)');
+      c.fillStyle = grad;
+      c.fillRect(0, 0, size, size);
+      tex.refresh();
+    }
+    this.playerGlow = this.add.image(0, 0, GLOW).setDepth(DEPTH.lights).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    this.caught = null;
+    this.animated.clear();
     const nightColor = Phaser.Display.Color.HexStringToColor(this.content.balance.dayNight.nightColor).color;
     // The camera follows the farmer inside the map; full-screen tints cover the whole camera area.
     this.view = cameraBounds(this.map.width * TILE, this.map.height * TILE);
@@ -314,7 +518,19 @@ export class WorldScene extends Phaser.Scene {
     this.buildRain();
     this.animals?.destroy();
     this.animals = new AnimalsView(this, this.sim, this.map.id);
+    this.npcs?.destroy();
+    this.npcs = new NpcsView(this, this.sim, this.map.id);
+    const mood = moodOf(this.content, this.map.id);
+    this.wild?.destroy();
+    this.enemies?.destroy();
+    this.enemies = new EnemiesView(this, this.sim, this.map.id);
+    this.wild = new WildView(this, this.sim, this.map.id, { outdoor: !this.isDark(), fog: mood.fog ?? 0, wild: this.content.wildlife.rules.regions.includes(this.map.id) });
+    (this.registry.get(REG.audio) as AudioDirector | undefined)?.setMood(mood);
+    this.shade = mood.shade ?? 0;
+    cam.centerOn(p.x, p.y - PLAYER_CENTER_OFFSET);
+    cam.preRender();
     this.syncObjects();
+    this.streamChunks();
     this.syncFarm();
     this.syncFloor();
     this.syncPlayer();
@@ -344,7 +560,8 @@ export class WorldScene extends Phaser.Scene {
       const def = defs.get(id);
       if (!def) continue;
       const [x, y] = key.split(',').map(Number) as [number, number];
-      const same = (nx: number, ny: number) => paths[`${nx},${ny}`] === id;
+      // the same path, or the map's own dirt path: placed paths run on into it without an edge
+      const same = (nx: number, ny: number) => paths[`${nx},${ny}`] === id || this.isMapPath(nx, ny);
       const mask = (same(x, y - 1) ? 0 : 1) | (same(x + 1, y) ? 0 : 2) | (same(x, y + 1) ? 0 : 4) | (same(x - 1, y) ? 0 : 8);
       const gid = this.tileGids.get(`${def.tile}-${mask}`) ?? this.tileGids.get(def.tile);
       if (gid && layer) {
@@ -355,19 +572,96 @@ export class WorldScene extends Phaser.Scene {
         this.floorImages.set(key, this.add.image(x * TILE, y * TILE, textureKey.floor(def.tile)).setOrigin(0).setDepth(DEPTH.soil));
       }
     }
+    // Dirt-path tiles of the map next to a placed path lose their edge on that side too:
+    // redrawn on the floor layer with a mask that counts placed paths as path.
+    const pathAt = (ax: number, ay: number) => this.isMapPath(ax, ay) || !!paths[`${ax},${ay}`];
+    const joints = new Set<string>();
+    for (const key of Object.keys(paths)) {
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        const nk = `${nx},${ny}`;
+        if (joints.has(nk) || paths[nk] || !this.isMapPath(nx, ny)) continue;
+        joints.add(nk);
+        const mask = (pathAt(nx, ny - 1) ? 0 : 1) | (pathAt(nx + 1, ny) ? 0 : 2) | (pathAt(nx, ny + 1) ? 0 : 4) | (pathAt(nx - 1, ny) ? 0 : 8);
+        const gid = this.tileGids.get(`path-dirt-${mask}`);
+        if (gid && layer) {
+          layer.putTileAt(gid, nx, ny);
+          this.floorTiles.add(nk);
+        }
+      }
+    }
+  }
+
+  /** A dirt-path tile drawn in the map itself (not a placed path). */
+  private isMapPath(x: number, y: number): boolean {
+    const m = this.map;
+    return x >= 0 && y >= 0 && x < m.width && y < m.height && m.path[y * m.width + x] === 1;
   }
 
   // ------------------------------------------------------------------ soil and crops
 
-  private collectTileGids(): Map<string, number> {
+  /** The map's tilesets: each tileset JSON with its first global tile ID (embedded or external). */
+  private tilesetsOfMap(mapId: string): MapTileset[] {
+    const sources = [...((this.registry.get(REG.mapSources) as MapSource[] | undefined) ?? []), ...((this.registry.get(REG.worldMaps) as MapSource[] | undefined) ?? [])];
+    const source = sources.find((m) => m.id === mapId);
+    const refs = ((source?.map as { tilesets?: ({ firstgid: number; source?: string } & Partial<MapTileset>)[] } | undefined)?.tilesets ?? []);
+    return refs.map((ref) => (ref.source ? { ...(source?.tilesets?.[ref.source] as MapTileset), firstgid: ref.firstgid } : (ref as MapTileset)));
+  }
+
+  /** Animated tiles from the tilesets: a tile `name` with frames `name@1`, `name@2`, ... (water). */
+  private tileAnimations(sets: MapTileset[]): Map<number, number[]> {
+    const byName = this.collectTileGids(sets);
+    const out = new Map<number, number[]>();
+    for (const [name, gid] of byName) {
+      if (name.includes('@')) continue;
+      const frames = [gid];
+      for (let k = 1; byName.has(`${name}@${k}`); k++) frames.push(byName.get(`${name}@${k}`)!);
+      if (frames.length > 1) out.set(gid, frames);
+    }
+    return out;
+  }
+
+  private collectTileGids(sets: MapTileset[]): Map<string, number> {
     const out = new Map<string, number>();
-    const data = (this.cache.tilemap.get(this.map.id) as { data?: { tilesets?: TiledTilesetData[] } } | undefined)?.data;
-    for (const ts of data?.tilesets ?? [])
+    for (const ts of sets)
       for (const t of ts.tiles ?? []) {
         const name = t.type || t.class;
         if (name && !out.has(name)) out.set(name, ts.firstgid + t.id);
       }
     return out;
+  }
+
+  /** Chunk range around the camera: builds the ground and object sprites there, drops what is far away. */
+  private streamChunks(): void {
+    const wv = this.cameras.main.worldView;
+    const size = CHUNK * TILE;
+    const maxX = Math.ceil(this.map.width / CHUNK) - 1;
+    const maxY = Math.ceil(this.map.height / CHUNK) - 1;
+    const x0 = Math.max(0, Math.floor(wv.x / size) - CHUNK_MARGIN);
+    const y0 = Math.max(0, Math.floor(wv.y / size) - CHUNK_MARGIN);
+    const x1 = Math.min(maxX, Math.floor((wv.x + Math.max(wv.width, GAME_WIDTH)) / size) + CHUNK_MARGIN);
+    const y1 = Math.min(maxY, Math.floor((wv.y + Math.max(wv.height, GAME_HEIGHT)) / size) + CHUNK_MARGIN);
+    const range = `${x0},${y0},${x1},${y1}`;
+    if (range === this.chunkRange && !this.objectsDirty) return;
+    const moved = range !== this.chunkRange;
+    this.chunkRange = range;
+    const wanted: [number, number][] = [];
+    const shown = new Set<string>();
+    for (let cy = y0; cy <= y1; cy++)
+      for (let cx = x0; cx <= x1; cx++) {
+        wanted.push([cx, cy]);
+        shown.add(chunkKey(cx, cy));
+      }
+    if (moved) {
+      const keep = new Set<string>();
+      for (let cy = y0 - (CHUNK_KEEP - CHUNK_MARGIN); cy <= y1 + (CHUNK_KEEP - CHUNK_MARGIN); cy++)
+        for (let cx = x0 - (CHUNK_KEEP - CHUNK_MARGIN); cx <= x1 + (CHUNK_KEEP - CHUNK_MARGIN); cx++) keep.add(chunkKey(cx, cy));
+      this.groundLayer?.stream(wanted, keep);
+    }
+    this.shownChunks = shown;
+    this.drawObjects();
   }
 
   /** Tile for a soil tile: `soil-wet-<mask>` / `soil-tilled-<mask>` by the 4-bit mask of non-soil neighbours, else the plain tile tinted. */
@@ -398,7 +692,7 @@ export class WorldScene extends Phaser.Scene {
         const choice = this.soilTile(mask, s.wet);
         if (!choice) continue;
         const tile = layer.putTileAt(choice.gid, s.x, s.y);
-        tile.tint = choice.tint;
+        if (tile) tile.tint = choice.tint;
         this.soilTiles.add(key);
       }
     }
@@ -463,8 +757,14 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Rain drops, a darker tint and a looping rain sound while it rains. */
+  /** The map shown is underground (the cave): always dark, no weather. */
+  private isDark(): boolean {
+    return !!this.content.world.maps.find((m) => m.id === this.map.id)?.dark;
+  }
+
   private syncWeather(): void {
-    const weather = this.sim.state.weather.today;
+    // no rain underground
+    const weather = this.isDark() ? 'sunny' : this.sim.state.weather.today;
     const rainy = isWet(weather);
     // drops are emitted along the top of what the camera shows, then fall in world space
     const wv = this.cameras.main.worldView;
@@ -504,23 +804,39 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------------ objects
 
   /** Creates, replaces and removes object sprites to match the simulation (only when it changed). */
+  /** When the world changed: re-index the shown map's objects by chunk and redraw those near the camera. */
   private syncObjects(): void {
     const world = this.sim.state.world;
     if (world.rev === this.renderedRev) return;
     this.renderedRev = world.rev;
-    const seen = new Set<number>();
+    this.objectChunks.clear();
+    const size = CHUNK * TILE;
     for (const o of world.maps[this.map.id]?.objects ?? []) {
-      seen.add(o.id);
-      let view = this.objectViews.get(o.id);
-      if (!view || view.type !== o.type) {
-        if (view) this.destroyView(view);
-        view = this.createView(o) ?? undefined;
-        if (!view) continue;
-        this.objectViews.set(o.id, view);
-      }
-      this.applyLook(view, o, this.lookOf(o));
-      this.syncFenceStubs(view, o);
+      const key = chunkKey(Math.floor(o.x / size), Math.floor((o.y - 1) / size));
+      let list = this.objectChunks.get(key);
+      if (!list) this.objectChunks.set(key, (list = []));
+      list.push(o);
     }
+    this.objectsDirty = true;
+  }
+
+  /** Sprites for the objects in the shown chunks; sprites of objects gone or out of range are dropped. */
+  private drawObjects(): void {
+    this.objectsDirty = false;
+    const seen = new Set<number>();
+    for (const key of this.shownChunks)
+      for (const o of this.objectChunks.get(key) ?? []) {
+        seen.add(o.id);
+        let view = this.objectViews.get(o.id);
+        if (!view || view.type !== o.type) {
+          if (view) this.destroyView(view);
+          view = this.createView(o) ?? undefined;
+          if (!view) continue;
+          this.objectViews.set(o.id, view);
+        }
+        this.applyLook(view, o, this.lookOf(o));
+        this.syncFenceStubs(view, o);
+      }
     for (const [id, view] of this.objectViews) {
       if (seen.has(id)) continue;
       this.destroyView(view);
@@ -531,14 +847,24 @@ export class WorldScene extends Phaser.Scene {
   private createView(o: WorldObject): ObjectView | null {
     const def = this.content.objects.get(o.type);
     if (!def) return null;
+    // flat things lie under everyone; others sort by their feet (the anchor, or `sortY` above it)
+    const depth = def.flat ? DEPTH.flat + o.y / 100_000 : DEPTH.objects + o.y + (def.sortY ?? 0);
     const view: ObjectView = {
       type: o.type,
-      image: this.add.image(o.x, o.y, textureKey.sprite(def.sprite)).setOrigin(0.5, 1).setDepth(DEPTH.objects + o.y),
+      image: this.add.image(o.x, o.y, textureKey.sprite(def.sprite)).setOrigin(0.5, 1).setDepth(depth),
     };
+    if (def.ground && this.textures.exists(textureKey.sprite(def.ground)))
+      view.ground = this.add.image(o.x, o.y, textureKey.sprite(def.ground)).setOrigin(0.5, 1).setDepth(DEPTH.flat + o.y / 100_000);
     if (def.shadow === 'silhouette') view.shadow = this.silhouetteShadow(o, def.sprite);
     else if (def.shadow) view.shadow = this.add.ellipse(o.x, o.y - 1, def.shadow[0], def.shadow[1], 0x20150d, 0.28).setDepth(DEPTH.shadows);
     const lightKey = textureKey.spriteLight(def.sprite);
-    if (def.light && this.textures.exists(lightKey)) view.light = this.add.image(o.x, o.y, lightKey).setOrigin(0.5, 1).setDepth(DEPTH.lights).setAlpha(0);
+    if (def.light && this.textures.exists(lightKey))
+      view.light = this.add
+        .image(o.x, o.y, lightKey, def.frames ? 0 : undefined)
+        .setOrigin(0.5, 1)
+        .setDepth(DEPTH.lights)
+        .setAlpha(0);
+    if (def.animation && def.frames) this.animated.set(view, { frames: def.frames, fps: def.animation.fps });
     return view;
   }
 
@@ -546,7 +872,8 @@ export class WorldScene extends Phaser.Scene {
   private lookOf(o: WorldObject): ObjectLook {
     const def = this.content.objects.get(o.type);
     let frame: number | null = null;
-    if (def?.frames) {
+    if (def?.frames && def.frame !== undefined) frame = def.frame;
+    else if (def?.frames && !def.animation) {
       const gate = gateOf(this.content, o.type);
       const tile = def.connect ? objectTile(this.sim, this.map.id, o) : null;
       const mask = tile ? connectionMask(this.sim, this.map.id, tile) : 0;
@@ -597,12 +924,14 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private destroyView(view: ObjectView): void {
+    this.animated.delete(view);
     view.stubs?.forEach((s) => s.destroy());
     this.tweens.killTweensOf(view.image);
     view.overlay?.destroy();
     view.image.destroy();
     view.shadow?.destroy();
     view.light?.destroy();
+    view.ground?.destroy();
   }
 
   private syncGroundItems(time: number): void {
@@ -647,6 +976,33 @@ export class WorldScene extends Phaser.Scene {
     view.image.x = x;
     const targets = view.overlay ? [view.image, view.overlay] : [view.image];
     this.tweens.add({ targets, x: x + 1, duration: 45, yoyo: true, repeat: 1, onComplete: () => targets.forEach((t) => t.setX(x)) });
+  }
+
+  private nextGlint = 0;
+
+  /** Now and then a glint over a spot not yet searched, near the farmer: something is there. */
+  private glintSpots(time: number): void {
+    if (time < this.nextGlint) return;
+    this.nextGlint = time + 900;
+    const p = this.sim.state.player;
+    const near = objectsOf(this.sim, p.mapId).filter((o) => {
+      const s = spotOf(this.sim, p.mapId, o);
+      return s && !s.searched && Math.abs(o.x - p.x) < 220 && Math.abs(o.y - p.y) < 140;
+    });
+    if (!near.length) return;
+    const o = near[Math.floor(Math.random() * near.length)]!;
+    const def = this.content.objects.get(o.type);
+    const h = def ? def.size[1] : 16;
+    this.fxOnce('fx/hit', o.x + (Math.random() - 0.5) * 10, o.y - h * (0.35 + Math.random() * 0.3), 3, 360);
+  }
+
+  /** A short effect played once in the world (a hit spark, a puff of dust). */
+  private fxOnce(sheet: string, x: number, y: number, frames: number, ms: number): void {
+    const key = textureKey.sprite(sheet);
+    if (!this.textures.exists(key)) return;
+    const img = this.add.image(Math.round(x), Math.round(y), key, 0).setDepth(DEPTH.rain - 3);
+    for (let i = 1; i < frames; i++) this.time.delayedCall((ms / frames) * i, () => img.active && img.setFrame(i));
+    this.time.delayedCall(ms, () => img.destroy());
   }
 
   private burst(at: Vec2, color: number, count: number): void {
@@ -746,15 +1102,55 @@ export class WorldScene extends Phaser.Scene {
     return stack ? this.content.items.get(stack.item)?.category : undefined;
   }
 
+  private rodSelected(): boolean {
+    const inv = this.sim.state.inventory;
+    return !!rodOf(this.content, inv.slots[inv.selected]?.item);
+  }
+
+  /** The rod button: cast, reel the line in, strike (the simulation decides by the phase). */
+  private fish(tile?: TilePos): void {
+    if (this.sim.paused) return;
+    this.sim.dispatch(tile ? { type: 'fish', tile } : { type: 'fish' });
+  }
+
   private useItem(tile: TilePos): void {
     if (this.sim.paused) return;
     this.sim.dispatch({ type: 'useItem', tile });
   }
 
-  /** Space: interact with the tile in front (door), otherwise use the selected item on it. */
+  private weaponSelected(): boolean {
+    return this.selectedCategory() === 'weapon';
+  }
+
+  /** Left click with a weapon: swing or shoot toward the pointer. */
+  private attack(pointer: Phaser.Input.Pointer = this.input.activePointer): void {
+    if (this.sim.paused) return;
+    const p = this.sim.state.player;
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    this.sim.dispatch({ type: 'attack', dir: { x: world.x - p.x, y: world.y - (p.y - 10) } });
+  }
+
+  /** Space with a weapon: roll the way the farmer walks (or faces). */
+  private dodge(): void {
+    if (this.sim.paused) return;
+    const d = this.readDirection();
+    this.sim.dispatch(d.x || d.y ? { type: 'dodge', dir: d } : { type: 'dodge' });
+  }
+
+  /** Space: interact with the tile in front (door), otherwise use the selected item on it; with a weapon, roll. */
   private actInFront(): void {
     if (this.sim.paused) return;
     const tile = this.frontTile();
+    if (this.weaponSelected()) {
+      // a door ahead still opens; otherwise Space is the dodge roll
+      if (!this.sim.dispatch({ type: 'interact', tile }).ok) this.dodge();
+      return;
+    }
+    if (this.rodSelected()) {
+      // with the line out, Space is the rod button; otherwise a door ahead still opens
+      if (this.sim.state.fishing.action || !this.sim.dispatch({ type: 'interact', tile }).ok) this.fish();
+      return;
+    }
     if (!this.sim.dispatch({ type: 'interact', tile }).ok) this.useItem(tile);
   }
 
@@ -769,7 +1165,12 @@ export class WorldScene extends Phaser.Scene {
 
   /** Holding the mouse button or Space keeps swinging the selected tool. */
   private repeatUse(): void {
-    if (this.sim.paused || isSwinging(this.sim) || this.selectedCategory() !== 'tool' || this.sim.state.energy.current <= 0) return;
+    // holding the button keeps swinging a weapon
+    if (this.weaponSelected()) {
+      if (!this.sim.paused && !isFighting(this.sim) && this.holdingUse && this.input.activePointer.leftButtonDown()) this.attack();
+      return;
+    }
+    if (this.sim.paused || isSwinging(this.sim) || this.selectedCategory() !== 'tool' || this.rodSelected() || this.sim.state.energy.current <= 0) return;
     if (this.holdingUse && this.input.activePointer.leftButtonDown()) this.useItem(this.currentTarget());
     else if (this.keys.space.isDown) this.useItem(this.frontTile());
   }
@@ -783,19 +1184,36 @@ export class WorldScene extends Phaser.Scene {
 
   override update(time: number, delta: number): void {
     const dir = this.readDirection();
-    if (dir.x !== this.lastDir.x || dir.y !== this.lastDir.y) {
-      this.sim.dispatch({ type: 'move', dir });
+    const run = this.keys.shift.isDown;
+    if (dir.x !== this.lastDir.x || dir.y !== this.lastDir.y || run !== this.lastRun) {
+      this.sim.dispatch({ type: 'move', dir, run });
       this.lastDir = dir;
+      this.lastRun = run;
     }
     this.sim.update(delta);
     this.repeatUse();
+    this.syncReel();
+    this.animateObjects(time);
     if (this.sim.state.player.mapId !== this.renderedMapId) this.buildMap();
     this.syncObjects();
+    this.streamChunks();
+    // slow water: a new frame every WATER_FRAME_MS
+    const waterFrame = Math.floor(time / WATER_FRAME_MS);
+    if (waterFrame !== this.waterFrame) {
+      this.waterFrame = waterFrame;
+      this.groundLayer?.animate(waterFrame);
+    }
+    (this.ripples ??= new WaterRipples(this)).update(time, this.map, this.cameras.main.worldView);
     this.syncFarm();
     this.syncFloor();
     this.syncWeather();
     this.syncGroundItems(time);
     this.animals?.sync(time);
+    this.npcs?.sync(time);
+    this.wild?.sync(time, delta);
+    this.enemies?.sync(time);
+    this.glintSpots(time);
+    (this.registry.get(REG.audio) as AudioDirector | undefined)?.tick(delta);
     this.syncPlayer();
     this.drawTarget();
     this.drawNight();
@@ -849,18 +1267,105 @@ export class WorldScene extends Phaser.Scene {
     }
     this.player.setPosition(Math.round(p.x), Math.round(p.y) + bob).setDepth(DEPTH.objects + p.y);
     this.playerShadow.setPosition(Math.round(p.x), Math.round(p.y) - 1);
-    if (this.swing) return;
+    const feet = { x: Math.round(p.x), y: Math.round(p.y) };
+    const fishing = this.fishingFx?.sync(this.time.now, feet, this.map.id) ?? false;
+    if (this.caught && (this.time.now > this.caught.until || p.moving)) {
+      this.caught.icon.destroy();
+      this.caught = null;
+    }
+    if (this.caught) {
+      const t = (this.caught.until - this.time.now) / CATCH_SHOW_MS;
+      this.caught.icon.setPosition(feet.x, feet.y - 34 - Math.round(Math.sin((1 - t) * Math.PI * 3) * 1.5)).setDepth(DEPTH.rain - 1);
+    }
+    if (fishing || this.caught) {
+      // standing still, facing the water (the rod is drawn by FishingFx)
+      this.heading = null;
+      const idle = chooseAnim('farmer', this.sheet, 'walk', p.facing);
+      if (idle) {
+        this.player.anims.stop();
+        this.player.setFlipX(idle.flipX).setFrame(firstFrameOf(this, 'farmer', this.sheet, idle.key.slice('farmer.'.length)));
+      }
+      return;
+    }
+    if (this.swing) {
+      this.heading = null; // after a tool swing the farmer stands in the swing's facing
+      return;
+    }
+    // hit: a red flash
+    if (this.time.now < this.hurtUntil && Math.floor(this.time.now / 70) % 2 === 0) this.player.setTint(0xff7060);
+    else this.player.clearTint();
+    if (this.syncFight()) return;
     const walking = p.moving && !this.sim.paused;
-    const anim = chooseAnim('farmer', this.sheet, 'walk', p.facing);
+    // diagonal walking uses its own rows; standing still keeps the last diagonal pose
+    if (walking) this.heading = p.input.x !== 0 && p.input.y !== 0 ? { x: Math.sign(p.input.x), y: Math.sign(p.input.y) } : null;
+    const anim = chooseWalk('farmer', this.sheet, p.facing, this.heading);
     if (!anim) return;
     this.player.setFlipX(anim.flipX);
     if (walking) {
       if (this.player.anims.currentAnim?.key !== anim.key || !this.player.anims.isPlaying) this.player.play(anim.key, true);
+      // the legs keep up with the pace: faster when running, slower when exhausted
+      const exhausted = (this.sim.state.energy?.current ?? 1) <= 0;
+      this.player.anims.timeScale = exhausted ? this.content.balance.energy.exhaustedSpeedMultiplier : p.running ? this.content.balance.player.runMultiplier : 1;
     } else {
       this.player.anims.stop();
       const row = anim.key.slice('farmer.'.length);
       this.player.setFrame(firstFrameOf(this, 'farmer', this.sheet, row));
     }
+  }
+
+  /** Swings, shots and rolls play the farmer's fighting rows; returns true while one does. */
+  private syncFight(): boolean {
+    const c = this.sim.state.combat;
+    const p = this.sim.state.player;
+    let row: string | null = null;
+    let seconds = 0.3;
+    if (c.dodge) {
+      row = 'roll';
+      seconds = this.content.weapons.rules.dodgeSeconds;
+    } else if (c.swing) {
+      const w = this.content.weapons.byItem.get(c.swing.weapon);
+      if (w) {
+        row = w.anim;
+        seconds = w.seconds;
+      }
+    }
+    if (!row) return false;
+    this.heading = null;
+    const side = p.facing === 'left' || p.facing === 'right';
+    let key = `farmer.${row}-${side ? 'right' : p.facing}`;
+    // until the bow rows are drawn (sheet 22), the bow borrows the sling's pull and release
+    if (row === 'bow' && !this.anims.exists(key)) key = `farmer.sling-${side ? 'right' : p.facing}`;
+    this.player.setFlipX(p.facing === 'left');
+    if (this.anims.exists(key) && this.player.anims.currentAnim?.key !== key) this.player.play({ key, duration: seconds * 1000, repeat: 0 });
+    this.player.anims.timeScale = 1;
+    return true;
+  }
+
+  /** Mini-game: holding the mouse button or Space lifts the bar; the state is sent when it changes. */
+  private syncReel(): void {
+    const a = this.sim.state.fishing.action;
+    const pressed = (this.holdingUse && this.input.activePointer.leftButtonDown()) || this.keys.space.isDown;
+    const hold = a?.phase === 'reeling' && pressed && !this.sim.paused;
+    if (hold === this.lastReel) return;
+    this.lastReel = hold;
+    this.sim.dispatch({ type: 'reel', hold });
+  }
+
+  /** Lit fires and other looping objects: the frame for this moment, the glow in step. */
+  private animateObjects(time: number): void {
+    for (const [view, a] of this.animated) {
+      const frame = Math.floor((time * a.fps) / 1000) % a.frames;
+      if (view.image.frame.name !== String(frame)) view.image.setFrame(frame);
+      if (view.light && view.light.frame.name !== String(frame) && view.light.texture.frameTotal > a.frames) view.light.setFrame(frame);
+    }
+  }
+
+  /** The catch, held up over the farmer's head for a moment. */
+  private holdUp(item: string): void {
+    this.caught?.icon.destroy();
+    const key = textureKey.item(item);
+    if (!this.textures.exists(key)) return;
+    this.caught = { until: this.time.now + CATCH_SHOW_MS, icon: this.add.image(0, 0, key) };
   }
 
   /** Whether the selected item is placed or planted on a tile, and if it fits there. */
@@ -881,7 +1386,14 @@ export class WorldScene extends Phaser.Scene {
     const t = this.currentTarget();
     this.target.clear();
     this.ghost.setVisible(false);
-    if (this.sim.paused) return;
+    if (this.sim.paused || this.sim.state.fishing.action) return;
+    if (this.rodSelected()) {
+      // where the bobber would land: a ring on the water
+      const p = this.sim.state.player;
+      const land = castTarget(this.content, this.map, playerTile(p, TILE), p.facing, this.mouseTile ?? undefined);
+      if (land) this.target.lineStyle(1, 0xfaf8f0, 0.8).strokeEllipse(land.x * TILE + 8, land.y * TILE + 9, 11, 6);
+      return;
+    }
     const place = this.placementAt(t);
     if (!place) {
       this.target.lineStyle(1, 0xfaf8f0, 0.85).strokeRect(t.x * TILE + 0.5, t.y * TILE + 0.5, TILE - 1, TILE - 1);
@@ -907,11 +1419,33 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * A glow is drawn over the night tint, so it would paint over a farmer standing in front of the
+   * thing that glows: it eases out while they do, and back when they step away.
+   */
+  private lightShown(view: ObjectView, p: { x: number; y: number }): number {
+    const img = view.image;
+    const def = this.content.objects.get(view.type);
+    const feet = img.y + (def?.sortY ?? 0);
+    const w = img.displayWidth / 2;
+    const inFront = (def?.flat || p.y > feet) && Math.abs(p.x - img.x) < w + 6 && p.y - 28 < img.y && p.y > img.y - img.displayHeight;
+    const target = inFront ? 0 : 1;
+    const cur = view.lightShown ?? 1;
+    const next = cur + Math.sign(target - cur) * Math.min(Math.abs(target - cur), 0.08);
+    view.lightShown = next;
+    return next;
+  }
+
   private drawNight(): void {
     const cfg = this.content.balance.dayNight;
-    const f = nightFactor(this.sim.state.time.minute, cfg);
-    this.night.setFillStyle(this.night.fillColor, f * cfg.nightMaxAlpha);
-    for (const view of this.objectViews.values()) view.light?.setAlpha(f);
+    const dark = this.isDark();
+    const f = dark ? 1 : nightFactor(this.sim.state.time.minute, cfg);
+    // underground: a lighter shade than night, and the farmer's own small light
+    // under the trees of the Codru it is darker by day too
+    this.night.setFillStyle(this.night.fillColor, dark ? CAVE_SHADE : 1 - (1 - f * cfg.nightMaxAlpha) * (1 - this.shade * (1 - f)));
+    const p = this.sim.state.player;
+    this.playerGlow?.setVisible(dark).setPosition(Math.round(p.x), Math.round(p.y) - 12);
+    for (const view of this.objectViews.values()) if (view.light) view.light.setAlpha(f * this.lightShown(view, p));
     // Music fades and birds give way to crickets with the same curve as the tint.
     (this.registry.get(REG.audio) as AudioDirector | undefined)?.setNight(f);
     setLoopVolume(this.rainSound, RAIN_VOLUME * effectsVolume());
@@ -921,14 +1455,20 @@ export class WorldScene extends Phaser.Scene {
     const g = this.debug;
     g.clear();
     const m = this.map;
+    // only the tiles on screen: maps can be far larger than the view
+    const wv = this.cameras.main.worldView;
+    const tx0 = Math.max(0, Math.floor(wv.x / TILE));
+    const ty0 = Math.max(0, Math.floor(wv.y / TILE));
+    const tx1 = Math.min(m.width, Math.ceil((wv.x + wv.width) / TILE) + 1);
+    const ty1 = Math.min(m.height, Math.ceil((wv.y + wv.height) / TILE) + 1);
     if (this.registry.get(REG.showGrid)) {
       g.lineStyle(1, 0xfaf8f0, 0.18);
-      for (let x = 0; x <= m.width; x++) g.lineBetween(x * TILE, 0, x * TILE, m.height * TILE);
-      for (let y = 0; y <= m.height; y++) g.lineBetween(0, y * TILE, m.width * TILE, y * TILE);
+      for (let x = tx0; x <= tx1; x++) g.lineBetween(x * TILE, ty0 * TILE, x * TILE, ty1 * TILE);
+      for (let y = ty0; y <= ty1; y++) g.lineBetween(tx0 * TILE, y * TILE, tx1 * TILE, y * TILE);
     }
     if (this.registry.get(REG.showCollision)) {
       g.fillStyle(0xd36a43, 0.35);
-      for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (m.blocked[y * m.width + x]) g.fillRect(x * TILE, y * TILE, TILE, TILE);
+      for (let y = ty0; y < ty1; y++) for (let x = tx0; x < tx1; x++) if (m.blocked[y * m.width + x]) g.fillRect(x * TILE, y * TILE, TILE, TILE);
       g.fillStyle(0x5a9aa8, 0.3);
       for (const z of m.zones) if (z.width > 0) g.fillRect(z.x, z.y, z.width, z.height);
       const p = this.sim.state.player;

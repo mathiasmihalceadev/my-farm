@@ -1,0 +1,19 @@
+{
+  "frame": [
+    64,
+    48
+  ],
+  "mirrorLeft": true,
+  "rows": [
+    "idle-down",
+    "idle-up",
+    "walk-right",
+    "charge-right",
+    "angry-right",
+    "rear-right",
+    "swipe-right",
+    "tired-right",
+    "hit",
+    "calm"
+  ]
+}
