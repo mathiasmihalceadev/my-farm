@@ -637,6 +637,17 @@ export function createEnemiesSystem(): System {
     ctx.events.emit('bossEnded', { id: e.id, enemy: e.type, beaten: true, retry: false });
   }
 
+  /** Where a boss's place stands, looked up again only when the world changed (a lookup reads every object). */
+  const homes = new Map<string, { rev: number; at: ReturnType<typeof placePosition> }>();
+  function homeOf(place: string): ReturnType<typeof placePosition> {
+    const rev = ctx.state.world.rev;
+    const c = homes.get(place);
+    if (c && c.rev === rev) return c.at;
+    const at = placePosition(ctx, place);
+    homes.set(place, { rev, at });
+    return at;
+  }
+
   /** A boss not yet beaten waits at its place while the farmer is near it. */
   function keepBosses(): void {
     const p = ctx.state.player;
@@ -644,7 +655,7 @@ export function createEnemiesSystem(): System {
       if (!def.boss || bossBeaten(ctx, def.id)) continue;
       // a boss of the night waits only at night
       if (def.hours.length && !enemyAbout(def, ctx.state.time.minute)) continue;
-      const at = placePosition(ctx, def.boss.place);
+      const at = homeOf(def.boss.place);
       if (!at || at.mapId !== p.mapId) continue;
       if (ctx.state.enemies.actors.some((a) => a.type === def.id && a.mapId === p.mapId)) continue;
       if (Math.hypot(at.x - p.x, at.y - p.y) / TILE > def.boss.arena + 12) continue;
