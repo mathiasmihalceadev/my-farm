@@ -11,6 +11,8 @@ export interface GameHook {
   /** Current language. */
   lang: () => string;
   hud: () => { clock: string; day: string; weather: string };
+  /** The HUD wind vane: where the wind blows from (`n`, `ne`, ...), null when it is hidden (no game here). */
+  wind: () => string | null;
   dialogOpen: () => boolean;
   inventoryOpen: () => boolean;
   shopOpen: () => boolean;
@@ -46,6 +48,8 @@ export interface GameHook {
   slotCenter: (index: number) => { x: number; y: number } | null;
   /** Day of the last save written in this session, or null. */
   lastSavedDay: () => number | null;
+  /** This week's requests as the Requests panel (T) shows them; [] while it is closed. */
+  requestRows: () => { npc: string; request: string; status: string; daysLeft: number }[];
 }
 
 declare global {

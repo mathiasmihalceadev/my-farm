@@ -309,11 +309,34 @@
       "kind": "den",
       "object": "object.bear-den",
       "map": "map.codru",
+      "glade": 6,
       "spot": {
         "where": "beyondSwamp",
         "distance": [
           200,
           320
+        ]
+      }
+    },
+    {
+      "id": "site.hermit-hut",
+      "kind": "find",
+      "object": "object.hermit-hut",
+      "map": "map.codru",
+      "spot": {
+        "where": "beyondSwamp",
+        "distance": [
+          150,
+          330
+        ]
+      },
+      "reward": {
+        "money": 0,
+        "items": [
+          {
+            "item": "item.chamomile",
+            "count": 3
+          }
         ]
       }
     }

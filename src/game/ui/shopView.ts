@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { Content, ShopDef } from '../../content';
 import type { I18n, I18nKey } from '../../i18n';
-import { buyPriceOf, sellPriceOf, type Simulation } from '../../sim';
+import { buyPriceFor, sellPriceOf, type Simulation } from '../../sim';
 import { playSfx } from '../audio';
 import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
@@ -175,7 +175,7 @@ export class ShopView implements Panel {
       const page = Math.floor(n / perPage);
       const i = n % perPage;
       const rect = { x: x + 8 + (i % 2) * (colW + 3), y: y + 40 + Math.floor(i / 2) * (rowH + 3), w: colW, h: rowH };
-      const price = buyPriceOf(this.content, shop, item) ?? 0;
+      const price = buyPriceFor(this.sim, shop, item) ?? 0;
       const bg = this.scene.add.graphics();
       const icon = this.scene.add.image(rect.x + 11, rect.y + rowH / 2, textureKey.item(item));
       const name = this.kit.text(rect.x + 22, rect.y + rowH / 2, this.i18n.t(`items.${item}` as I18nKey), 7).setOrigin(0, 0.5);

@@ -32,6 +32,8 @@ export const BalanceSchema = z.object({
     /** Running costs `runEnergyCost` energy every `runEnergyEverySeconds` seconds of running. */
     runEnergyCost: z.number().min(0).default(1),
     runEnergyEverySeconds: z.number().positive().default(2),
+    /** Speed multiplier while sneaking (crouched, toggled with C); running ends sneaking. */
+    sneakMultiplier: z.number().positive().max(1).default(0.5),
     collider: z.object({ w: z.number().positive().max(16), h: z.number().positive().max(16) }),
   }),
   energy: z.object({
@@ -549,6 +551,33 @@ export const TaskDefSchema = z.object({
 export const TasksSchema = z.object({ tasks: z.array(TaskDefSchema) });
 
 const spotKind = z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket', 'swamp', 'eastBank', 'beyondSwamp']);
+/** Where a person goes for part of the day: their own place, beside a special place, or a spot of a kind (found once). */
+const npcStop = z.union([
+  z.literal('home'),
+  z.object({ place: id('site') }),
+  z.object({ where: spotKind, distance: z.tuple([z.number().int().min(0), z.number().int().positive()]).default([16, 1000]) }),
+]);
+/** What they do there: stroll, walk about (along paths), chop wood, fish, herd, rest (by the fire). */
+const npcActivity = z.enum(['stroll', 'walk', 'chop', 'fish', 'herd', 'rest']);
+const npcRoutineEntry = z.object({
+  days: z.array(z.number().int().min(0)).optional(),
+  from: minute,
+  to: minute,
+  stop: npcStop,
+  activity: npcActivity.default('stroll'),
+  /** How far (tiles) they move about the stop; absent: their own `spot.wander` (walk: twice that). */
+  wander: z.number().int().min(0).optional(),
+});
+const npcPerk = z.object({
+  hearts: z.number().int().positive(),
+  reward: z.object({
+    money: z.number().int().min(0).default(0),
+    items: z.array(itemCount).default([]),
+    recipes: z.array(id('recipe')).default([]),
+    /** Cheaper prices at a shop from then on (percent; perks at one shop add up). */
+    discount: z.object({ shop: id('shop'), percent: z.number().int().min(1).max(90) }).optional(),
+  }),
+});
 /** People of the world (npcs.json): where they stand, when they are there, how they look. */
 export const NpcDefSchema = z.object({
   id: id('npc'),
@@ -567,7 +596,21 @@ export const NpcDefSchema = z.object({
     footprint: z.tuple([z.number().int().positive(), z.number().int().positive()]).default([1, 1]),
     /** How far from the way in (tiles): near enough to find, far enough to walk to. */
     distance: z.tuple([z.number().int().min(0), z.number().int().positive()]).default([16, 1000]),
+    /** Lives beside this place (the hermit's hut): their place is a free tile next to it, else one of `where`. */
+    place: id('site').optional(),
   }),
+  /**
+   * What they do through the day (v0.4), within their hours: from `from` to `to` (on `days`, absent = every day)
+   * they go to `stop` (their own place, beside a place such as the camp's fire, or a spot of a kind found once)
+   * and `activity` there. Outside every entry they stroll round their place.
+   */
+  routine: z.array(npcRoutineEntry).default([]),
+  /** Friendship with real use: at `hearts` they give this once (items, recipes, money, a discount at a shop). */
+  perks: z.array(npcPerk).default([]),
+  /** Story lines `npc.<id>.tale.<n>`, one more on the first talk of each day until all are told. */
+  tales: z.number().int().min(0).default(0),
+  /** Once the tales are told, a line about the first journal page still missing (`npc.<id>.hint.<page>`). */
+  hints: z.boolean().default(false),
   /** An object set up beside their place once (the merchant's stall), `dx`/`dy` tiles from it; talking to it talks to them. */
   prop: z.object({ object: objectId, dx: z.number().int(), dy: z.number().int() }).optional(),
   /** When they are there: weekdays (0 = Monday; absent = every day) and hours. Empty: only while a quest needs them. */
@@ -618,7 +661,44 @@ export const QuestDefSchema = z.object({
     recipes: z.array(id('recipe')).default([]),
   }),
 });
-export const QuestsSchema = z.object({ quests: z.array(QuestDefSchema) });
+/**
+ * Weekly requests (v0.4, the `requests` section of quests.json): templates per person. Each Monday everyone
+ * the player has met offers one (picked with the seeded RNG); it must be done within `days` days of the offer.
+ * Goals as quests: bring items, or something happens `count` times (`atLeast`: numeric payload fields at
+ * least this, e.g. a fish's size). `seasons` (0 = spring) limits when it is offered.
+ */
+export const RequestDefSchema = z.object({
+  id: id('request'),
+  giver: id('npc'),
+  goal: z.discriminatedUnion('type', [
+    z.object({ type: z.literal('deliver'), items: z.array(recipeInput).min(1) }),
+    z.object({
+      type: z.literal('count'),
+      event: z.string().regex(/^[a-z][A-Za-z]+$/),
+      where: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+      atLeast: z.record(z.string(), z.number()).optional(),
+      count: z.number().int().positive(),
+    }),
+  ]),
+  days: z.number().int().min(1).max(7),
+  seasons: z.array(z.number().int().min(0)).optional(),
+  reward: z.object({
+    money: z.number().int().min(0).default(0),
+    items: z.array(itemCount).default([]),
+    friendship: z.number().int().min(0).default(10),
+  }),
+});
+export const RequestRulesSchema = z.object({
+  /** The weekday new requests are offered (0 = Monday). */
+  weekday: z.number().int().min(0).default(0),
+  /** Friendship lost when an accepted request runs out of time. */
+  penalty: z.number().int().min(0).default(8),
+});
+export const QuestsSchema = z.object({
+  quests: z.array(QuestDefSchema),
+  requests: z.array(RequestDefSchema).default([]),
+  requestRules: RequestRulesSchema.default({ weekday: 0, penalty: 8 }),
+});
 
 /** Special places (places.json): set up once in a region from the seed, or drawn in a map file (no `spot`). */
 export const PlaceDefSchema = z.object({
@@ -646,6 +726,8 @@ export const PlaceDefSchema = z.object({
    * `radius` tiles, so the place is reached only with that tool.
    */
   guard: z.object({ object: objectId, radius: z.number().int().min(2) }).optional(),
+  /** Tiles: an open glade in front of it (a boss's den needs room to fight in), cleared of what grows there. */
+  glade: z.number().int().min(1).optional(),
   /** Night places: after the first gift, one of these each night. */
   nightly: z.array(z.tuple([itemId, z.number().positive()])).optional(),
   becomes: objectId.optional(),
@@ -719,6 +801,42 @@ export const SurprisesSchema = z.object({
   ),
 });
 
+/** Hunting rules (wildlife.json `rules.hunting`). Radii in tiles, times in game days unless named. */
+const HuntingRulesSchema = z.object({
+  /** Notice radius = base × gait × wind × night (base: the species' `notice` or `startleRadius`). */
+  detect: z.object({
+    run: z.number().positive(),
+    walk: z.number().positive(),
+    sneak: z.number().positive(),
+    /** The wind carries the farmer's scent to the animal (it blows from him to it). */
+    upwind: z.number().positive(),
+    downwind: z.number().positive(),
+    across: z.number().positive(),
+    /** Cosine of the widest angle between the wind and the line farmer→animal still counted as up- or downwind. */
+    windCone: z.number().min(0).max(1),
+    night: z.number().positive(),
+    /** Night: from this minute of the day until `nightTo` (wraps past midnight). */
+    nightFrom: minute,
+    nightTo: minute,
+  }),
+  wind: z.object({
+    /** Chance the wind turns one step during the day, at `shiftMinute`. */
+    shiftChance: z.number().min(0).max(1),
+    shiftMinute: minute,
+  }),
+  /** A hit on an animal that has not noticed the farmer, from within `aimedRange` tiles, does `aimedMultiplier` damage. */
+  aimedRange: z.number().positive(),
+  aimedMultiplier: z.number().min(1),
+  /** An arrow passing this close (tiles) startles an animal it misses. */
+  whizRadius: z.number().min(0),
+  /** A species hunted somewhere does not appear within `radius` tiles of there for `days` days. */
+  cooldown: z.object({ radius: z.number().positive(), days: z.number().int().positive() }),
+  /** More than `kills` animals within `days` days and `radius` tiles: `npc` loses `friendship` (each kill beyond). */
+  overhunt: z.object({ npc: id('npc'), kills: z.number().int().min(1), days: z.number().int().positive(), radius: z.number().positive(), friendship: z.number().int().positive() }),
+  /** F3 "hunting": these items, and this species let loose `distance` px from the farmer. */
+  debug: z.object({ items: z.array(itemCount), species: id('wild'), distance: z.number().positive() }),
+});
+
 /** Wild animals of the generated regions (wildlife.json): they come near the player, wander, flee and are gone. */
 const minuteWindow = z.tuple([minute, minute]);
 export const WildlifeSchema = z.object({
@@ -738,6 +856,8 @@ export const WildlifeSchema = z.object({
     fleeSeconds: z.number().positive(),
     /** Chance a startled animal that has a drop leaves it behind. */
     dropChance: z.number().min(0).max(1),
+    /** Hunting (v0.4): how animals notice the farmer, the wind, kills and the forester's patience. */
+    hunting: HuntingRulesSchema.optional(),
   }),
   species: z.array(
     z.object({
@@ -751,7 +871,7 @@ export const WildlifeSchema = z.object({
       walk: z.number().min(0),
       run: z.number().min(0),
       /** Sheet rows for each pose. */
-      rows: z.object({ idle: z.string(), walk: z.string().optional(), run: z.string().optional(), eat: z.string().optional(), curl: z.string().optional() }),
+      rows: z.object({ idle: z.string(), walk: z.string().optional(), run: z.string().optional(), eat: z.string().optional(), curl: z.string().optional(), hit: z.string().optional(), ko: z.string().optional() }),
       /** Curls up instead of running away (hedgehog). */
       curls: z.boolean().optional(),
       /** Flees into water (frog) or flies off over everything (owl). */
@@ -759,6 +879,19 @@ export const WildlifeSchema = z.object({
       flies: z.boolean().optional(),
       /** Sometimes left behind when startled (a feather, a hazelnut). */
       drop: itemId.optional(),
+      /** Notices the farmer within this many tiles at a walk (else `startleRadius`); see `hunting.detect`. */
+      notice: z.number().positive().optional(),
+      /** Game: the bow (or a sling stone) can bring it down; what it takes and what it leaves. */
+      hunt: z
+        .object({
+          hp: z.number().positive(),
+          loot: z.array(z.object({ item: itemId, chance: z.number().min(0).max(1), min: z.number().int().min(1), max: z.number().int().min(1) })).min(1),
+          /** Seconds it lies before it is gone (its loot stays on the ground). */
+          koSeconds: z.number().positive().default(3),
+          /** Body radius in px (its centre is this far above its feet): what an arrow must come within. */
+          radius: z.number().positive().default(7),
+        })
+        .optional(),
     }),
   ),
 });
@@ -902,6 +1035,10 @@ export const EnemiesSchema = z.object({
       weight: z.number().min(0),
       /** Tiles from the region's way in before it appears (danger grows the deeper you go). */
       minDistance: z.number().min(0).default(0),
+      /** At most this many of it about the farmer at once (a rare one never comes in a crowd). */
+      maxNear: z.number().int().positive().optional(),
+      /** When the roll picks it, the chance it really comes: rare even where little else lives. */
+      chance: z.number().min(0).max(1).default(1),
       /** Tiles: closer than this and it comes for the player. */
       aggro: z.number().positive(),
       /** Gives up the chase after this many seconds (wasps). */
@@ -925,6 +1062,44 @@ export const EnemiesSchema = z.object({
           reward: z.array(z.object({ item: itemId, count: z.number().int().positive() })).default([]),
         })
         .optional(),
+      /**
+       * A pack leader (v0.4, wolves): it comes with `size` of `member` around it. Roused, the pack
+       * circles the farmer `circle` px away (inner, outer edge) going round at `orbit` rad/s, and every
+       * `lungeEvery` seconds one of them (only one at a time) leaves the ring to attack. The leader
+       * howls when the pack forms and when one is hurt (no more than once per `howlCooldown` s); when
+       * it falls, the rest flee.
+       */
+      pack: z
+        .object({
+          member: id('enemy'),
+          size: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
+          circle: z.tuple([z.number().positive(), z.number().positive()]),
+          orbit: z.number().positive(),
+          lungeEvery: z.tuple([z.number().positive(), z.number().positive()]),
+          howlCooldown: z.number().positive(),
+        })
+        .optional(),
+      /**
+       * A thief (v0.4, the spiriduș): it sneaks up, and its attack takes one stack from the farmer's
+       * inventory instead of hurting (never an item of a category in `never`; the cheapest kinds
+       * first), then it runs at `fleeSpeed`. Hit once, or cornered (the farmer within `corner` px of it
+       * for `cornerSeconds` while it runs), it gives the stack back with a `bonus` and vanishes. Farther than
+       * `escapeRange` tiles for `escapeSeconds`, it is gone with the stack.
+       */
+      thief: z
+        .object({
+          never: z.array(z.string()).default(['tool', 'weapon', 'gear', 'page', 'pickup', 'relic']),
+          fleeSpeed: z.number().positive(),
+          escapeRange: z.number().positive(),
+          escapeSeconds: z.number().positive(),
+          corner: z.number().positive(),
+          cornerSeconds: z.number().positive(),
+          bonus: z.object({
+            money: z.tuple([z.number().int().min(0), z.number().int().min(0)]).default([0, 0]),
+            items: z.array(z.object({ item: itemId, chance: z.number().min(0).max(1), min: z.number().int().min(1).default(1), max: z.number().int().min(1).default(1) })).default([]),
+          }),
+        })
+        .optional(),
       drops: z.array(z.object({ item: itemId, chance: z.number().min(0).max(1), min: z.number().int().min(1).default(1), max: z.number().int().min(1).default(1) })),
       /** Sheet rows for each pose. */
       rows: z.object({
@@ -938,6 +1113,9 @@ export const EnemiesSchema = z.object({
         /** A boss: tired (the moment to strike) and calmed (beaten). */
         tired: z.string().optional(),
         calm: z.string().optional(),
+        /** Noticing the farmer (a leader's howl), and running away (a fleeing wolf, a thief). */
+        alert: z.string().optional(),
+        flee: z.string().optional(),
       }),
     }),
   ),
@@ -995,6 +1173,10 @@ export type PlacesDef = z.infer<typeof PlacesSchema>;
 export type NpcDef = z.infer<typeof NpcDefSchema>;
 export type NpcsDef = z.infer<typeof NpcsSchema>;
 export type QuestDef = z.infer<typeof QuestDefSchema>;
+export type RequestDef = z.infer<typeof RequestDefSchema>;
+export type RequestRules = z.infer<typeof RequestRulesSchema>;
+export type NpcStop = z.infer<typeof npcStop>;
+export type NpcActivity = z.infer<typeof npcActivity>;
 export type SpotKind = z.infer<typeof spotKind>;
 export type FishingDef = z.infer<typeof FishingSchema>;
 export type FishDef = FishingDef['fish'][number];
@@ -1045,6 +1227,9 @@ export interface Content {
   npcRules: NpcsDef['rules'];
   /** In list order (the order a person offers them). */
   quests: ReadonlyMap<string, QuestDef>;
+  /** Weekly requests (quests.json `requests`), in list order, and their rules. */
+  requests: ReadonlyMap<string, RequestDef>;
+  requestRules: RequestRules;
   places: ReadonlyMap<string, PlaceDef>;
   placeRules: PlacesDef['rules'];
   relics: PlacesDef['relics'];

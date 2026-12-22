@@ -1,8 +1,9 @@
 import type { EnemyDef, NestDef } from '../../../content';
 import type { SimContext, System } from '../../core/system';
 import { OK, reject, type Vec2 } from '../../core/types';
+import { changeMoney } from '../economy';
 import { hurtPlayer } from '../health';
-import { dropOnGround, giveItems } from '../inventory';
+import { dropOnGround, giveItems, type ItemStack } from '../inventory';
 import { isBlocked, isWater, type GameMap } from '../map/map';
 import { spotFits } from '../npcs';
 import { moveWithCollision } from '../player';
@@ -11,9 +12,11 @@ import { bossBeaten, recordBoss } from '../story';
 import { addObject, removeObject, touchObject, type WorldObject } from '../world';
 import { RegionShape } from '../worldgen';
 
-export type EnemyMode = 'idle' | 'wander' | 'alert' | 'approach' | 'windup' | 'attack' | 'recover' | 'hurt' | 'dead' | 'leave' | 'tired' | 'calm';
+export type EnemyMode = 'idle' | 'wander' | 'alert' | 'approach' | 'windup' | 'attack' | 'recover' | 'hurt' | 'dead' | 'leave' | 'tired' | 'calm' | 'circle';
 
 type AttackDef = EnemyDef['attack'];
+type PackDef = NonNullable<EnemyDef['pack']>;
+type ThiefDef = NonNullable<EnemyDef['thief']>;
 
 /** A hostile creature near the player (saved, like wildlife: a loaded game goes on the same). */
 export interface Enemy {
@@ -47,6 +50,17 @@ export interface Enemy {
   series?: number;
   fight?: boolean;
   retryAt?: Vec2;
+  /** A pack member: the id of its leader. */
+  leader?: number;
+  /** Circling the farmer: its angle round him (rad) and distance (px). */
+  ring?: { a: number; r: number };
+  /** A pack leader: seconds until one of the pack lunges, and until it may howl again. */
+  lungeIn?: number;
+  howlIn?: number;
+  /** A thief: the stack it carries off; seconds spent out of range, and stuck right by the farmer. */
+  stolen?: ItemStack | null;
+  away?: number;
+  stuck?: number;
 }
 
 export interface EnemiesState {
@@ -79,6 +93,16 @@ declare module '../../core/types' {
     /** A nest let out its swarm, or was broken. */
     nestStirred: { mapId: string; objectId: number; count: number };
     nestBroken: { mapId: string; objectId: number; x: number; y: number };
+    /** A pack leader howled: its pack closed round the farmer (`formed`), or one of them was hurt. */
+    packHowl: { id: number; enemy: string; mapId: string; x: number; y: number; formed: boolean };
+    /** A pack's leader fell and the rest (`fled` of them) run off: "drive the wolves away" counts this. */
+    packRouted: { id: number; enemy: string; mapId: string; x: number; y: number; fled: number };
+    /** A thief took a stack from the inventory. */
+    itemStolen: { id: number; enemy: string; item: string; count: number };
+    /** A thief was caught: it gave back what it took (item null: nothing) with a bonus, and vanished. */
+    thiefCaught: { id: number; enemy: string; x: number; y: number; item: string | null; count: number; money: number; items: ItemStack[] };
+    /** A thief got away; what it took (if anything) is gone. */
+    thiefEscaped: { id: number; enemy: string; item: string | null; count: number };
   }
 }
 
@@ -157,12 +181,40 @@ export function createEnemiesSystem(): System {
     return e;
   }
 
+  /** A leader and its pack around it (members on free ground near it). */
+  function spawnPack(def: EnemyDef, mapId: string, x: number, y: number, extra: Partial<Enemy> = {}): Enemy {
+    const pk = def.pack!;
+    const lead = spawn(def, mapId, x, y, { ...extra, lungeIn: ctx.rng.next() * 2 + pk.lungeEvery[0], howlIn: 0 });
+    const member = ctx.content.enemies.byId.get(pk.member);
+    if (!member) return lead;
+    const map = ctx.maps.has(mapId) ? ctx.maps.get(mapId) : null;
+    const n = ctx.rng.int(pk.size[0], pk.size[1]);
+    for (let i = 0; i < n; i++) {
+      let at = { x, y };
+      for (let t = 0; t < 8; t++) {
+        const a = ctx.rng.next() * Math.PI * 2;
+        const d = 18 + ctx.rng.next() * 22;
+        const q = { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d };
+        const tx = Math.floor(q.x / TILE);
+        const ty = Math.floor(q.y / TILE);
+        if (!map || (tx > 0 && ty > 0 && tx < map.width - 1 && ty < map.height - 1 && !isBlocked(map, tx, ty) && !isWater(map, tx, ty))) {
+          at = q;
+          break;
+        }
+      }
+      spawn(member, mapId, at.x, at.y, { leader: lead.id });
+    }
+    return lead;
+  }
+
   function trySpawn(): void {
     const r = rules();
     const p = ctx.state.player;
     if (!r.regions.includes(p.mapId) || !ctx.maps.has(p.mapId)) return;
     const near = ctx.state.enemies.actors.filter((a) => a.mapId === p.mapId && !a.nest && !ctx.content.enemies.byId.get(a.type)?.boss);
     if (near.length >= r.maxNear) return;
+    // nothing joins a boss fight
+    if (ctx.state.enemies.actors.some((a) => a.fight && a.mapId === p.mapId)) return;
     const shape = shapeOf(p.mapId);
     if (!shape) return;
     const map = ctx.maps.get(p.mapId);
@@ -176,12 +228,20 @@ export function createEnemiesSystem(): System {
     if (fromEntry < r.safeRadius) return;
     const zone = shape.zone(tx, ty);
     const fits = [...ctx.content.enemies.byId.values()].filter(
-      (d) => d.weight > 0 && zone !== null && d.where.includes(zone) && enemyAbout(d, ctx.state.time.minute) && fromEntry >= d.minDistance,
+      (d) =>
+        d.weight > 0 &&
+        zone !== null &&
+        d.where.includes(zone) &&
+        enemyAbout(d, ctx.state.time.minute) &&
+        fromEntry >= d.minDistance &&
+        (d.maxNear === undefined || near.filter((a) => a.type === d.id).length < d.maxNear),
     );
     if (!fits.length) return;
     let roll = ctx.rng.next() * fits.reduce((n, d) => n + d.weight, 0);
     const def = fits.find((d) => (roll -= d.weight) < 0) ?? fits[fits.length - 1]!;
-    spawn(def, p.mapId, tx * TILE + 8, ty * TILE + 12);
+    if (def.chance < 1 && ctx.rng.next() >= def.chance) return;
+    if (def.pack) spawnPack(def, p.mapId, tx * TILE + 8, ty * TILE + 12);
+    else spawn(def, p.mapId, tx * TILE + 8, ty * TILE + 12);
   }
 
   // ------------------------------------------------------------------ nests
@@ -300,11 +360,209 @@ export function createEnemiesSystem(): System {
     }
   }
 
+  // ------------------------------------------------------------------ packs
+
+  /** The pack an enemy belongs to: its leader (itself, if it leads one), or none. */
+  function leaderOf(e: Enemy): Enemy | undefined {
+    if (ctx.content.enemies.byId.get(e.type)?.pack) return e;
+    if (e.leader === undefined) return undefined;
+    return ctx.state.enemies.actors.find((a) => a.id === e.leader && a.mode !== 'dead');
+  }
+
+  function packOf(lead: Enemy): Enemy[] {
+    return ctx.state.enemies.actors.filter((a) => (a.id === lead.id || a.leader === lead.id) && a.mode !== 'dead');
+  }
+
+  const packRules = (lead: Enemy) => ctx.content.enemies.byId.get(lead.type)?.pack;
+  const inPack = (e: Enemy) => e.leader !== undefined || !!ctx.content.enemies.byId.get(e.type)?.pack;
+
+  function howl(lead: Enemy, formed: boolean): void {
+    const pk = packRules(lead);
+    if (!pk || (lead.howlIn ?? 0) > 0) return;
+    lead.howlIn = pk.howlCooldown;
+    ctx.events.emit('packHowl', { id: lead.id, enemy: lead.type, mapId: lead.mapId, x: lead.x, y: lead.y, formed });
+  }
+
+  /** The whole pack notices the farmer at once and spreads round him; the leader howls. */
+  function rousePack(lead: Enemy): void {
+    const pk = packRules(lead);
+    if (!pk) return;
+    const p = ctx.state.player;
+    let roused = 0;
+    for (const m of packOf(lead)) {
+      if (m.mode !== 'idle' && m.mode !== 'wander') continue;
+      roused++;
+      m.mode = 'alert';
+      m.timer = m === lead ? 0.9 : 0.35 + ctx.rng.next() * 0.3;
+      m.homeX = m.x;
+      m.homeY = m.y;
+      m.chase = 0;
+      m.angry = true;
+      m.ring = { a: Math.atan2(m.y - p.y, m.x - p.x), r: pk.circle[0] + ctx.rng.next() * (pk.circle[1] - pk.circle[0]) };
+      face(m, p.x - m.x);
+      ctx.events.emit('enemyAlerted', { id: m.id, enemy: m.type });
+    }
+    if (!roused) return;
+    lead.lungeIn = Math.max(lead.lungeIn ?? 0, pk.lungeEvery[0]);
+    howl(lead, true);
+  }
+
+  /** Its leader fell: the rest of the pack runs. */
+  function routPack(lead: Enemy): void {
+    let fled = 0;
+    for (const m of ctx.state.enemies.actors) {
+      if (m.leader !== lead.id || m.mode === 'dead') continue;
+      flee(m);
+      fled++;
+    }
+    ctx.events.emit('packRouted', { id: lead.id, enemy: lead.type, mapId: lead.mapId, x: lead.x, y: lead.y, fled });
+  }
+
+  function flee(m: Enemy): void {
+    m.mode = 'leave';
+    m.angry = false;
+    m.knock = null;
+    m.timer = 0;
+  }
+
+  /** The leader's clock: one of the circling pack at a time leaves the ring to attack. */
+  function drivePack(lead: Enemy, pk: PackDef, dt: number): void {
+    lead.howlIn = Math.max(0, (lead.howlIn ?? 0) - dt);
+    const pack = packOf(lead);
+    if (!pack.some((m) => m.mode === 'circle')) return;
+    lead.lungeIn = (lead.lungeIn ?? 0) - dt;
+    if (lead.lungeIn > 0 || pack.some((m) => m.mode === 'approach' || m.mode === 'windup' || m.mode === 'attack')) return;
+    const ready = pack.filter((m) => m.mode === 'circle');
+    const m = ready[ctx.rng.int(0, ready.length - 1)]!;
+    m.mode = 'approach';
+    chooseAttack(m, ctx.content.enemies.byId.get(m.type)!);
+    lead.lungeIn = pk.lungeEvery[0] + ctx.rng.next() * (pk.lungeEvery[1] - pk.lungeEvery[0]);
+  }
+
+  // ------------------------------------------------------------------ thieves
+
+  /** The thief takes a stack: one of the cheapest kinds the farmer carries that it may take. */
+  function steal(e: Enemy, th: ThiefDef): void {
+    const inv = ctx.state.inventory;
+    const price = (item: string) => ctx.content.items.get(item)?.sellPrice ?? 0;
+    const can = inv.slots
+      .map((s, i) => ({ s, i }))
+      .filter((c): c is { s: ItemStack; i: number } => {
+        const d = c.s && ctx.content.items.get(c.s.item);
+        return !!d && !th.never.includes(d.category) && price(d.id) > 0;
+      })
+      .sort((a, b) => price(a.s.item) - price(b.s.item) || a.i - b.i);
+    if (!can.length) return;
+    const pick = can[ctx.rng.int(0, Math.min(3, can.length) - 1)]!;
+    e.stolen = { ...pick.s, ...(pick.s.data ? { data: { ...pick.s.data } } : {}) };
+    inv.slots[pick.i] = null;
+    ctx.events.emit('inventoryChanged', {});
+    ctx.events.emit('itemStolen', { id: e.id, enemy: e.type, item: pick.s.item, count: pick.s.count });
+  }
+
+  /** Caught: it gives back what it took, adds a bonus and vanishes in a puff. */
+  function catchThief(e: Enemy, th: ThiefDef): void {
+    const back = e.stolen ?? null;
+    const items: ItemStack[] = [];
+    for (const b of th.bonus.items) if (ctx.rng.chance(b.chance)) items.push({ item: b.item, count: ctx.rng.int(b.min, b.max) });
+    const money = ctx.rng.int(th.bonus.money[0], th.bonus.money[1]);
+    e.stolen = null;
+    e.mode = 'dead';
+    e.timer = rules().corpseSeconds;
+    e.knock = null;
+    giveItems(ctx, back ? [back, ...items] : items);
+    if (money > 0) changeMoney(ctx, money, 'thief');
+    ctx.events.emit('thiefCaught', { id: e.id, enemy: e.type, x: e.x, y: e.y, item: back?.item ?? null, count: back?.count ?? 0, money, items });
+    // the bestiary notes it as beaten
+    ctx.events.emit('enemyKilled', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+  }
+
+  function escapeThief(e: Enemy): void {
+    if (!ctx.content.enemies.byId.get(e.type)?.thief || e.mode === 'dead') return;
+    const s = e.stolen ?? null;
+    e.stolen = null;
+    ctx.events.emit('thiefEscaped', { id: e.id, enemy: e.type, item: s?.item ?? null, count: s?.count ?? 0 });
+  }
+
+  /** A thief carrying something is gone when the forest empties (night, another map). */
+  function thievesGone(): void {
+    for (const e of ctx.state.enemies.actors) if (e.stolen) escapeThief(e);
+  }
+
+  function stepThief(e: Enemy, def: EnemyDef, th: ThiefDef, map: GameMap, dt: number, dist: number, away: Vec2): boolean {
+    const atk = def.attack;
+    const fainted = ctx.state.health.current <= 0;
+    switch (e.mode) {
+      case 'dead':
+        return e.timer > 0;
+      case 'idle':
+      case 'wander':
+        // no "!": it sneaks up
+        if (!fainted && dist <= def.aggro * TILE) {
+          e.mode = 'approach';
+          e.homeX = e.x;
+          e.homeY = e.y;
+          break;
+        }
+        wander(e, def, map, dt);
+        break;
+      case 'approach':
+        face(e, -away.x);
+        if (fainted || dist > (def.aggro + 6) * TILE) {
+          calmDown(e, def);
+          break;
+        }
+        if (dist <= atk.range) {
+          e.mode = 'windup';
+          e.timer = atk.windup;
+          ctx.events.emit('enemyWindup', { id: e.id, enemy: e.type });
+          break;
+        }
+        move(e, def, map, -away.x * def.speed * dt, -away.y * def.speed * dt);
+        break;
+      case 'windup':
+        face(e, -away.x);
+        if (e.timer > 0) break;
+        // the snatch: if the farmer stepped away it missed, and runs off all the same
+        ctx.events.emit('enemyAttack', { id: e.id, enemy: e.type, kind: atk.kind });
+        if (dist <= atk.range + 10) steal(e, th);
+        Object.assign(e, { mode: 'leave', away: 0, stuck: 0 });
+        break;
+      case 'leave': {
+        face(e, away.x);
+        const sp = th.fleeSpeed * dt;
+        // round an obstacle, to one side or the other
+        if (!move(e, def, map, away.x * sp, away.y * sp)) void (move(e, def, map, -away.y * sp, away.x * sp) || move(e, def, map, away.y * sp, -away.x * sp));
+        // cornered (or run down): the farmer stays right by it however it runs
+        e.stuck = dist < th.corner ? (e.stuck ?? 0) + dt : 0;
+        if (e.stuck >= th.cornerSeconds) {
+          catchThief(e, th);
+          break;
+        }
+        e.away = dist > th.escapeRange * TILE ? (e.away ?? 0) + dt : 0;
+        if (e.away >= th.escapeSeconds) {
+          escapeThief(e);
+          return false;
+        }
+        break;
+      }
+      default:
+        e.mode = 'leave';
+    }
+    return true;
+  }
+
   // ------------------------------------------------------------------ damage
 
   function damage(e: Enemy, amount: number, from: Vec2, knockback: number): void {
     const def = ctx.content.enemies.byId.get(e.type);
     if (!def || e.mode === 'dead' || e.mode === 'calm') return;
+    // a thief is caught by any blow
+    if (def.thief) {
+      ctx.events.emit('enemyHit', { id: e.id, enemy: e.type, damage: amount, x: e.x, y: e.y });
+      catchThief(e, def.thief);
+      return;
+    }
     // a boss shrugs off most of a blow until it tires
     if (def.boss && e.mode !== 'tired') amount *= def.boss.guard;
     e.hp -= amount;
@@ -327,7 +585,14 @@ export function createEnemiesSystem(): System {
       for (const d of def.drops)
         if (ctx.rng.chance(d.chance)) dropOnGround(ctx, d.item, ctx.rng.int(d.min, d.max), { x: e.x + (ctx.rng.next() - 0.5) * 10, y: e.y - 1 + (ctx.rng.next() - 0.5) * 6 });
       ctx.events.emit('enemyKilled', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+      if (def.pack) routPack(e);
       return;
+    }
+    // a hurt wolf rouses its pack, and the leader howls
+    const lead = leaderOf(e);
+    if (lead && e.mode !== 'leave') {
+      rousePack(lead);
+      howl(lead, false);
     }
     // a heavy beast keeps charging through a hit; anything else flinches
     if (!(e.mode === 'attack' && def.knockbackResist >= 0.5)) {
@@ -376,6 +641,11 @@ export function createEnemiesSystem(): System {
       if (e.knock.t <= 0) e.knock = null;
     }
     if (e.mode !== 'idle' && e.mode !== 'wander' && e.mode !== 'leave' && e.mode !== 'dead') e.chase += dt;
+    if (def.thief) return stepThief(e, def, def.thief, map, dt, dist, { x: -toPlayer.x, y: -toPlayer.y });
+    // a pack without its leader runs
+    const lead = inPack(e) ? leaderOf(e) : undefined;
+    if (e.leader !== undefined && !lead && e.mode !== 'dead' && e.mode !== 'leave') flee(e);
+    const pk = lead && packRules(lead);
 
     // a boss: the fight is in its arena; step out and it goes back to its den, whole again
     if (def.boss && e.fight && e.mode !== 'calm' && Math.hypot(p.x - e.homeX, p.y - e.homeY) / TILE > def.boss.arena + 2) {
@@ -398,6 +668,10 @@ export function createEnemiesSystem(): System {
         break;
       case 'idle':
       case 'wander': {
+        if (!fainted && lead && (e.angry || dist <= def.aggro * TILE)) {
+          rousePack(lead);
+          break;
+        }
         if (!fainted && (e.angry || dist <= def.aggro * TILE)) {
           e.mode = 'alert';
           e.timer = def.boss ? 1.1 : 0.35;
@@ -416,26 +690,36 @@ export function createEnemiesSystem(): System {
           ctx.events.emit('enemyAlerted', { id: e.id, enemy: e.type });
           break;
         }
-        if (e.mode === 'wander') {
-          if (!move(e, def, map, e.dir.x * def.speed * 0.5 * dt, e.dir.y * def.speed * 0.5 * dt)) e.timer = 0;
-        }
-        if (e.timer <= 0) {
-          const ang = ctx.rng.next() * Math.PI * 2;
-          const walk = def.speed > 0 && ctx.rng.chance(0.5);
-          e.mode = walk ? 'wander' : 'idle';
-          e.dir = walk ? { x: Math.cos(ang), y: Math.sin(ang) * 0.6 } : { x: 0, y: 0 };
-          face(e, e.dir.x);
-          e.timer = 1 + ctx.rng.next() * 2.5;
-        }
+        wander(e, def, map, dt);
         break;
       }
       case 'alert':
         face(e, dx);
-        if (e.timer <= 0) e.mode = 'approach';
+        if (e.timer <= 0) e.mode = pk ? 'circle' : 'approach';
         break;
       case 'hurt':
-        if (e.timer <= 0) e.mode = 'approach';
+        if (e.timer <= 0) e.mode = pk ? 'circle' : 'approach';
         break;
+      case 'circle': {
+        // a pack goes round the farmer at a distance, each at its own angle, waiting for its turn
+        face(e, dx);
+        const tooFar = Math.hypot(e.x - e.homeX, e.y - e.homeY) / TILE > rules().leash + 6 || dist > (def.aggro + 8) * TILE;
+        if (!pk || fainted || tooFar) {
+          calmDown(e, def);
+          break;
+        }
+        const ring = (e.ring ??= { a: Math.atan2(-dy, -dx), r: (pk.circle[0] + pk.circle[1]) / 2 });
+        ring.a += pk.orbit * dt;
+        if (ctx.rng.chance(dt * 0.3)) ring.r = pk.circle[0] + ctx.rng.next() * (pk.circle[1] - pk.circle[0]);
+        const tx = pc.x + Math.cos(ring.a) * ring.r - me.x;
+        const ty = pc.y + Math.sin(ring.a) * ring.r - me.y;
+        const tl = Math.hypot(tx, ty);
+        if (tl > 0.5) {
+          const step = Math.min(tl, def.speed * dt);
+          if (!move(e, def, map, (tx / tl) * step, (ty / tl) * step)) ring.a += 0.6 * dt; // blocked: try further round
+        }
+        break;
+      }
       case 'approach': {
         face(e, dx);
         const tooFar = !def.boss && (Math.hypot(e.x - e.homeX, e.y - e.homeY) / TILE > rules().leash || dist > (def.aggro + 8) * TILE);
@@ -518,13 +802,22 @@ export function createEnemiesSystem(): System {
         // a wasp backs off after stinging
         if (def.flies) move(e, def, map, -toPlayer.x * def.speed * 0.6 * dt, -toPlayer.y * def.speed * 0.6 * dt);
         if (e.timer <= 0) {
+          // back into the ring (from where it stands now)
+          if (pk) {
+            e.mode = 'circle';
+            e.ring = { a: Math.atan2(-dy, -dx), r: pk.circle[0] + ctx.rng.next() * (pk.circle[1] - pk.circle[0]) };
+            break;
+          }
           e.mode = 'approach';
           chooseAttack(e, def);
         }
         break;
-      case 'leave':
-        move(e, def, map, -toPlayer.x * def.speed * dt, -toPlayer.y * def.speed * dt);
+      case 'leave': {
+        // a fleeing animal runs faster than it walks, and round what stands in its way
+        const sp = (def.flies ? def.speed : def.speed * 1.5) * dt;
+        if (!move(e, def, map, -toPlayer.x * sp, -toPlayer.y * sp)) move(e, def, map, -toPlayer.y * sp, toPlayer.x * sp);
         return dist < (def.aggro + 10) * TILE;
+      }
     }
     return true;
   }
@@ -545,6 +838,20 @@ export function createEnemiesSystem(): System {
     e.timer = atk.recover;
   }
 
+  function wander(e: Enemy, def: EnemyDef, map: GameMap, dt: number): void {
+    if (e.mode === 'wander') {
+      if (!move(e, def, map, e.dir.x * def.speed * 0.5 * dt, e.dir.y * def.speed * 0.5 * dt)) e.timer = 0;
+    }
+    if (e.timer <= 0) {
+      const ang = ctx.rng.next() * Math.PI * 2;
+      const walk = def.speed > 0 && ctx.rng.chance(0.5);
+      e.mode = walk ? 'wander' : 'idle';
+      e.dir = walk ? { x: Math.cos(ang), y: Math.sin(ang) * 0.6 } : { x: 0, y: 0 };
+      face(e, e.dir.x);
+      e.timer = 1 + ctx.rng.next() * 2.5;
+    }
+  }
+
   function calmDown(e: Enemy, def: EnemyDef): void {
     e.angry = false;
     e.chase = 0;
@@ -560,6 +867,7 @@ export function createEnemiesSystem(): System {
       ctx.state.enemies = { actors: [], nextId: 1, spawnIn: 2 };
       placed = -1;
       const morning = () => {
+        thievesGone();
         ctx.state.enemies.actors = [];
         if (placed !== ctx.state.time.day) {
           placed = ctx.state.time.day;
@@ -568,6 +876,7 @@ export function createEnemiesSystem(): System {
       };
       ctx.events.on('dayStarted', morning);
       ctx.events.on('mapChanged', () => {
+        thievesGone();
         ctx.state.enemies.actors = [];
         ctx.state.enemies.spawnIn = 2;
       });
@@ -644,7 +953,9 @@ export function createEnemiesSystem(): System {
         const def = ctx.content.enemies.byId.get(enemy);
         if (!def) return reject('unknownEnemy');
         const p = ctx.state.player;
-        const e = spawn(def, p.mapId, p.x + (dx ?? 48), p.y + (dy ?? 0));
+        const at = [p.mapId, p.x + (dx ?? 48), p.y + (dy ?? 0)] as const;
+        // a pack leader comes with its pack
+        const e = def.pack ? spawnPack(def, ...at) : spawn(def, ...at);
         e.angry = true;
         return OK;
       });
@@ -679,12 +990,16 @@ export function createEnemiesSystem(): System {
         if (st.actors !== list) return;
         const def = c.content.enemies.byId.get(e.type);
         if (!def || e.mapId !== p.mapId) continue;
+        if (def.pack && e.mode !== 'dead') drivePack(e, def.pack, dt);
         const alive = stepEnemy(e, def, map, dt);
         // a boss stays at its den while the farmer is on its map
         const far = !def.boss && Math.hypot(e.x - p.x, e.y - p.y) / TILE > r.despawnRadius;
         const calm = !def.boss && (e.mode === 'idle' || e.mode === 'wander');
         const late = calm && def.hours.length > 0 && !enemyAbout(def, c.state.time.minute) && Math.hypot(e.x - p.x, e.y - p.y) / TILE > r.spawnRadius[0];
-        if (!alive || far || late) continue;
+        if (!alive || far || late) {
+          if (alive && e.stolen) escapeThief(e);
+          continue;
+        }
         keep.push(e);
       }
       if (st.actors === list) st.actors = keep;

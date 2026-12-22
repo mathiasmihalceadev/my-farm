@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Content } from '../../content';
 import type { I18n, I18nKey } from '../../i18n';
-import { calendarOf, formatClock, questProgress, taskProgress, type Simulation } from '../../sim';
+import { calendarOf, formatClock, heldWeapon, questProgress, requestDaysLeft, requestProgress, taskProgress, windFromVector, WIND_DIRS, type Simulation } from '../../sim';
 import { playSfx } from '../audio';
 import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
@@ -65,6 +65,12 @@ export class UIScene extends Phaser.Scene {
   private shownHealth = '';
   private heartFlashUntil = 0;
   private weaponHintShown = false;
+  /** Hunting: the wind vane left of the clock (in hunting regions only) and the sneaking hint. */
+  private windVane!: Phaser.GameObjects.Container;
+  private windArrow!: Phaser.GameObjects.Graphics;
+  private windText!: Phaser.GameObjects.Text;
+  private shownWind = '';
+  private sneakHintShown = false;
   private weatherIcon!: Phaser.GameObjects.Graphics;
   private shownWeather = '';
   private dialog!: Phaser.GameObjects.Container;
@@ -265,6 +271,28 @@ export class UIScene extends Phaser.Scene {
         if (e.beaten) this.showNotice(this.i18n.t('notice.bossBeaten', { boss: this.i18n.t(`enemy.${e.enemy}` as I18nKey) }));
         else if (e.retry) this.showNotice(this.i18n.t('notice.bossRetry'));
       }),
+      // wolves and the spiriduș (v0.4 stage 3)
+      this.sim.events.on('packHowl', (e) => this.showNotice(this.i18n.t(e.formed ? 'notice.packHowl' : 'notice.packHurt'))),
+      this.sim.events.on('packRouted', (e) => this.showNotice(this.i18n.t(e.fled > 0 ? 'notice.packRouted' : 'notice.packBeaten'))),
+      this.sim.events.on('itemStolen', (e) => this.showNotice(this.i18n.t('notice.itemStolen', { item: this.stackText(e.item, e.count) }))),
+      this.sim.events.on('thiefCaught', (e) => {
+        const money = e.money > 0 ? [this.i18n.t('notice.thiefMoney', { money: e.money })] : [];
+        const reward = [...money, ...e.items.map((i) => this.stackText(i.item, i.count))].join(', ');
+        this.showNotice(e.item ? this.i18n.t('notice.thiefCaught', { item: this.stackText(e.item, e.count), reward }) : this.i18n.t('notice.thiefCaughtEmpty', { reward }));
+      }),
+      this.sim.events.on('thiefEscaped', (e) => e.item && this.showNotice(this.i18n.t('notice.thiefEscaped', { item: this.stackText(e.item, e.count) }))),
+      // hunting (v0.4)
+      this.sim.events.on('animalHunted', (e) => this.showNotice(this.i18n.t('notice.animalHunted', { animal: this.i18n.t(`wild.${e.species}` as I18nKey) }))),
+      this.sim.events.on('overhunted', (e) => this.time.delayedCall(1800, () => this.showNotice(this.i18n.t('notice.overhunted', { npc: this.i18n.t(`npc.${e.npc}.name` as I18nKey) })))),
+      this.sim.events.on('windChanged', (e) => {
+        if (e.cause === 'shift' && this.huntingHere()) this.showNotice(this.i18n.t('notice.windTurned', { dir: this.i18n.t(`wind.${WIND_DIRS[e.from]}` as I18nKey) }));
+      }),
+      this.sim.events.on('wildStartled', (e) => {
+        // the first animal scared off with the bow in hand: how to stalk
+        if (this.sneakHintShown || this.sim.state.player.sneaking || heldWeapon(this.sim)?.kind !== 'ranged' || !this.content.wildlife.species.get(e.species)?.hunt) return;
+        this.sneakHintShown = true;
+        this.time.delayedCall(600, () => this.showNotice(this.i18n.t('notice.sneakHint')));
+      }),
       this.sim.events.on('selectionChanged', ({ index }) => {
         // the first time a weapon is picked up in this session, how to use it
         const stack = this.sim.state.inventory.slots[index];
@@ -317,6 +345,8 @@ export class UIScene extends Phaser.Scene {
         if (r) this.time.delayedCall(1600, () => this.showNotice(this.i18n.t('notice.recipeLearned', { dish: this.i18n.t(`items.${r.output.item}` as I18nKey) })));
       }),
       this.sim.events.on('escortStarted', (e) => this.showNotice(this.i18n.t('notice.escortStarted', { name: this.i18n.t(`npc.${e.npc}.name` as I18nKey) }))),
+      // weekly requests and friendship perks (v0.4 stage 3)
+      ...this.peopleNotices(),
       this.sim.events.on('inventoryChanged', () => (this.tasksDirty = true)),
       this.sim.events.on('placeAsked', (e) => this.askPlace(e.place, e.question, e.cost)),
       this.sim.events.on('placeNotice', (e) => this.showNotice(this.i18n.t(`notice.place.${e.notice}` as I18nKey))),
@@ -407,6 +437,7 @@ export class UIScene extends Phaser.Scene {
       sim: this.sim,
       lang: () => this.i18n.lang,
       hud: () => ({ clock: this.clockText.text, day: this.dayText.text, weather: this.weatherName() }),
+      wind: () => (this.windVane.visible ? this.shownWind : null),
       dialogOpen: () => this.dialog.visible || this.quitConfirm.isOpen || this.placeConfirm.isOpen,
       inventoryOpen: () => this.inventory.isOpen,
       shopOpen: () => this.shop.isOpen,
@@ -435,6 +466,7 @@ export class UIScene extends Phaser.Scene {
         return { x: x - wv.x, y: y - wv.y };
       },
       lastSavedDay: () => (this.registry.get(REG.lastSavedDay) as number | null | undefined) ?? null,
+      requestRows: () => (this.tasksPanel.visible ? this.requestsShown.map((r) => ({ ...r })) : []),
     });
 
     if (data.reopen === 'settings') {
@@ -541,6 +573,13 @@ export class UIScene extends Phaser.Scene {
     this.heartsAt = { x, y: hy };
     this.heartsPanel = this.add.graphics();
     this.poisonIcon = this.add.image(x - 3, hy + 7, textureKey.ui('status'), 0).setOrigin(1, 0.5).setVisible(false);
+    // the wind vane: an arrow the way the wind blows, and where it blows from
+    const vx = x - 26;
+    const vanePanel = this.panel(vx, y, 23, 30);
+    this.windArrow = this.add.graphics();
+    this.windText = this.text(vx + 11.5, y + 21, '', 6).setOrigin(0.5, 0);
+    const vaneLabel = this.text(vx + 11.5, y + 1, this.i18n.t('hud.wind'), 5).setOrigin(0.5, 0);
+    this.windVane = this.add.container(0, 0, [vanePanel, vaneLabel, this.windArrow, this.windText]).setVisible(false);
     this.savedToast = this.text(x + w - 2, my + 18, this.i18n.t('hud.saved'), 7, '#faf3dc').setOrigin(1, 0).setStroke('#3a2414', 3).setVisible(false);
     this.refreshHud();
   }
@@ -576,6 +615,37 @@ export class UIScene extends Phaser.Scene {
     // the ochre part shows what was just lost, then follows down
     const lostW = Math.max(b.fill.width, b.lost.width - 1.2);
     b.lost.setSize(lostW, 6);
+  }
+
+  /** In a region with game (where hunting rules apply). */
+  private huntingHere(): boolean {
+    return !!this.content.wildlife.rules.hunting && this.content.wildlife.rules.regions.includes(this.sim.state.player.mapId);
+  }
+
+  /** The wind vane, shown only where there is game. */
+  private refreshWind(): void {
+    const show = this.huntingHere();
+    this.windVane.setVisible(show);
+    if (!show) return;
+    const dir = WIND_DIRS[this.sim.state.hunting.wind] ?? 'n';
+    if (dir === this.shownWind) return;
+    this.shownWind = dir;
+    this.windText.setText(this.i18n.t(`wind.${dir}` as I18nKey));
+    // the arrow points the way the wind blows (away from where it comes from)
+    const from = windFromVector(this.sim.state.hunting.wind);
+    const cx = this.windText.x;
+    const cy = this.windText.y - 7;
+    const bx = -from.x;
+    const by = -from.y;
+    const tipX = cx + bx * 6;
+    const tipY = cy + by * 6;
+    const g = this.windArrow;
+    g.clear();
+    g.lineStyle(1.5, 0x4a2f1c, 1).lineBetween(cx - bx * 5, cy - by * 5, tipX, tipY);
+    const px = -by;
+    const py = bx;
+    g.fillStyle(0x4a2f1c, 1).fillTriangle(tipX + bx * 1.5, tipY + by * 1.5, tipX - bx * 3 + px * 3, tipY - by * 3 + py * 3, tipX - bx * 3 - px * 3, tipY - by * 3 - py * 3);
+    g.fillStyle(0x93a04f, 1).fillCircle(cx - bx * 5, cy - by * 5, 1.5);
   }
 
   /** Hearts: full, half or empty images; they flash after a hit. */
@@ -647,6 +717,7 @@ export class UIScene extends Phaser.Scene {
 
     this.refreshHearts();
     this.refreshBossBar();
+    this.refreshWind();
 
     const g = this.energyBar;
     const bx = this.energyLabel.x + 30;
@@ -738,7 +809,7 @@ export class UIScene extends Phaser.Scene {
     const w = 196;
     const rows: Phaser.GameObjects.GameObject[] = [];
     let ry = y + 22;
-    if (!active.length) {
+    if (!active.length && !Object.keys(this.sim.state.requests.byNpc).length) {
       rows.push(this.text(x + 6, ry, this.i18n.t('journal.empty'), 6, '#6e5a44').setWordWrapWidth(w - 12));
       ry += 18;
     }
@@ -758,12 +829,98 @@ export class UIScene extends Phaser.Scene {
       rows.push(this.text(x + 6, ry, this.i18n.t('journal.done', { count: s.done.length }), 6, '#6e5a44'));
       ry += 10;
     }
+    ry = this.requestRows(rows, x, ry, w);
     const h = ry - y + 6;
     this.journalRect = { x, y, w, h };
     this.journal.add([this.panel(x, y, w, h), this.text(x + 6, y + 4, this.i18n.t('quests.title'), 9), ...rows]);
   }
 
+  /** What the Requests panel shows of this week's requests (for the test hook). */
+  private requestsShown: { npc: string; request: string; status: string; daysLeft: number }[] = [];
+
+  /** This week's requests under the quests: each with who asked, the goal, how far along and the days left. */
+  private requestRows(rows: Phaser.GameObjects.GameObject[], x: number, top: number, w: number): number {
+    let ry = top;
+    this.requestsShown = [];
+    const entries = Object.entries(this.sim.state.requests.byNpc).filter(([, e]) => e.status !== 'offered' || requestDaysLeft(this.sim, e) > 0);
+    if (!entries.length) return ry;
+    rows.push(this.text(x + 6, ry + 2, this.i18n.t('requests.heading'), 7, '#6e5a44'));
+    ry += 13;
+    for (const [npc, e] of entries) {
+      const days = requestDaysLeft(this.sim, e);
+      this.requestsShown.push({ npc, request: e.request, status: e.status, daysLeft: days });
+      const color = e.status === 'done' ? '#5a6a24' : e.status === 'failed' ? '#9a3a2a' : '#2b1a10';
+      rows.push(this.text(x + 6, ry, this.i18n.t(`requests.${e.request}.title` as I18nKey), 7, color));
+      const state =
+        e.status === 'active'
+          ? days <= 1
+            ? this.i18n.t('requests.lastDay')
+            : this.i18n.t('requests.daysLeft', { days })
+          : this.i18n.t(`requests.status.${e.status}` as I18nKey);
+      rows.push(this.text(x + w - 6, ry + 1, state, 6, e.status === 'active' && days <= 1 ? '#9a3a2a' : '#8a6a20').setOrigin(1, 0));
+      const from = `${this.i18n.t(`requests.${e.request}.goal` as I18nKey)} · ${this.i18n.t('journal.from', { npc: this.i18n.t(`npc.${npc}.name` as I18nKey) })}`;
+      const goal = this.text(x + 10, ry + 10, from, 6, '#4b3a2a').setWordWrapWidth(w - 50);
+      rows.push(goal);
+      if (e.status === 'active') {
+        const progress = requestProgress(this.sim, npc);
+        const ready = progress.every((p) => p.have >= p.need);
+        rows.push(this.text(x + w - 6, ry + 10, progress.map((p) => `${p.have}/${p.need}`).join(' · '), 6, ready ? '#5a6a24' : '#8a6a20').setOrigin(1, 0));
+      }
+      ry += 12 + Math.max(10, Math.ceil(goal.height)) + 3;
+    }
+    return ry;
+  }
+
+  /** Notices for weekly requests and friendship perks. */
+  private peopleNotices(): (() => void)[] {
+    const name = (npc: string) => this.i18n.t(`npc.${npc}.name` as I18nKey);
+    const title = (request: string) => this.i18n.t(`requests.${request}.title` as I18nKey);
+    const ev = this.sim.events;
+    return [
+      ev.on('requestsOffered', () => {
+        this.tasksDirty = true;
+        this.showNotice(this.i18n.t('notice.requestsOffered'));
+      }),
+      ev.on('requestOffered', () => (this.tasksDirty = true)),
+      ev.on('requestAccepted', (e) => {
+        this.tasksDirty = true;
+        const entry = this.sim.state.requests.byNpc[e.npc];
+        this.showNotice(this.i18n.t('notice.requestAccepted', { request: title(e.request), days: entry ? requestDaysLeft(this.sim, entry) : 0 }));
+      }),
+      ev.on('requestProgressed', (e) => {
+        this.tasksDirty = true;
+        this.showNotice(this.i18n.t('notice.requestProgress', { request: title(e.request), progress: e.progress, goal: e.goal }));
+      }),
+      ev.on('requestCompleted', (e) => {
+        this.tasksDirty = true;
+        playSfx(this, 'sfx_task', 0.6);
+        this.showNotice(this.i18n.t('notice.requestCompleted', { request: title(e.request), money: e.money }));
+      }),
+      ev.on('requestFailed', (e) => {
+        this.tasksDirty = true;
+        this.showNotice(this.i18n.t('notice.requestFailed', { npc: name(e.npc), request: title(e.request) }));
+      }),
+      ev.on('perkGranted', (e) => {
+        const parts: string[] = [];
+        if (e.money > 0 || e.items.length) parts.push(this.rewardText(e.money, e.items));
+        for (const r of e.recipes) {
+          const out = this.content.recipes.get(r)?.output.item;
+          if (out) parts.push(this.i18n.t('notice.perkRecipe', { dish: this.i18n.t(`items.${out}` as I18nKey) }));
+        }
+        if (e.discount) parts.push(this.i18n.t('notice.perkDiscount', { percent: e.discount.percent }));
+        playSfx(this, 'sfx_task', 0.6);
+        this.time.delayedCall(1200, () => this.showNotice(this.i18n.t('notice.perk', { npc: name(e.npc), hearts: e.hearts, gift: parts.join(', ') })));
+      }),
+    ];
+  }
+
   /** "300 coins, 2× Quartz". */
+  /** "12× Wood", or just the name for one. */
+  private stackText(item: string, count: number): string {
+    const name = this.i18n.t(`items.${item}` as I18nKey);
+    return count > 1 ? `${count}× ${name}` : name;
+  }
+
   private rewardText(money: number, items: readonly { item: string; count: number }[]): string {
     const parts = money > 0 ? [`${money}`] : [];
     for (const i of items) parts.push(`${i.count}× ${this.i18n.t(`items.${i.item}` as I18nKey)}`);
@@ -955,11 +1112,18 @@ export class UIScene extends Phaser.Scene {
       { label: () => this.i18n.t('debug.spawnBoar'), run: () => this.sim.dispatch({ type: 'debugSpawnEnemy', enemy: 'enemy.boar', dx: 72 }) },
       { label: () => this.i18n.t('debug.spawnViper'), run: () => this.sim.dispatch({ type: 'debugSpawnEnemy', enemy: 'enemy.viper', dx: 56 }) },
       { label: () => this.i18n.t('debug.healthFull'), run: () => this.sim.dispatch({ type: 'debugSetHealth', value: this.sim.state.health.max }) },
+      { label: () => this.i18n.t('debug.hunt'), run: () => this.sim.dispatch({ type: 'debugHunt' }) },
       // the story (v0.4)
       { label: () => this.i18n.t('debug.storyKit'), run: () => this.sim.dispatch({ type: 'debugGiveItems', items: this.content.balance.debug.storyKit }) },
       { label: () => this.i18n.t('debug.toHunter'), run: () => this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.east-house' }) },
       { label: () => this.i18n.t('debug.toDen'), run: () => this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.bear-den' }) },
       { label: () => this.i18n.t('debug.allPages'), run: () => this.content.story.pages.forEach((p) => this.sim.dispatch({ type: 'debugGivePage', page: p.id })) },
+      // wolves and the spiriduș (v0.4 stage 3): a leader comes with its pack
+      { label: () => this.i18n.t('debug.spawnPack'), run: () => this.sim.dispatch({ type: 'debugSpawnEnemy', enemy: 'enemy.wolf-leader', dx: 96 }) },
+      { label: () => this.i18n.t('debug.spawnSpiridus'), run: () => this.sim.dispatch({ type: 'debugSpawnEnemy', enemy: 'enemy.spiridus', dx: 80 }) },
+      // people (v0.4 stage 3)
+      { label: () => this.i18n.t('debug.offerRequests'), run: () => this.sim.dispatch({ type: 'debugOfferRequests' }) },
+      { label: () => this.i18n.t('debug.toHermit'), run: () => this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.hermit-hut' }) },
     ];
     // columns: the hotbar keys, then Shift + the same keys, then mouse-only items
     const x = 6;

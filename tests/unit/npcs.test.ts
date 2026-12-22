@@ -81,10 +81,10 @@ describe('npcs: places and hours', () => {
 
   it('people keep their hours and days', () => {
     const mon = game(5, 0, 600);
-    expect(Object.keys(mon.state.npcs.actors).sort()).toEqual(['npc.fisherman', 'npc.forester', 'npc.herbwoman']);
+    expect(Object.keys(mon.state.npcs.actors).sort()).toEqual(['npc.fisherman', 'npc.forester', 'npc.herbwoman', 'npc.hermit']);
     const sun = game(5, 6, 600);
-    expect(Object.keys(sun.state.npcs.actors).sort()).toEqual(['npc.fisherman', 'npc.merchant', 'npc.shepherd']);
-    mon.state.time.minute = 1190;
+    expect(Object.keys(sun.state.npcs.actors).sort()).toEqual(['npc.fisherman', 'npc.hermit', 'npc.merchant', 'npc.shepherd']);
+    mon.state.time.minute = 1250;
     mon.dispatch({ type: 'debugAdvanceTime', minutes: 10 });
     expect(mon.state.npcs.actors['npc.fisherman']).toBeUndefined();
   });

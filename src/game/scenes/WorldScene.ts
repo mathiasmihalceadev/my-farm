@@ -222,6 +222,10 @@ export class WorldScene extends Phaser.Scene {
       shift: kb.addKey(K.SHIFT),
     };
     this.keys.space.on('down', () => this.actInFront());
+    // C: crouch and sneak (hunting); the simulation ends it when the farmer runs
+    kb.addKey(K.C).on('down', () => {
+      if (!this.sim.paused) this.sim.dispatch({ type: 'sneak' });
+    });
     this.input.mouse?.disableContextMenu();
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.trackPointer(p));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
@@ -376,6 +380,16 @@ export class WorldScene extends Phaser.Scene {
         const def = this.content.enemies.byId.get(e.enemy);
         this.fxOnce('fx/hit', e.x, e.y - (def?.flies ? 16 : (def?.radius ?? 8)), 3, 220);
       }),
+      // hunting (v0.4)
+      ev.on('animalHit', (e) => {
+        playSfx(this, 'sfx_hit', 0.6);
+        const r = this.content.wildlife.species.get(e.species)?.hunt?.radius ?? 7;
+        this.fxOnce('fx/hit', e.x, e.y - r, 3, 220);
+      }),
+      ev.on('animalHunted', (e) => {
+        playSfx(this, 'sfx_enemy_down', 0.5);
+        this.fxOnce('fx/dust', e.x, e.y - 2, 3, 420);
+      }),
       ev.on('enemyKilled', (e) => {
         playSfx(this, 'sfx_enemy_down', 0.7);
         this.fxOnce('fx/dust', e.x, e.y - 2, 3, 420);
@@ -398,7 +412,35 @@ export class WorldScene extends Phaser.Scene {
         this.cameras.main.shake(260, 0.005);
       }),
       ev.on('bossEnded', (e) => e.beaten && playSfx(this, 'sfx_task', 0.8)),
+      // wolves and the spiriduș (v0.4 stage 3)
+      ev.on('packHowl', () => playSfx(this, 'sfx_wolf_howl', 0.8)),
+      ev.on('packRouted', () => playSfx(this, 'sfx_wolf_howl', 0.5)),
+      ev.on('enemyWindup', (e) => {
+        // a wolf about to lunge growls (the warning to hear)
+        const a = this.sim.state.enemies.actors.find((x) => x.id === e.id);
+        if (a && (a.leader !== undefined || this.content.enemies.byId.get(e.enemy)?.pack)) playSfx(this, 'sfx_wolf_growl', 0.6);
+      }),
+      ev.on('itemStolen', () => playSfx(this, 'sfx_spiridus_laugh', 0.8)),
+      ev.on('thiefCaught', (e) => {
+        playSfx(this, 'sfx_poof', 0.8);
+        this.fxOnce('fx/dust', e.x, e.y - 4, 3, 420);
+        this.burst({ x: e.x, y: e.y - 8 }, 0xf0e0ff, 10);
+      }),
+      ev.on('thiefEscaped', (e) => e.item && playSfx(this, 'sfx_spiridus_laugh', 0.4)),
       ev.on('pageFound', (e) => !e.quiet && playSfx(this, 'sfx_page', 0.7)),
+      // people at work where the player can see (v0.4 stage 3): chips at the tree, a splash where they fish
+      ev.on('npcWorked', (e) => {
+        if (e.mapId !== this.map.id) return;
+        const p = this.sim.state.player;
+        const near = Math.max(0, 1 - Math.hypot(p.x - e.x, p.y - e.y) / (16 * 18));
+        if (e.activity === 'chop') {
+          this.burst({ x: e.x, y: e.y + 2 }, 0xab7646, 4);
+          playSfx(this, 'sfx_axe', 0.35 * near);
+        } else if (e.activity === 'fish') {
+          this.fishingFx?.splash(e.x, e.y + 2);
+          playSfx(this, 'sfx_plop', 0.3 * near);
+        }
+      }),
       ev.on('spotSearched', (e) => {
         playSfx(this, 'sfx_search', 0.6);
         this.burst({ x: e.tile.x * 16 + 8, y: e.tile.y * 16 }, 0xe8d8a8, 6);
@@ -1298,7 +1340,8 @@ export class WorldScene extends Phaser.Scene {
     const walking = p.moving && !this.sim.paused;
     // diagonal walking uses its own rows; standing still keeps the last diagonal pose
     if (walking) this.heading = p.input.x !== 0 && p.input.y !== 0 ? { x: Math.sign(p.input.x), y: Math.sign(p.input.y) } : null;
-    const anim = chooseWalk('farmer', this.sheet, p.facing, this.heading);
+    // sneaking: the crouched rows (no diagonals), the first frame while standing
+    const anim = (p.sneaking ? chooseAnim('farmer', this.sheet, 'sneak', p.facing) : null) ?? chooseWalk('farmer', this.sheet, p.facing, this.heading);
     if (!anim) return;
     this.player.setFlipX(anim.flipX);
     if (walking) {

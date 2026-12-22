@@ -5,7 +5,8 @@ import { dropOnGround } from '../inventory';
 import { isBlocked, isWater } from '../map/map';
 import { RegionShape } from '../worldgen';
 
-export type WildMode = 'idle' | 'walk' | 'eat' | 'flee' | 'curl' | 'gone';
+/** `hurt`: struck, it flinches then runs; `down`: brought down (hunting), it lies a while then is gone. */
+export type WildMode = 'idle' | 'walk' | 'eat' | 'flee' | 'curl' | 'gone' | 'hurt' | 'down';
 
 /** A wild animal near the player (saved, so a loaded game goes on exactly as it would have). */
 export interface WildActor {
@@ -23,6 +24,8 @@ export interface WildActor {
   dy: number;
   /** Already startled once (it drops something at most once). */
   startled: boolean;
+  /** Strength left, once it has been struck (game only; unset = unhurt). */
+  hp?: number;
 }
 
 export interface WildlifeState {
@@ -43,6 +46,13 @@ declare module '../../core/types' {
     wildSeen: { species: string; mapId: string };
     wildStartled: { id: number; species: string; x: number; y: number; drop: string | null };
     wildGone: { id: number };
+    /**
+     * Each step, for an animal that has not noticed the farmer yet: it notices him within
+     * `outcome.radius` tiles (set to the startle radius; hunting refines it by gait, wind and light).
+     */
+    wildSensing: { id: number; species: string; x: number; y: number; outcome: { radius: number } };
+    /** An animal is about to appear at (x, y) px: a system may forbid it (`outcome.cancel`). */
+    wildSpawning: { species: string; mapId: string; x: number; y: number; outcome: { cancel: boolean } };
   }
 }
 
@@ -52,6 +62,45 @@ const TILE = 16;
 export function wildAbout(s: WildSpeciesDef, minute: number): boolean {
   const m = ((minute % 1440) + 1440) % 1440;
   return s.hours.some(([a, b]) => m >= a && m < b);
+}
+
+function nearestWater(ctx: SimContext, a: WildActor): { x: number; y: number } | null {
+  const map = ctx.maps.get(a.mapId);
+  const cx = Math.floor(a.x / TILE);
+  const cy = Math.floor(a.y / TILE);
+  for (let r = 1; r <= 4; r++)
+    for (let dy = -r; dy <= r; dy++)
+      for (let dx = -r; dx <= r; dx++) if (isWater(map, cx + dx, cy + dy)) return { x: (cx + dx) * TILE + 8, y: (cy + dy) * TILE + 8 };
+  return null;
+}
+
+/** The animal notices the farmer: it runs off (or curls up), maybe leaving its drop behind. */
+export function startleWild(ctx: SimContext, a: WildActor): void {
+  const s = ctx.content.wildlife.species.get(a.species);
+  if (!s) return;
+  const p = ctx.state.player;
+  let drop: string | null = null;
+  if (!a.startled && s.drop && ctx.rng.chance(ctx.content.wildlife.rules.dropChance)) drop = s.drop;
+  a.startled = true;
+  if (s.curls || s.run <= 0) {
+    a.mode = 'curl';
+    a.timer = 4 + ctx.rng.next() * 3;
+  } else {
+    let dx = a.x - p.x;
+    let dy = a.y - p.y;
+    if (s.swims) {
+      // a frog jumps for the nearest water
+      const w = nearestWater(ctx, a);
+      if (w) [dx, dy] = [w.x - a.x, w.y - a.y];
+    }
+    const len = Math.hypot(dx, dy) || 1;
+    a.mode = 'flee';
+    a.dx = dx / len;
+    a.dy = dy / len;
+    a.timer = ctx.content.wildlife.rules.fleeSeconds;
+  }
+  if (drop) dropOnGround(ctx, drop, 1, { x: a.x, y: a.y });
+  ctx.events.emit('wildStartled', { id: a.id, species: a.species, x: a.x, y: a.y, drop });
 }
 
 /**
@@ -112,6 +161,9 @@ export function createWildlifeSystem(): System {
     const s = fits.find((x) => (roll -= x.weight) < 0) ?? fits[fits.length - 1]!;
     // one of a kind at a time keeps the forest varied
     if (near.some((a) => a.species === s.id)) return;
+    const veto = { cancel: false };
+    ctx.events.emit('wildSpawning', { species: s.id, mapId: p.mapId, x: tx * TILE + 8, y: ty * TILE + 12, outcome: veto });
+    if (veto.cancel) return;
     const a: WildActor = {
       id: ctx.state.wildlife.nextId++,
       species: s.id,
@@ -145,42 +197,6 @@ export function createWildlifeSystem(): System {
     }
   }
 
-  function startle(a: WildActor, s: WildSpeciesDef): void {
-    const p = ctx.state.player;
-    let drop: string | null = null;
-    if (!a.startled && s.drop && ctx.rng.chance(cfg().dropChance)) drop = s.drop;
-    a.startled = true;
-    if (s.curls || s.run <= 0) {
-      a.mode = 'curl';
-      a.timer = 4 + ctx.rng.next() * 3;
-    } else {
-      let dx = a.x - p.x;
-      let dy = a.y - p.y;
-      if (s.swims) {
-        // a frog jumps for the nearest water
-        const w = nearestWater(a);
-        if (w) [dx, dy] = [w.x - a.x, w.y - a.y];
-      }
-      const len = Math.hypot(dx, dy) || 1;
-      a.mode = 'flee';
-      a.dx = dx / len;
-      a.dy = dy / len;
-      a.timer = cfg().fleeSeconds;
-    }
-    if (drop) dropOnGround(ctx, drop, 1, { x: a.x, y: a.y });
-    ctx.events.emit('wildStartled', { id: a.id, species: a.species, x: a.x, y: a.y, drop });
-  }
-
-  function nearestWater(a: WildActor): { x: number; y: number } | null {
-    const map = ctx.maps.get(a.mapId);
-    const cx = Math.floor(a.x / TILE);
-    const cy = Math.floor(a.y / TILE);
-    for (let r = 1; r <= 4; r++)
-      for (let dy = -r; dy <= r; dy++)
-        for (let dx = -r; dx <= r; dx++) if (isWater(map, cx + dx, cy + dy)) return { x: (cx + dx) * TILE + 8, y: (cy + dy) * TILE + 8 };
-    return null;
-  }
-
   function stepActor(a: WildActor, s: WildSpeciesDef, dt: number): void {
     const r = cfg();
     const p = ctx.state.player;
@@ -190,8 +206,23 @@ export function createWildlifeSystem(): System {
       seen.push(a.species);
       ctx.events.emit('wildSeen', { species: a.species, mapId: a.mapId });
     }
-    const scare = p.running ? r.startleRadiusRunning : r.startleRadius;
-    if (a.mode !== 'flee' && a.mode !== 'curl' && d <= scare) startle(a, s);
+    if (a.mode === 'down') {
+      // brought down: it lies still, then is gone
+      a.timer -= dt;
+      if (a.timer <= 0) a.mode = 'gone';
+      return;
+    }
+    if (a.mode === 'hurt') {
+      // a flinch, then it runs for its life
+      a.timer -= dt;
+      if (a.timer <= 0) startleWild(ctx, a);
+      return;
+    }
+    if (a.mode !== 'flee' && a.mode !== 'curl') {
+      const sense = { radius: p.running ? r.startleRadiusRunning : r.startleRadius };
+      ctx.events.emit('wildSensing', { id: a.id, species: a.species, x: a.x, y: a.y, outcome: sense });
+      if (d <= sense.radius) startleWild(ctx, a);
+    }
     a.timer -= dt;
     if (a.mode === 'walk' || a.mode === 'flee') {
       const speed = a.mode === 'flee' ? s.run : s.walk;

@@ -2809,6 +2809,24 @@
       }
     },
     {
+      "id": "object.hermit-hut",
+      "sprite": "swamp/hermit-hut",
+      "size": [
+        64,
+        64
+      ],
+      "collision": {
+        "x": -26,
+        "y": -24,
+        "w": 52,
+        "h": 24
+      },
+      "shadow": [
+        56,
+        8
+      ]
+    },
+    {
       "id": "object.shed-ruin",
       "sprite": "places/shed-ruin",
       "size": [

@@ -37,9 +37,12 @@ import { createFindsSystem } from './systems/finds';
 import { createHealthSystem } from './systems/health';
 import { createCombatSystem } from './systems/combat';
 import { createEnemiesSystem } from './systems/enemies';
+import { createHuntingSystem } from './systems/hunting';
 import { createStorySystem } from './systems/story';
 import { createSpotsSystem } from './systems/spots';
 import { createQuestsSystem } from './systems/quests';
+import { createRequestsSystem } from './systems/requests';
+import { createPerksSystem } from './systems/perks';
 
 export { Simulation, SAVE_VERSION, STEP_MS } from './core/simulation';
 export type { SimContext, System } from './core/system';
@@ -68,7 +71,7 @@ export { changeMoney, moneyOf } from './systems/economy';
 export { fruitPlantOf, plantingProblem, treeForSeed } from './systems/trees';
 export { forageFits, type ForageState } from './systems/forage';
 export { fogGrid, isExplored, isFogged, type ExplorationState, type FogGrid } from './systems/exploration';
-export { buyPriceOf, isShopOpenAt, sellPriceOf, shopAt, type ShopState } from './systems/shop';
+export { buyPriceFor, buyPriceOf, isShopOpenAt, sellPriceOf, shopAt, type ShopState } from './systems/shop';
 export {
   animalAt,
   animalsOf,
@@ -106,7 +109,8 @@ export { placeOfObject, placePosition, type PlaceQuestion, type PlacesState } fr
 export { revealArea } from './systems/exploration';
 export { honeyAt } from './systems/bees';
 export { type SurprisesState } from './systems/surprises';
-export { wildAbout, type WildActor, type WildMode, type WildlifeState } from './systems/wildlife';
+export { wildAbout, startleWild, type WildActor, type WildMode, type WildlifeState } from './systems/wildlife';
+export { WIND_DIRS, isHuntNight, noticeRadius, windFromVector, windRelation, type Gait, type HuntKill, type HuntingRules, type HuntingState, type WindRelation } from './systems/hunting';
 export { categoryOf, type EncyclopediaState } from './systems/encyclopedia';
 export { type FindsState } from './systems/finds';
 export { healPlayer, hurtPlayer, isInvulnerable, type HealthState } from './systems/health';
@@ -115,6 +119,18 @@ export { hasPage, bossBeaten, currentChapter, recordBoss, type StoryState } from
 export { canWade } from './systems/player';
 export { spotOf, type SpotsState } from './systems/spots';
 export { enemyAbout, type Enemy, type EnemyMode, type EnemiesState } from './systems/enemies';
+export {
+  isRequestOfferable,
+  isRequestReady,
+  requestDaysLeft,
+  requestMarker,
+  requestProgress,
+  type RequestEntry,
+  type RequestStatus,
+  type RequestsState,
+} from './systems/requests';
+export { perkKey, shopDiscount, type PerksState } from './systems/perks';
+export { routineNow } from './systems/npcs';
 export { isQuestActive, isQuestAvailable, isQuestReady, questMarker, questProgress, turnInNpc, type QuestProgress, type QuestsState } from './systems/quests';
 export { COOKING_PAUSE, stationOfObject, type CookingState } from './systems/cooking';
 export {
@@ -190,6 +206,9 @@ export function defaultSystems(): System[] {
     // People before everything that handles a right click: a person on a tile takes it.
     createNpcsSystem(),
     createQuestsSystem(),
+    // Weekly requests and friendship perks (v0.4): after quests, so a quest offer comes first in a conversation.
+    createRequestsSystem(),
+    createPerksSystem(),
     // Before clearing, trees, farming and building: an animal on a tile takes the click, a home with animals resists pick-up.
     createAnimalsSystem(),
     // Before clearing and building: a hive full of honey is harvested, not picked up.
@@ -202,6 +221,8 @@ export function defaultSystems(): System[] {
     // After the player moved: swings, rolls and shots, then the enemies they hit.
     createCombatSystem(),
     createEnemiesSystem(),
+    // Hunting: arrows that missed the enemies may strike game.
+    createHuntingSystem(),
     createExplorationSystem(),
     createFishingSystem(),
     createFarmingSystem(),

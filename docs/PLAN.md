@@ -236,3 +236,20 @@ and the last boss frees everyone, grandfather included. Six stages.
 - Accepted when: unit tests for the journal, the swamp and boots, the thorn ring, spots and the bear;
   a browser test reading the journal, finding a page, crossing the swamp and calming the bear.
 
+
+## Stage 3 — Living people and hunting (on `v0.4-stage3`)
+- Routines: people walk between stops by the hour (the forester's trail and chopping, the fisherman at the lake,
+  the shepherd with his sheep) and meet at the camp fire in the evening.
+- Weekly requests with deadlines (15 in data), accepted and handed in through the conversation, listed in the
+  Requests panel (T) with the days left; a missed deadline costs friendship.
+- Friendship perks at heart thresholds (items, recipes, money, the merchant's discounts).
+- The hermit in his hut beyond the swamp: tales of grandfather, a hint for the missing page, two quests.
+- Hunting: sneaking (C), a daily wind with a HUD vane, game noticing the farmer by gait, wind and night;
+  the bow brings down hares and deer (meat, hides, pelts, antlers); venison stew and roast hare; a hunted
+  place rests for days and the forester minds overhunting.
+- Wolves: a pack of 3–4 with a leader at night in the deep forest; they circle, lunge one at a time and flee
+  when the leader falls (pelts, fangs). The spiriduș steals a stack and gives it back with a bonus when caught.
+- Art for the wolves, the spiriduș, the hermit, the deer's hit/fall rows and the new icons is placeholder until
+  Gemini sheets 24 and 25.
+- Accepted when: unit tests for routines, requests, perks, hunting and wolves; a browser test accepting and
+  handing in a request and hunting a hare with the bow.

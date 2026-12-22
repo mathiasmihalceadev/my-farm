@@ -1225,6 +1225,42 @@
           "count": 1
         }
       ]
+    },
+    {
+      "id": "recipe.venison-stew",
+      "output": {
+        "item": "dish.venison-stew",
+        "count": 1
+      },
+      "inputs": [
+        {
+          "item": "food.venison",
+          "count": 1
+        },
+        {
+          "item": "crop.potato",
+          "count": 1
+        },
+        {
+          "item": "crop.onion",
+          "count": 1
+        }
+      ],
+      "station": "station.oven"
+    },
+    {
+      "id": "recipe.roast-hare",
+      "output": {
+        "item": "dish.roast-hare",
+        "count": 1
+      },
+      "inputs": [
+        {
+          "item": "food.hare-meat",
+          "count": 1
+        }
+      ],
+      "station": "station.campfire"
     }
   ]
 }
