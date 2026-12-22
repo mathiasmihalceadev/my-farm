@@ -88,8 +88,8 @@
         "walk": "walk-right",
         "run": "run-right",
         "eat": "eat-right",
-        "hit": "hit",
-        "ko": "ko"
+        "hit": "hit-right",
+        "ko": "ko-right"
       },
       "notice": 5,
       "hunt": {
