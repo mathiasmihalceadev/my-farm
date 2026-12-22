@@ -397,6 +397,8 @@
       ],
       "weight": 0.35,
       "minDistance": 30,
+      "maxNear": 1,
+      "chance": 0.2,
       "aggro": 7,
       "attack": {
         "kind": "strike",

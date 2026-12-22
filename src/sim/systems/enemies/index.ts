@@ -213,6 +213,8 @@ export function createEnemiesSystem(): System {
     if (!r.regions.includes(p.mapId) || !ctx.maps.has(p.mapId)) return;
     const near = ctx.state.enemies.actors.filter((a) => a.mapId === p.mapId && !a.nest && !ctx.content.enemies.byId.get(a.type)?.boss);
     if (near.length >= r.maxNear) return;
+    // nothing joins a boss fight
+    if (ctx.state.enemies.actors.some((a) => a.fight && a.mapId === p.mapId)) return;
     const shape = shapeOf(p.mapId);
     if (!shape) return;
     const map = ctx.maps.get(p.mapId);
@@ -226,11 +228,18 @@ export function createEnemiesSystem(): System {
     if (fromEntry < r.safeRadius) return;
     const zone = shape.zone(tx, ty);
     const fits = [...ctx.content.enemies.byId.values()].filter(
-      (d) => d.weight > 0 && zone !== null && d.where.includes(zone) && enemyAbout(d, ctx.state.time.minute) && fromEntry >= d.minDistance,
+      (d) =>
+        d.weight > 0 &&
+        zone !== null &&
+        d.where.includes(zone) &&
+        enemyAbout(d, ctx.state.time.minute) &&
+        fromEntry >= d.minDistance &&
+        (d.maxNear === undefined || near.filter((a) => a.type === d.id).length < d.maxNear),
     );
     if (!fits.length) return;
     let roll = ctx.rng.next() * fits.reduce((n, d) => n + d.weight, 0);
     const def = fits.find((d) => (roll -= d.weight) < 0) ?? fits[fits.length - 1]!;
+    if (def.chance < 1 && ctx.rng.next() >= def.chance) return;
     if (def.pack) spawnPack(def, p.mapId, tx * TILE + 8, ty * TILE + 12);
     else spawn(def, p.mapId, tx * TILE + 8, ty * TILE + 12);
   }

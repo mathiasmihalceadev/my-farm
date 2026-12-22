@@ -726,6 +726,8 @@ export const PlaceDefSchema = z.object({
    * `radius` tiles, so the place is reached only with that tool.
    */
   guard: z.object({ object: objectId, radius: z.number().int().min(2) }).optional(),
+  /** Tiles: an open glade in front of it (a boss's den needs room to fight in), cleared of what grows there. */
+  glade: z.number().int().min(1).optional(),
   /** Night places: after the first gift, one of these each night. */
   nightly: z.array(z.tuple([itemId, z.number().positive()])).optional(),
   becomes: objectId.optional(),
@@ -1033,6 +1035,10 @@ export const EnemiesSchema = z.object({
       weight: z.number().min(0),
       /** Tiles from the region's way in before it appears (danger grows the deeper you go). */
       minDistance: z.number().min(0).default(0),
+      /** At most this many of it about the farmer at once (a rare one never comes in a crowd). */
+      maxNear: z.number().int().positive().optional(),
+      /** When the roll picks it, the chance it really comes: rare even where little else lives. */
+      chance: z.number().min(0).max(1).default(1),
       /** Tiles: closer than this and it comes for the player. */
       aggro: z.number().positive(),
       /** Gives up the chase after this many seconds (wasps). */

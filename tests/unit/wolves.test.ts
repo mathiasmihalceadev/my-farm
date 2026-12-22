@@ -277,3 +277,68 @@ describe('the spiriduș', () => {
     expect(countOf(sim.state.inventory.slots, 'item.wood')).toBe(0);
   });
 });
+
+describe('rare enemies and boss fights', () => {
+  const content = loadContent();
+  const tileset = readAsset('tilesets/ground.json') as TilesetJson;
+  const codru = generateRegion(content, 'map.codru', 5, tileset);
+
+  /** The Codru with only the spiriduș coming out on its own. */
+  function thievesOnly(): Simulation {
+    const sim = createSimulation(loadContent(), [farmSource(), codru, caveSource()], 5);
+    for (const d of sim.content.enemies.byId.values()) if (d.id !== 'enemy.spiridus') d.weight = 0;
+    sim.step();
+    sim.dispatch({ type: 'debugTravel', mapId: 'map.codru' });
+    sim.state.health.invulnerable = 1e9;
+    sim.state.inventory.slots[8] = null;
+    return sim;
+  }
+
+  it('a spiriduș comes alone and seldom, even where nothing else lives', () => {
+    const sim = thievesOnly();
+    const map = sim.maps.get('map.codru');
+    // deep in the forest, far from the way in
+    let placed = false;
+    for (let y = 20; y < map.height - 20 && !placed; y += 5)
+      for (let x = 20; x < map.width - 20 && !placed; x += 5) {
+        if (map.blocked[y * map.width + x] || map.swamp[y * map.width + x]) continue;
+        if (Math.hypot(x - map.width / 2, y - 20) < 60) continue;
+        placed = sim.dispatch({ type: 'debugTeleport', x: x * 16 + 8, y: y * 16 + 12 }).ok;
+      }
+    expect(placed).toBe(true);
+    let most = 0;
+    const ids = new Set<number>();
+    for (let i = 0; i < 180 * 60; i++) {
+      sim.step();
+      const thieves = sim.state.enemies.actors.filter((e) => e.type === 'enemy.spiridus');
+      for (const t of thieves) ids.add(t.id);
+      most = Math.max(most, thieves.length);
+    }
+    const seen = ids.size;
+    expect(most).toBeLessThanOrEqual(1);
+    // a spawn is tried every 5 s (36 tries); far fewer of them bring a thief
+    expect(seen).toBeLessThan(18);
+  });
+
+  it('nothing else comes out while a boss fight is on', () => {
+    const sim = thievesOnly();
+    expect(sim.dispatch({ type: 'debugGoToPlace', place: 'site.bear-den' }).ok).toBe(true);
+    sim.state.player.y += 16 * 5;
+    for (let i = 0; i < 10 * 60 && !sim.state.enemies.actors.some((e) => e.fight); i++) sim.step();
+    expect(sim.state.enemies.actors.some((e) => e.type === 'enemy.old-bear' && e.fight)).toBe(true);
+    for (const d of sim.content.enemies.byId.values()) if (d.id === 'enemy.spiridus') d.chance = 1;
+    for (let i = 0; i < 60 * 60; i++) {
+      sim.step();
+      sim.state.health.current = sim.state.health.max;
+    }
+    expect(sim.state.enemies.actors.filter((e) => e.type === 'enemy.spiridus')).toHaveLength(0);
+  });
+
+  it('the den has an open glade in front where the fight can happen', () => {
+    const sim = thievesOnly();
+    const at = sim.state.places.at['site.bear-den']!;
+    const den = sim.state.world.maps[at.mapId]!.objects.find((o) => o.id === at.objectId)!;
+    const near = sim.state.world.maps[at.mapId]!.objects.filter((o) => o.id !== den.id && o.y > den.y && Math.abs(o.x - den.x) <= 48 && o.y - den.y <= 64);
+    expect(near.map((o) => o.type)).toEqual([]);
+  });
+});

@@ -137,7 +137,7 @@ export function createPlacesSystem(): System {
     if (!candidates.length) return;
     const pick = candidates[Math.min(candidates.length - 1, Math.floor(rand3(ctx.state.seed, hashOf(p.id), 23) * candidates.length))]!;
     const tile = { x: pick % map.width, y: Math.floor(pick / map.width) };
-    clearFor(map, def, tile);
+    clearFor(map, def, tile, p.glade);
     const object = addObject(ctx, p.map, type, tile, { overWater: where === 'streamCrossing' });
     if (object) ctx.state.places.at[p.id] = { mapId: p.map, objectId: object.id };
     if (object && p.guard && !visited(p.id)) ring(p.map, object, p.guard.object, p.guard.radius);
@@ -188,7 +188,7 @@ export function createPlacesSystem(): System {
   }
 
   /** Removes what grows where the place will stand, and under its picture. */
-  function clearFor(map: GameMap, def: NonNullable<ReturnType<typeof ctx.content.objects.get>>, tile: TilePos): void {
+  function clearFor(map: GameMap, def: NonNullable<ReturnType<typeof ctx.content.objects.get>>, tile: TilePos, glade?: number): void {
     const at = anchorForTile(tile, TILE, def);
     // and a band in front (south), where crowns would hide it
     const box = { left: at.x - def.size[0] / 2 - 8, right: at.x + def.size[0] / 2 + 8, top: at.y - def.size[1] - 4, bottom: at.y + 40 };
@@ -196,6 +196,15 @@ export function createPlacesSystem(): System {
     const gone = new Set<number>();
     for (const i of foot) if (map.occupant[i]) gone.add(map.occupant[i]!);
     for (const o of objectsOf(ctx, map.id)) if (o.x >= box.left && o.x <= box.right && o.y >= box.top && o.y <= box.bottom) gone.add(o.id);
+    if (glade) {
+      // an oval of open ground before it, a little wider than deep
+      const cx = at.x;
+      const cy = at.y + (glade * TILE) / 2;
+      const rx = glade * TILE * 1.2;
+      const ry = glade * TILE * 0.9;
+      const kept = new Set(Object.values(ctx.state.places.at).filter((a) => a.mapId === map.id).map((a) => a.objectId));
+      for (const o of objectsOf(ctx, map.id)) if (!kept.has(o.id) && o.y > at.y - 4 && ((o.x - cx) / rx) ** 2 + ((o.y - cy) / ry) ** 2 <= 1) gone.add(o.id);
+    }
     removeObjects(ctx, map.id, gone);
   }
 

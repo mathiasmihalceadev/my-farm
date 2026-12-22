@@ -40,12 +40,18 @@ async function talkTo(page: Page, npc: string): Promise<void> {
   await expect.poll(() => hook<boolean>(page, 'talkOpen')).toBe(true);
 }
 
-/** Clicks the conversation option with this label. */
+/** Clicks the conversation option with this label, clicking through the lines before it. */
 async function choose(page: Page, label: string): Promise<void> {
-  await clickUi(page, 'dialog.text'); // finish typing the line
   await expect.poll(() => run<number>(page, 'return (sim.state.npcs.talking?.options ?? []).findIndex((o) => o.label === arg);', label)).toBeGreaterThanOrEqual(0);
   const n = await run<number>(page, 'return sim.state.npcs.talking.options.findIndex((o) => o.label === arg);', label);
-  await clickUi(page, `dialog.option.${n}`);
+  const target = `dialog.option.${n}`;
+  for (let i = 0; i < 12; i++) {
+    if (await page.evaluate((t) => window.__MY_FARM__!.uiTarget(t), target)) break;
+    // the lines still typing or waiting for a click
+    if (await page.evaluate(() => window.__MY_FARM__!.uiTarget('dialog.text'))) await clickUi(page, 'dialog.text');
+    await page.waitForTimeout(250);
+  }
+  await clickUi(page, target);
 }
 
 async function screenOf(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
