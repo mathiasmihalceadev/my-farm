@@ -1,0 +1,123 @@
+{
+  "rules": { "checkEverySeconds": 0.5, "nearWaterTiles": 3 },
+  "intro": {
+    "panels": [
+      { "id": "night", "sketch": "belltower", "pictures": ["intro/intro-1"] },
+      { "id": "empty", "sketch": "people", "pictures": ["intro/intro-2"] },
+      { "id": "grandfather", "sketch": "tracks", "pictures": ["intro/intro-3"] },
+      { "id": "letter", "sketch": "map", "pictures": ["intro/intro-4"] },
+      { "id": "arrival", "sketch": "house", "pictures": ["intro/intro-5", "title"] }
+    ]
+  },
+  "tutorials": [
+    {
+      "id": "tutorial.first-day",
+      "priority": 1,
+      "triggers": [{ "kind": "intro" }],
+      "steps": [
+        { "id": "letter", "on": "pageRead", "where": { "page": "page.leaving" } },
+        { "id": "tasks", "on": "obstacleCleared", "where": { "type": "object.weed" } },
+        { "id": "more", "seconds": 14 }
+      ]
+    },
+    {
+      "id": "tutorial.fishing",
+      "priority": 2,
+      "triggers": [{ "kind": "rodNearWater" }],
+      "doneIf": "fishCaught",
+      "steps": [
+        { "id": "cast", "on": "bobberLanded" },
+        { "id": "strike", "on": "fishHooked" },
+        { "id": "reel", "on": "fishCaught" },
+        { "id": "tip", "seconds": 14 }
+      ]
+    },
+    {
+      "id": "tutorial.hunting",
+      "priority": 2,
+      "triggers": [{ "kind": "held", "items": ["weapon.bow"], "maps": ["map.codru"] }],
+      "doneIf": "gameHunted",
+      "steps": [
+        { "id": "sneak", "on": "sneakChanged", "where": { "on": true } },
+        { "id": "shoot", "on": "attackStarted", "where": { "kind": "ranged" } },
+        { "id": "down", "on": "animalHunted" },
+        { "id": "tip", "seconds": 14 }
+      ]
+    },
+    {
+      "id": "tutorial.combat",
+      "priority": 3,
+      "triggers": [
+        { "kind": "event", "event": "enemyAlerted" },
+        { "kind": "held", "weapon": "melee" }
+      ],
+      "doneIf": "enemyKilled",
+      "steps": [
+        { "id": "strike", "on": "attackStarted", "where": { "kind": "melee" } },
+        { "id": "roll", "on": "dodgeStarted" },
+        { "id": "warning", "on": "enemyKilled" },
+        { "id": "tip", "seconds": 14 }
+      ]
+    }
+  ],
+  "guide": [
+    {
+      "id": "tasks",
+      "entries": [
+        { "icon": { "key": "T" }, "text": "guide.tasks.panel" },
+        { "icon": { "ui": "quest-mark", "frame": 0 }, "text": "guide.tasks.mark" },
+        { "icon": { "ui": "quest-turnin" }, "text": "guide.tasks.turnin" },
+        { "icon": { "ui": "coin" }, "text": "guide.tasks.requests" },
+        { "icon": { "ui": "heart", "frame": 0 }, "text": "guide.tasks.hearts" }
+      ]
+    },
+    {
+      "id": "map",
+      "entries": [
+        { "icon": { "key": "M" }, "text": "guide.map.view" },
+        { "icon": { "ui": "map-markers", "frame": 2 }, "text": "guide.map.codru" },
+        { "icon": { "ui": "map-markers", "frame": 7 }, "text": "guide.map.glint" },
+        { "icon": { "item": "tool.scythe-copper" }, "text": "guide.map.barriers" },
+        { "icon": { "item": "page.leaving" }, "text": "guide.map.stuck" },
+        { "icon": { "ui": "map-markers", "frame": 1 }, "text": "guide.map.travel" }
+      ]
+    },
+    {
+      "id": "screen",
+      "entries": [
+        { "icon": { "ui": "map-markers", "frame": 0 }, "text": "guide.screen.clock" },
+        { "icon": { "ui": "coin" }, "text": "guide.screen.energy" },
+        { "icon": { "ui": "hearts", "frame": 0 }, "text": "guide.screen.hearts" },
+        { "icon": { "ui": "status", "frame": 1 }, "text": "guide.screen.status" },
+        { "icon": { "item": "weapon.bow" }, "text": "guide.screen.wind" },
+        { "icon": { "ui": "boss-bar" }, "text": "guide.screen.boss" }
+      ]
+    },
+    {
+      "id": "books",
+      "entries": [
+        { "icon": { "key": "J" }, "text": "guide.books.journal" },
+        { "icon": { "item": "letter.teacher" }, "text": "guide.books.letters" },
+        { "icon": { "key": "B" }, "text": "guide.books.encyclopedia" },
+        { "icon": { "key": "H" }, "text": "guide.books.guide" }
+      ]
+    },
+    {
+      "id": "controls",
+      "entries": [
+        { "icon": { "key": "WASD" }, "text": "guide.controls.move" },
+        { "icon": { "key": "Shift" }, "text": "guide.controls.run" },
+        { "icon": { "key": "C" }, "text": "guide.controls.sneak" },
+        { "icon": { "key": "guide.key.left" }, "text": "guide.controls.use" },
+        { "icon": { "key": "guide.key.right" }, "text": "guide.controls.interact" },
+        { "icon": { "key": "Space" }, "text": "guide.controls.space" },
+        { "icon": { "key": "1-0" }, "text": "guide.controls.hotbar" },
+        { "icon": { "key": "E" }, "text": "guide.controls.inventory" },
+        { "icon": { "key": "T J B" }, "text": "guide.controls.books" },
+        { "icon": { "key": "M H" }, "text": "guide.controls.map" },
+        { "icon": { "key": "Esc" }, "text": "guide.controls.esc" },
+        { "icon": { "key": "F3" }, "text": "guide.controls.debug", "dev": true }
+      ]
+    }
+  ]
+}

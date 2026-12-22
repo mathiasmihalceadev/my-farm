@@ -33,6 +33,8 @@ function comparable(sim: Simulation): unknown {
   delete s.time!.timeScale;
   delete s.player!.moving;
   delete s.player!.input;
+  // a loaded game never replays the opening story (onboarding marks it seen on load)
+  delete s.onboarding!.intro;
   for (const k of ['world', 'farming', 'building', 'animals']) delete s[k]!.rev;
   return s;
 }
@@ -111,7 +113,7 @@ describe('save: round trip', () => {
     const save = serializeGame(farmSim(1));
     expect(save.world).toEqual({});
     expect(save).toMatchObject({ format: SAVE_FORMAT, version: SAVE_VERSION, seed: 1 });
-    expect(Object.keys(save.global).sort()).toEqual(['animals', 'building', 'crafting', 'economy', 'encyclopedia', 'enemies', 'energy', 'exploration', 'farming', 'finds', 'fishing', 'folklore', 'forage', 'health', 'heart', 'hunting', 'inventory', 'npcs', 'perks', 'places', 'player', 'quests', 'requests', 'rng', 'spots', 'story', 'surprises', 'tasks', 'time', 'underground', 'weather', 'wildlife', 'world']);
+    expect(Object.keys(save.global).sort()).toEqual(['animals', 'building', 'crafting', 'economy', 'encyclopedia', 'enemies', 'energy', 'exploration', 'farming', 'finds', 'fishing', 'folklore', 'forage', 'health', 'heart', 'hunting', 'inventory', 'npcs', 'onboarding', 'perks', 'places', 'player', 'quests', 'requests', 'rng', 'spots', 'story', 'surprises', 'tasks', 'time', 'underground', 'weather', 'wildlife', 'world']);
     expect(save.global.player).not.toHaveProperty('input');
     expect(save.global.time).not.toHaveProperty('timeScale');
   });

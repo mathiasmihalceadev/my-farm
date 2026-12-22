@@ -28,6 +28,7 @@ import spotsJson from './spots.json';
 import folkloreJson from './folklore.json';
 import heartJson from './heart.json';
 import undergroundJson from './underground.json';
+import onboardingJson from './onboarding.json';
 import {
   AnimalsSchema,
   CookingSchema,
@@ -45,6 +46,7 @@ import {
   BalanceSchema,
   StorySchema,
   UndergroundSchema,
+  OnboardingSchema,
   SpotsSchema,
   FolkloreSchema,
   HeartSchema,
@@ -99,6 +101,8 @@ export interface RawContent {
   heart?: unknown;
   /** v0.4 stage 5 (optional like folklore). */
   underground?: unknown;
+  /** v0.4 onboarding (optional: the bundled file when left out). */
+  onboarding?: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -131,6 +135,7 @@ export const bundledContent: RawContent = {
   folklore: folkloreJson,
   heart: heartJson,
   underground: undergroundJson,
+  onboarding: onboardingJson,
 };
 
 export class ContentError extends Error {}
@@ -628,7 +633,17 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     needItem('underground.json', underground.webs.silk.item);
   }
   for (const k of underground.debugKit) needItem('underground.json', k.item);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, requests, requestRules: questsFile.requestRules, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests, lairs: enemiesFile.lairs }, story, spots, folklore, heart, underground };
+  // onboarding (v0.4): tutorials name items and maps; the guide's icons name items
+  const onboarding = parse('onboarding.json', OnboardingSchema, raw.onboarding ?? onboardingJson);
+  byKey('onboarding.json', onboarding.tutorials, (t) => t.id);
+  for (const t of onboarding.tutorials)
+    for (const tr of t.triggers)
+      if (tr.kind === 'held') {
+        for (const i of tr.items) needItem('onboarding.json', i);
+        for (const m of tr.maps ?? []) if (!allMaps.has(m)) throw new ContentError(`onboarding.json: ${t.id} names unknown map ${m}`);
+      }
+  for (const topic of onboarding.guide) for (const e of topic.entries) if (e.icon && 'item' in e.icon) needItem('onboarding.json', e.icon.item);
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, requests, requestRules: questsFile.requestRules, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests, lairs: enemiesFile.lairs }, story, spots, folklore, heart, underground, onboarding };
 }
 
 /** Stack limit of an item: tools never stack. */
