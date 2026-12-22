@@ -26,6 +26,7 @@ import enemiesJson from './enemies.json';
 import storyJson from './story.json';
 import spotsJson from './spots.json';
 import folkloreJson from './folklore.json';
+import undergroundJson from './underground.json';
 import {
   AnimalsSchema,
   CookingSchema,
@@ -42,6 +43,7 @@ import {
   RegionsSchema,
   BalanceSchema,
   StorySchema,
+  UndergroundSchema,
   SpotsSchema,
   FolkloreSchema,
   BuildingSchema,
@@ -91,6 +93,8 @@ export interface RawContent {
   spots: unknown;
   /** v0.4 stage 4 (optional: older test fixtures leave it out and get the defaults). */
   folklore?: unknown;
+  /** v0.4 stage 5 (optional like folklore). */
+  underground?: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -121,6 +125,7 @@ export const bundledContent: RawContent = {
   story: storyJson,
   spots: spotsJson,
   folklore: folkloreJson,
+  underground: undergroundJson,
 };
 
 export class ContentError extends Error {}
@@ -458,6 +463,13 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     const grabs = e.attack.kind === 'grab' || e.attacks.some((a) => a.kind === 'grab');
     if (grabs !== !!e.grab) throw new ContentError(`enemies.json: ${e.id} needs "grab" exactly when it has a grab attack`);
   }
+  // v0.4 stage 5: other forms, lairs on drawn maps
+  for (const e of enemies.values()) for (const f of e.boss?.forms ?? []) if (f.attack.kind === 'grab' || f.attacks.some((a) => a.kind === 'grab')) throw new ContentError(`enemies.json: ${e.id} grabs in another form`);
+  for (const l of enemiesFile.lairs) {
+    if (!enemies.has(l.enemy)) throw new ContentError(`enemies.json: lair of unknown enemy ${l.enemy}`);
+    if (!world.maps.some((m) => m.id === l.map)) throw new ContentError(`enemies.json: lair on ${l.map}, which is not a drawn map`);
+    if (l.count[0] > l.count[1]) throw new ContentError(`enemies.json: lair ${l.zone} counts backwards`);
+  }
   for (const n of enemiesFile.nests) {
     needObject('enemies.json', n.object);
     if (!enemies.has(n.enemy)) throw new ContentError(`enemies.json: nest of unknown enemy ${n.enemy}`);
@@ -577,7 +589,15 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   for (const g of folklore.garlic) needItem('folklore.json', g.item);
   for (const k of folklore.debugKit) needItem('folklore.json', k.item);
   for (const pair of folklore.blessing.lantern) for (const i of pair) needItem('folklore.json', i);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, requests, requestRules: questsFile.requestRules, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests }, story, spots, folklore };
+  const underground = parse('underground.json', UndergroundSchema, raw.underground ?? {});
+  for (const d of underground.dark) if (!world.maps.some((m) => m.id === d.map)) throw new ContentError(`underground.json: ${d.map} is not a drawn map`);
+  if (underground.webs) {
+    for (const o of [underground.webs.floor, underground.webs.tunnel]) needObject('underground.json', o);
+    for (const b of underground.webs.blades) needItem('underground.json', b);
+    needItem('underground.json', underground.webs.silk.item);
+  }
+  for (const k of underground.debugKit) needItem('underground.json', k.item);
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, requests, requestRules: questsFile.requestRules, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests, lairs: enemiesFile.lairs }, story, spots, folklore, underground };
 }
 
 /** Stack limit of an item: tools never stack. */

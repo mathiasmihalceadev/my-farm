@@ -45,6 +45,7 @@ import { createRequestsSystem } from './systems/requests';
 import { createPerksSystem } from './systems/perks';
 import { createLightSystem } from './systems/light';
 import { createFolkloreSystem } from './systems/folklore';
+import { createUndergroundSystem } from './systems/underground';
 
 export { Simulation, SAVE_VERSION, STEP_MS } from './core/simulation';
 export type { SimContext, System } from './core/system';
@@ -122,7 +123,7 @@ export { heldWeapon, isFighting, type CombatState, type Projectile, type Swing }
 export { hasPage, bossBeaten, currentChapter, recordBoss, type StoryState } from './systems/story';
 export { canWade } from './systems/player';
 export { spotOf, type SpotsState } from './systems/spots';
-export { enemyAbout, type Enemy, type EnemyMode, type EnemiesState } from './systems/enemies';
+export { enemyAbout, enemyForm, type Enemy, type EnemyMode, type EnemiesState, type FallingRock } from './systems/enemies';
 export {
   isRequestOfferable,
   isRequestReady,
@@ -188,6 +189,7 @@ export {
 
 export { carriedLight, daylightOf, lightAt, type LightSample } from './systems/light';
 export { gameMinute, isWarded, type FolkloreState } from './systems/folklore';
+export { pitchDark, type UndergroundState } from './systems/underground';
 
 /** The systems of the game, in step order. New systems are appended here. */
 export function defaultSystems(): System[] {
@@ -228,6 +230,8 @@ export function defaultSystems(): System[] {
     // Light and folk protections (v0.4 stage 4): read by the enemies of the night.
     createLightSystem(),
     createFolkloreSystem(),
+    // The deep cave (v0.4 stage 5): its pitch dark and webs; before the enemies, whose spit webs the farmer.
+    createUndergroundSystem(),
     // After the player moved: swings, rolls and shots, then the enemies they hit.
     createCombatSystem(),
     createEnemiesSystem(),

@@ -592,6 +592,73 @@
           }
         ]
       }
+    },
+    {
+      "id": "site.cave-bundle",
+      "kind": "find",
+      "object": "object.bundle",
+      "map": "map.cave",
+      "reward": {
+        "money": 0,
+        "items": [
+          {
+            "item": "page.deep-cave",
+            "count": 1
+          },
+          {
+            "item": "item.candle",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.cave-deep",
+      "kind": "cave",
+      "object": "object.deep-hole",
+      "map": "map.cave",
+      "to": {
+        "map": "map.cave-deep",
+        "zone": "entry"
+      }
+    },
+    {
+      "id": "site.cave-deep-exit",
+      "kind": "exit",
+      "object": "object.rope-ladder",
+      "map": "map.cave-deep",
+      "to": {
+        "place": "site.cave-deep"
+      }
+    },
+    {
+      "id": "site.miners-cart",
+      "kind": "find",
+      "object": "object.deep-minecart",
+      "map": "map.cave-deep",
+      "reward": {
+        "money": 40,
+        "items": [
+          {
+            "item": "page.miners",
+            "count": 1
+          },
+          {
+            "item": "item.coal",
+            "count": 4
+          },
+          {
+            "item": "item.ore-iron",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.valva",
+      "kind": "den",
+      "object": "object.valva-lantern",
+      "map": "map.cave-deep"
     }
   ],
   "relics": {

@@ -3,7 +3,8 @@
   "chapters": [
     { "id": "chapter.journal", "pages": ["page.leaving", "page.stana", "page.oak"] },
     { "id": "chapter.east-bank", "pages": ["page.east-house", "page.lost", "page.bear"], "boss": "enemy.old-bear" },
-    { "id": "chapter.village", "pages": ["page.swamp-key", "page.village-night", "page.mayor"], "boss": "enemy.strigoi-mayor" }
+    { "id": "chapter.village", "pages": ["page.swamp-key", "page.village-night", "page.mayor"], "boss": "enemy.strigoi-mayor" },
+    { "id": "chapter.deep-cave", "pages": ["page.deep-cave", "page.miners", "page.valva"], "boss": "enemy.valva-bailor" }
   ],
   "pages": [
     { "id": "page.leaving", "sketch": "house" },
@@ -14,7 +15,10 @@
     { "id": "page.bear", "sketch": "bear" },
     { "id": "page.swamp-key", "sketch": "tower" },
     { "id": "page.village-night", "sketch": "belltower" },
-    { "id": "page.mayor", "sketch": "tracks" }
+    { "id": "page.mayor", "sketch": "tracks" },
+    { "id": "page.deep-cave", "sketch": "cave" },
+    { "id": "page.miners", "sketch": "mine" },
+    { "id": "page.valva", "sketch": "valva" }
   ],
   "letters": [
     { "id": "letter.teacher" },

@@ -1,0 +1,37 @@
+{
+  "dark": [
+    {
+      "map": "map.cave-deep",
+      "shade": 0.96,
+      "slow": 0.55
+    }
+  ],
+  "webs": {
+    "floor": "object.web-floor",
+    "tunnel": "object.web-tunnel",
+    "slow": 0.5,
+    "blades": [
+      "weapon.sword-copper",
+      "weapon.sword-iron"
+    ],
+    "silk": {
+      "item": "product.spider-silk",
+      "min": 1,
+      "max": 2
+    }
+  },
+  "debugKit": [
+    {
+      "item": "gear.lantern-blessed",
+      "count": 1
+    },
+    {
+      "item": "tool.pickaxe-iron",
+      "count": 1
+    },
+    {
+      "item": "weapon.sword-iron",
+      "count": 1
+    }
+  ]
+}

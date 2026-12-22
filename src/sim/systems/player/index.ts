@@ -43,6 +43,8 @@ declare module '../../core/types' {
      * later gates and chests) sets `outcome.handled`; otherwise the command is rejected.
      */
     tileInteracted: { mapId: string; tile: TilePos; outcome: { handled: boolean } };
+    /** v0.4 stage 5: emitted every step the farmer walks; a system that slows him multiplies `outcome.multiplier`. */
+    playerPacing: { mapId: string; x: number; y: number; outcome: { multiplier: number } };
     playerTeleported: { mapId: string; x: number; y: number };
     /** Running used up energy (every `balance.player.runEnergyEverySeconds` of running). */
     playerExerted: { energyCost: number };
@@ -174,7 +176,10 @@ export function createPlayerSystem(): System {
           c.events.emit('playerExerted', { energyCost: cfg.runEnergyCost });
         }
       }
-      const speed = cfg.speed * speedMultiplier(map, p, cfg.collider, cfg.pathSpeedMultiplier) * pace;
+      // v0.4 stage 5: other systems may slow the farmer here (a web, the pitch dark)
+      const pacing = { multiplier: 1 };
+      c.events.emit('playerPacing', { mapId: p.mapId, x: p.x, y: p.y, outcome: pacing });
+      const speed = cfg.speed * speedMultiplier(map, p, cfg.collider, cfg.pathSpeedMultiplier) * pace * pacing.multiplier;
       // the swamp stops a farmer without swamp boots (but never traps one already in it)
       const blockSwamp = !canWade(c) && !inSwamp(map, p, cfg.collider);
       const next = moveWithCollision(map, p, dir.x * speed * dt, dir.y * speed * dt, cfg.collider, blockSwamp);

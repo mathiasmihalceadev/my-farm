@@ -1035,8 +1035,12 @@ const enemyAttack = z.object({
    * charge: runs straight at where the player was; strike: lunges from where it is; sting: darts in from
    * close; swipe: rears up, then strikes everything in front of it within `range`; grab (v0.4, the strigoi):
    * reaches out like a strike and, if it gets the farmer, holds him (see the enemy's `grab`).
+   * v0.4 stage 5: spit: a glob flies out like a strike's reach and webs the farmer (`slow`) instead of hurting;
+   * dust: like a swipe, it blinds the farmer for `blind` s; rocks: `count` rocks fall round the farmer after
+   * `delay` s of warning shadows, hurting within `area` px; slam: it hops at the farmer (up to `range`, at
+   * `speed`) and lands hurting all within `area` px.
    */
-  kind: z.enum(['charge', 'strike', 'sting', 'swipe', 'grab']),
+  kind: z.enum(['charge', 'strike', 'sting', 'swipe', 'grab', 'spit', 'dust', 'rocks', 'slam']),
   /** Seconds of warning (it flashes), of the attack itself, and of rest after. */
   windup: z.number().positive(),
   active: z.number().positive(),
@@ -1048,6 +1052,39 @@ const enemyAttack = z.object({
   damage: z.number().int().positive().optional(),
   /** Sheet rows for its warning and the attack (else the enemy's windup and attack rows). */
   rows: z.object({ windup: z.string().optional(), attack: z.string().optional() }).default({}),
+  /** v0.4 stage 5 (see `kind`): seconds blinded; rocks and their warning; px of a landing's or rock's reach; the web's hold. */
+  blind: z.number().positive().optional(),
+  count: z.number().int().positive().optional(),
+  delay: z.number().positive().optional(),
+  area: z.number().positive().optional(),
+  slow: z.object({ multiplier: z.number().min(0.05).max(1), seconds: z.number().positive() }).optional(),
+});
+
+/** Sheet rows for each pose of an enemy (a boss's other form has its own). */
+const enemyRows = z.object({
+  idle: z.string(),
+  walk: z.string().optional(),
+  windup: z.string().optional(),
+  attack: z.string().optional(),
+  hit: z.string().optional(),
+  dead: z.string().optional(),
+  eat: z.string().optional(),
+  /** A boss: tired (the moment to strike) and calmed (beaten). */
+  tired: z.string().optional(),
+  calm: z.string().optional(),
+  /** Noticing the farmer (a leader's howl), and running away (a fleeing wolf, a thief). */
+  alert: z.string().optional(),
+  flee: z.string().optional(),
+  /** v0.4 stage 4: backing off from light, holding the farmer, gone into mist, calling, falling to dust. */
+  recoil: z.string().optional(),
+  hold: z.string().optional(),
+  mist: z.string().optional(),
+  call: z.string().optional(),
+  dust: z.string().optional(),
+  /** v0.4 stage 5: asleep (a roosting bat), changing form (a boss), resting after an attack (the toad's landing). */
+  sleep: z.string().optional(),
+  change: z.string().optional(),
+  recover: z.string().optional(),
 });
 
 export const EnemiesSchema = z.object({
@@ -1129,8 +1166,31 @@ export const EnemiesSchema = z.object({
               snuff: z.tuple([z.number().positive(), z.number().positive()]),
             })
             .optional(),
-          /** After resting it vanishes into mist for `seconds` and comes back elsewhere in the dark of its arena. */
-          mist: z.object({ seconds: z.number().positive() }).optional(),
+          /**
+           * After resting it vanishes into mist for `seconds` and comes back elsewhere in the dark of its arena.
+           * v0.4 stage 5: `water`: it sinks into water and comes out on a shore of its arena, where for `exposed`
+           * seconds a blow lands in full.
+           */
+          mist: z.object({ seconds: z.number().positive(), water: z.boolean().optional(), exposed: z.number().positive().optional() }).optional(),
+          /**
+           * v0.4 stage 5: other forms (Vâlva's stone toad). Once its strength is down to `hp` (share) it changes
+           * (`change` s, untouchable) into the form: its own sheet, speed, size, attacks and rows. Tired, it falls
+           * back to its first form (that is where a blow lands in full) and changes again when it rises.
+           */
+          forms: z
+            .array(
+              z.object({
+                hp: z.number().min(0).max(1),
+                sprite: z.string().min(1),
+                change: z.number().positive(),
+                speed: z.number().min(0),
+                radius: z.number().positive(),
+                attack: enemyAttack,
+                attacks: z.array(enemyAttack).default([]),
+                rows: enemyRows,
+              }),
+            )
+            .default([]),
           /** Before a series it may (`chance`) call `count` of `enemy` (bats), taking `seconds`; no more than `count` about. */
           call: z.object({ enemy: id('enemy'), count: z.number().int().positive(), chance: z.number().min(0).max(1), seconds: z.number().positive() }).optional(),
           /** Beaten, it stays calm this long, then fades away (a ghost); none: it stays (the bear). */
@@ -1197,31 +1257,28 @@ export const EnemiesSchema = z.object({
           }),
         })
         .optional(),
+      /**
+       * v0.4 stage 5: a flock creature (bats). Spawned from a lair it sleeps hanging until the farmer comes within
+       * `wake` tiles (half that sneaking) or one of the flock is hit: then the whole flock wakes. It flies with a
+       * wobble of `jitter` px/s, and light of at least `light` where it is scatters it (`scatter` s away, then no
+       * more for `cooldown` s).
+       */
+      flock: z
+        .object({ wake: z.number().positive(), light: z.number().min(0).max(1), scatter: z.number().positive(), cooldown: z.number().min(0), jitter: z.number().min(0).default(0) })
+        .optional(),
       drops: z.array(z.object({ item: itemId, chance: z.number().min(0).max(1), min: z.number().int().min(1).default(1), max: z.number().int().min(1).default(1) })),
       /** Sheet rows for each pose. */
-      rows: z.object({
-        idle: z.string(),
-        walk: z.string().optional(),
-        windup: z.string().optional(),
-        attack: z.string().optional(),
-        hit: z.string().optional(),
-        dead: z.string().optional(),
-        eat: z.string().optional(),
-        /** A boss: tired (the moment to strike) and calmed (beaten). */
-        tired: z.string().optional(),
-        calm: z.string().optional(),
-        /** Noticing the farmer (a leader's howl), and running away (a fleeing wolf, a thief). */
-        alert: z.string().optional(),
-        flee: z.string().optional(),
-        /** v0.4 stage 4: backing off from light, holding the farmer, gone into mist, calling, falling to dust. */
-        recoil: z.string().optional(),
-        hold: z.string().optional(),
-        mist: z.string().optional(),
-        call: z.string().optional(),
-        dust: z.string().optional(),
-      }),
+      rows: enemyRows,
     }),
   ),
+  /**
+   * v0.4 stage 5: where creatures live on drawn maps (a Tiled zone of type `lair`, by name): `count` of `enemy`
+   * come out on its floor when the farmer is within `trigger` tiles of it. All of them beaten, the lair stays
+   * empty until the next day; gone away (the farmer left), they come back when he returns.
+   */
+  lairs: z
+    .array(z.object({ map: id('map'), zone: z.string().min(1), enemy: id('enemy'), count: z.tuple([z.number().int().positive(), z.number().int().positive()]), trigger: z.number().positive() }))
+    .default([]),
   /** Nests that let out their swarm when the player comes near or hits them. */
   nests: z.array(
     z.object({
@@ -1291,6 +1348,35 @@ export const FolkloreSchema = z.object({
   debugKit: z.array(z.object({ item: itemId, count: z.number().int().positive() })).default([]),
 });
 export type FolkloreDef = z.infer<typeof FolkloreSchema>;
+
+/**
+ * Underground (underground.json, v0.4 stage 5): the pitch dark of the deep cave and the spiders' webs.
+ */
+export const UndergroundSchema = z.object({
+  /**
+   * Maps in pitch darkness: the screen is nearly black (`shade`) outside light, and a farmer without a light
+   * of his own walks at `slow` of his pace (he feels his way).
+   */
+  dark: z.array(z.object({ map: id('map'), shade: z.number().min(0).max(1), slow: z.number().min(0.1).max(1) })).default([]),
+  /**
+   * Webs: walking through a floor web slows to `slow`; a web across a tunnel blocks the way. A blow of a blade
+   * (`blades`, or a scythe: obstacles.json) cuts either and gives `silk`; right click with a light carried
+   * burns it (no silk).
+   */
+  webs: z
+    .object({
+      floor: objectId,
+      tunnel: objectId,
+      slow: z.number().min(0.1).max(1),
+      blades: z.array(itemId).default([]),
+      silk: z.object({ item: itemId, min: z.number().int().min(0), max: z.number().int().min(0) }),
+    })
+    .optional(),
+  /** Developer menu: what the way down needs (a lantern, the iron pickaxe, a sword). */
+  debugKit: z.array(z.object({ item: itemId, count: z.number().int().positive() })).default([]),
+});
+export type UndergroundDef = z.infer<typeof UndergroundSchema>;
+export type LairDef = z.infer<typeof EnemiesSchema>['lairs'][number];
 
 export type EnemyDef = z.infer<typeof EnemiesSchema>['enemies'][number];
 export type NestDef = z.infer<typeof EnemiesSchema>['nests'][number];
@@ -1370,8 +1456,10 @@ export interface Content {
   wildlife: { rules: WildlifeDef['rules']; species: ReadonlyMap<string, WildSpeciesDef> };
   encyclopedia: EncyclopediaDef['categories'];
   weapons: { rules: z.infer<typeof WeaponsSchema>['rules']; byItem: ReadonlyMap<string, WeaponDef> };
-  enemies: { rules: z.infer<typeof EnemiesSchema>['rules']; byId: ReadonlyMap<string, EnemyDef>; nests: readonly NestDef[] };
+  enemies: { rules: z.infer<typeof EnemiesSchema>['rules']; byId: ReadonlyMap<string, EnemyDef>; nests: readonly NestDef[]; lairs: readonly LairDef[] };
   story: StoryDef;
   spots: SpotsDef;
   folklore: FolkloreDef;
+  /** v0.4 stage 5 */
+  underground: UndergroundDef;
 }

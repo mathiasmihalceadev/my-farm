@@ -70,7 +70,18 @@ export function placeOfObject(ctx: SimContext, mapId: string, object: WorldObjec
 export function placePosition(ctx: SimContext, place: string): { mapId: string; x: number; y: number } | null {
   const at = ctx.state.places?.at[place];
   const o = at && objectById(ctx, at.mapId, at.objectId);
-  return at && o ? { mapId: at.mapId, x: o.x, y: o.y } : null;
+  if (at && o) return { mapId: at.mapId, x: o.x, y: o.y };
+  // v0.4 stage 5: a place drawn on its map (the deep cave's): its object there
+  const drawn = drawnPlaceObject(ctx, place);
+  return drawn ? { mapId: drawn.mapId, x: drawn.object.x, y: drawn.object.y } : null;
+}
+
+/** The object of a place drawn on a map (no `spot`): the first object of its type (or `becomes`) there. */
+function drawnPlaceObject(ctx: SimContext, place: string): { mapId: string; object: WorldObject } | null {
+  const p = ctx.content.places.get(place);
+  if (!p || p.spot || !ctx.state.world?.maps[p.map]) return null;
+  const o = objectsOf(ctx, p.map).find((x) => x.type === p.object || x.type === p.becomes);
+  return o ? { mapId: p.map, object: o } : null;
 }
 
 /** Special places: set up once in the Codru from the seed, then blessings, finds, repairs, travel, a treasure. */
@@ -267,6 +278,13 @@ export function createPlacesSystem(): System {
       if (o && at) {
         const f = frontOf(at.mapId, o);
         moveToMap(ctx, at.mapId, f.x, f.y, 'down');
+        return;
+      }
+      // a place drawn on a map (the deep cave's way back up to the hole in the cave)
+      const drawn = drawnPlaceObject(ctx, to.place);
+      if (drawn) {
+        const f = frontOf(drawn.mapId, drawn.object);
+        moveToMap(ctx, drawn.mapId, f.x, f.y, 'down');
       }
       return;
     }
@@ -439,9 +457,11 @@ export function createPlacesSystem(): System {
       ctx.commands.register('debugGoToPlace', ({ place }) => {
         const at = ctx.state.places.at[place];
         const o = at && objectById(ctx, at.mapId, at.objectId);
-        if (!at || !o) return reject('unknownPlace');
-        const f = frontOf(at.mapId, o);
-        moveToMap(ctx, at.mapId, f.x, f.y, 'up');
+        // or a place drawn on a map (v0.4 stage 5)
+        const spot = at && o ? { mapId: at.mapId, object: o } : drawnPlaceObject(ctx, place);
+        if (!spot) return reject('unknownPlace');
+        const f = frontOf(spot.mapId, spot.object);
+        moveToMap(ctx, spot.mapId, f.x, f.y, 'up');
         return OK;
       });
 

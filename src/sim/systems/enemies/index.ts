@@ -9,6 +9,7 @@ import { carriedLight, daylightOf, lightAt } from '../light';
 import { isBlocked, isWater, type GameMap } from '../map/map';
 import { spotFits } from '../npcs';
 import { moveWithCollision } from '../player';
+import { webPlayer } from '../underground';
 import { placePosition } from '../places';
 import { bossBeaten, recordBoss } from '../story';
 import { moonPhase } from '../time';
@@ -33,7 +34,12 @@ export type EnemyMode =
   | 'recoil'
   | 'hold'
   | 'mist'
-  | 'call';
+  | 'call'
+  // v0.4 stage 5: hanging asleep in its lair, scattered by light, changing form, rising out of the water
+  | 'roost'
+  | 'scatter'
+  | 'change'
+  | 'emerge';
 
 type AttackDef = EnemyDef['attack'];
 type PackDef = NonNullable<EnemyDef['pack']>;
@@ -93,6 +99,27 @@ export interface Enemy {
   burnShown?: number;
   /** Seconds until the next "only in light" notice may come. */
   wardShown?: number;
+  /** v0.4 stage 5. A flock creature: its flock (the first one's id); seconds until light may scatter it again. */
+  flock?: number;
+  scatterCd?: number;
+  /** The lair it came out of (`map:zone`). */
+  lair?: string;
+  /** A boss in another form (index into `boss.forms`); none: its first form. */
+  form?: number | undefined;
+  /** This attack already struck (a spit's web, the gold dust): it lands once. A slam's hop: px left. */
+  landed?: boolean;
+  hop?: number | undefined;
+}
+
+/** A rock brought down from the ceiling (v0.4 stage 5): its shadow warns for `t` seconds, then it lands. */
+export interface FallingRock {
+  mapId: string;
+  x: number;
+  y: number;
+  t: number;
+  area: number;
+  damage: number;
+  by: string;
 }
 
 /** The farmer held by a strigoi: by whom, presses still needed to break free, seconds to the next drain. */
@@ -108,6 +135,10 @@ export interface EnemiesState {
   spawnIn: number;
   /** v0.4 stage 4: a strigoi has the farmer in its grip (missing in older saves). */
   hold?: HoldState | null;
+  /** v0.4 stage 5: seconds the farmer stays blinded by gold dust; rocks on their way down; lairs emptied today (`map:zone` -> day). */
+  blind?: number;
+  rocks?: FallingRock[];
+  lairs?: Record<string, number>;
 }
 
 declare module '../../core/types' {
@@ -168,6 +199,23 @@ declare module '../../core/types' {
     lampLit: { mapId: string; objectId: number; x: number; y: number };
     lampSnuffed: { mapId: string; objectId: number; x: number; y: number };
     lampNeedsLight: { mapId: string; objectId: number };
+    // v0.4 stage 5: the deep cave
+    /** A lair let its creatures out (the farmer came near). */
+    lairStirred: { mapId: string; zone: string; enemy: string; count: number };
+    /** A sleeping flock woke (one of it saw the farmer, or was hit). */
+    flockWoke: { id: number; enemy: string; count: number };
+    /** Light scattered a flock creature. */
+    enemyScattered: { id: number; enemy: string; x: number; y: number };
+    /** Gold dust in the farmer's eyes: his light shrinks for `seconds`. */
+    playerBlinded: { seconds: number };
+    /** Rocks will come down where their shadows lie, in `delay` seconds; one landed (`hit`: on the farmer). */
+    rocksWarned: { mapId: string; rocks: { x: number; y: number }[]; delay: number };
+    rockFell: { mapId: string; x: number; y: number; hit: boolean };
+    /** A boss landed from a hop (the stone toad), cracking the ground. */
+    bossSlammed: { id: number; enemy: string; x: number; y: number };
+    /** A boss began to change form, and changed (`form` null: back to its first form). */
+    bossChanging: { id: number; enemy: string };
+    bossChanged: { id: number; enemy: string; form: number | null };
   }
 }
 
@@ -180,6 +228,20 @@ declare module '../world' {
 }
 
 const TILE = 16;
+
+const formCache = new WeakMap<EnemyDef, EnemyDef[]>();
+
+/**
+ * The enemy as it is now: a boss in another form (v0.4 stage 5) moves, fights and looks as that form says;
+ * everything else (its strength, its boss block, its drops) stays its own.
+ */
+export function enemyForm(def: EnemyDef, e: { form?: number | undefined }): EnemyDef {
+  const f = e.form === undefined ? undefined : def.boss?.forms[e.form];
+  if (!f) return def;
+  let list = formCache.get(def);
+  if (!list) formCache.set(def, (list = []));
+  return (list[e.form!] ??= { ...def, sprite: f.sprite, speed: f.speed, radius: f.radius, attack: f.attack, attacks: f.attacks, rows: f.rows });
+}
 
 export function enemyAbout(def: EnemyDef, minute: number): boolean {
   const m = ((minute % 1440) + 1440) % 1440;
@@ -447,6 +509,193 @@ export function createEnemiesSystem(): System {
     ctx.events.emit('lampLit', { mapId, objectId: o.id, x: o.x, y: o.y });
   }
 
+  // ------------------------------------------------------------------ the deep cave (v0.4 stage 5)
+
+  const baseDef = (e: Enemy) => ctx.content.enemies.byId.get(e.type)!;
+
+  /** The form a boss should take at its strength now (the last whose threshold it is under), or none. */
+  function formDue(e: Enemy, def: EnemyDef): number | undefined {
+    const forms = def.boss?.forms ?? [];
+    let due: number | undefined;
+    forms.forEach((f, i) => {
+      if (e.hp / def.hp <= f.hp) due = i;
+    });
+    return due;
+  }
+
+  /** The whole flock wakes at once (one of it saw the farmer or was hit). */
+  function wakeFlock(e: Enemy): void {
+    const id = e.flock ?? e.id;
+    let count = 0;
+    for (const m of ctx.state.enemies.actors) {
+      if (m.mode !== 'roost' || (m.flock ?? m.id) !== id || m.mapId !== e.mapId) continue;
+      count++;
+      Object.assign(m, { mode: 'alert', timer: 0.2 + ctx.rng.next() * 0.5, angry: true, homeX: m.x, homeY: m.y, chase: 0 });
+      chooseAttack(m, enemyForm(baseDef(m), m));
+      ctx.events.emit('enemyAlerted', { id: m.id, enemy: m.type });
+    }
+    if (count) ctx.events.emit('flockWoke', { id, enemy: e.type, count });
+  }
+
+  /**
+   * A flock creature before it acts: asleep in its lair until disturbed; scattered by light (away for a
+   * moment, then not again for a while); flying with a wobble. Returns whether it is still about, or
+   * undefined to go on as usual.
+   */
+  function flockStep(e: Enemy, def: EnemyDef, fl: NonNullable<EnemyDef['flock']>, map: GameMap, dt: number, dist: number, to: Vec2): boolean | undefined {
+    if (e.mode === 'dead') return undefined;
+    e.scatterCd = Math.max(0, (e.scatterCd ?? 0) - dt);
+    const p = ctx.state.player;
+    if (e.mode === 'roost') {
+      const wake = fl.wake * TILE * (p.sneaking ? 0.5 : 1);
+      if (ctx.state.health.current > 0 && (e.angry || dist <= wake)) wakeFlock(e);
+      return true;
+    }
+    if (e.mode === 'scatter') {
+      face(e, e.dir.x);
+      const sp = def.speed * 1.4 * dt;
+      move(e, def, map, e.dir.x * sp, e.dir.y * sp);
+      if (e.timer <= 0) {
+        e.mode = 'approach';
+        chooseAttack(e, def);
+      }
+      return true;
+    }
+    const busy = e.mode === 'approach' || e.mode === 'windup' || e.mode === 'attack' || e.mode === 'recover';
+    if (busy && e.scatterCd <= 0) {
+      const c = centre(e, def);
+      if (lightAt(ctx, e.mapId, c.x, c.y).level >= fl.light) {
+        // off and away from the light, each its own way
+        const a = Math.atan2(-to.y, -to.x) + (ctx.rng.next() - 0.5) * 2.1;
+        Object.assign(e, { mode: 'scatter', timer: fl.scatter, dir: { x: Math.cos(a), y: Math.sin(a) }, knock: null, scatterCd: fl.cooldown });
+        ctx.events.emit('enemyScattered', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+        return true;
+      }
+    }
+    // chaotic flight: a wobble across its way
+    if (e.mode === 'approach' && fl.jitter > 0) {
+      const w = Math.sin(e.chase * 6.3 + e.id * 1.7) * fl.jitter * dt;
+      move(e, def, map, -to.y * w, to.x * w);
+    }
+    return undefined;
+  }
+
+  /** Gold dust in his eyes. */
+  function blindFarmer(seconds: number): void {
+    const st = ctx.state.enemies;
+    st.blind = Math.max(st.blind ?? 0, seconds);
+    ctx.events.emit('playerBlinded', { seconds });
+  }
+
+  /** Rocks from the ceiling: one where the farmer stands, the rest round him on open ground, inside the arena. */
+  function dropRocks(e: Enemy, def: EnemyDef, atk: AttackDef, map: GameMap): void {
+    const p = ctx.state.player;
+    const st = ctx.state.enemies;
+    const rocks: FallingRock[] = [];
+    const n = atk.count ?? 3;
+    const arena = def.boss ? def.boss.arena * TILE : Infinity;
+    for (let i = 0, tries = 0; rocks.length < n && tries < n * 12; tries++) {
+      const a = ctx.rng.next() * Math.PI * 2;
+      const d = i === 0 ? 0 : 14 + ctx.rng.next() * 30;
+      const x = p.x + Math.cos(a) * d;
+      const y = p.y - 2 + Math.sin(a) * d * 0.8;
+      const tx = Math.floor(x / TILE);
+      const ty = Math.floor(y / TILE);
+      if (isBlocked(map, tx, ty) || isWater(map, tx, ty) || Math.hypot(x - e.homeX, y - e.homeY) > arena) continue;
+      if (rocks.some((r) => Math.hypot(r.x - x, r.y - y) < 14)) continue;
+      rocks.push({ mapId: e.mapId, x, y, t: atk.delay ?? 1.2, area: atk.area ?? 12, damage: atk.damage ?? def.damage, by: e.type });
+      i++;
+    }
+    (st.rocks ??= []).push(...rocks);
+    ctx.events.emit('rocksWarned', { mapId: e.mapId, rocks: rocks.map((r) => ({ x: r.x, y: r.y })), delay: atk.delay ?? 1.2 });
+  }
+
+  /** The rocks on their way down: each lands when its time is up, hurting the farmer under it. */
+  function stepRocks(dt: number): void {
+    const st = ctx.state.enemies;
+    if (!st.rocks?.length) return;
+    const p = ctx.state.player;
+    st.rocks = st.rocks.filter((r) => {
+      if (r.mapId !== p.mapId) return false;
+      r.t -= dt;
+      if (r.t > 0) return true;
+      const hit = Math.hypot(p.x - r.x, p.y - 4 - r.y) < r.area;
+      if (hit) hurtPlayer(ctx, r.damage, r.by, { x: r.x, y: r.y - 30 });
+      ctx.events.emit('rockFell', { mapId: r.mapId, x: r.x, y: r.y, hit });
+      return false;
+    });
+  }
+
+  /** A shore of the arena: open ground beside water, away from the farmer (where a boss rises from the lake). */
+  function shoreSpot(e: Enemy, def: EnemyDef, map: GameMap): Vec2 | null {
+    const p = ctx.state.player;
+    const r = def.boss!.arena;
+    const hx = Math.floor(e.homeX / TILE);
+    const hy = Math.floor((e.homeY - 1) / TILE);
+    const spots: Vec2[] = [];
+    for (let ty = hy - r; ty <= hy + r; ty++)
+      for (let tx = hx - r; tx <= hx + r; tx++) {
+        if (tx < 1 || ty < 1 || tx >= map.width - 1 || ty >= map.height - 1 || Math.hypot(tx - hx, ty - hy) > r - 1) continue;
+        if (isBlocked(map, tx, ty) || isWater(map, tx, ty)) continue;
+        if (!(isWater(map, tx + 1, ty) || isWater(map, tx - 1, ty) || isWater(map, tx, ty + 1) || isWater(map, tx, ty - 1))) continue;
+        const at = { x: tx * TILE + 8, y: ty * TILE + 14 };
+        if (Math.hypot(at.x - p.x, at.y - p.y) < 56) continue;
+        spots.push(at);
+      }
+    return spots.length ? spots[ctx.rng.int(0, spots.length - 1)]! : null;
+  }
+
+  const lairKey = (l: { map: string; zone: string }) => `${l.map}:${l.zone}`;
+
+  /** Creatures come out of a lair when the farmer comes near it (none while a boss fight is on). */
+  function keepLairs(): void {
+    const lairs = ctx.content.enemies.lairs;
+    if (!lairs.length) return;
+    const p = ctx.state.player;
+    const st = ctx.state.enemies;
+    if (st.actors.some((a) => a.fight && a.mapId === p.mapId)) return;
+    for (const l of lairs) {
+      if (l.map !== p.mapId || !ctx.maps.has(l.map)) continue;
+      const key = lairKey(l);
+      if (st.lairs?.[key] === ctx.state.time.day) continue;
+      if (st.actors.some((a) => a.lair === key && a.mode !== 'dead')) continue;
+      const map = ctx.maps.get(l.map);
+      const z = map.zones.find((q) => q.name === l.zone && q.type === 'lair');
+      if (!z) continue;
+      const nx = Math.max(z.x, Math.min(p.x, z.x + z.width));
+      const ny = Math.max(z.y, Math.min(p.y, z.y + z.height));
+      if (Math.hypot(p.x - nx, p.y - ny) / TILE > l.trigger) continue;
+      const def = ctx.content.enemies.byId.get(l.enemy);
+      if (!def) continue;
+      const n = ctx.rng.int(l.count[0], l.count[1]);
+      let flock: number | undefined;
+      let made = 0;
+      for (let tries = 0; made < n && tries < n * 20; tries++) {
+        const tx = Math.floor(z.x / TILE) + ctx.rng.int(0, Math.max(0, Math.floor(z.width / TILE) - 1));
+        const ty = Math.floor(z.y / TILE) + ctx.rng.int(0, Math.max(0, Math.floor(z.height / TILE) - 1));
+        if (isBlocked(map, tx, ty) || isWater(map, tx, ty)) continue;
+        const x = tx * TILE + 4 + ctx.rng.next() * 8;
+        const y = ty * TILE + 12;
+        if (Math.hypot(x - p.x, y - p.y) < 40) continue;
+        const e = spawn(def, l.map, x, y, { lair: key, ...(def.flock ? { mode: 'roost' as const } : {}) });
+        if (def.flock) {
+          flock ??= e.id;
+          e.flock = flock;
+        }
+        made++;
+      }
+      if (made) ctx.events.emit('lairStirred', { mapId: l.map, zone: l.zone, enemy: l.enemy, count: made });
+    }
+  }
+
+  /** The last of a lair fell: it stays empty until tomorrow. */
+  function lairBeaten(e: Enemy): void {
+    if (!e.lair) return;
+    const st = ctx.state.enemies;
+    if (st.actors.some((a) => a !== e && a.lair === e.lair && a.mode !== 'dead')) return;
+    (st.lairs ??= {})[e.lair] = ctx.state.time.day;
+  }
+
   // ------------------------------------------------------------------ nests
 
   function nestsOn(mapId: string): WorldObject[] {
@@ -527,7 +776,10 @@ export function createEnemiesSystem(): System {
 
   /** Back to its den with full strength, the fight off. */
   function resetBoss(e: Enemy, def: EnemyDef): void {
-    Object.assign(e, { x: e.homeX, y: e.homeY, hp: def.hp, mode: 'idle', timer: 1, angry: false, fight: false, knock: null, chase: 0, series: seriesOf(def), retryAt: undefined, lampTarget: undefined });
+    Object.assign(e, { x: e.homeX, y: e.homeY, hp: def.hp, mode: 'idle', timer: 1, angry: false, fight: false, knock: null, chase: 0, series: seriesOf(def), retryAt: undefined, lampTarget: undefined, form: undefined, hop: undefined });
+    // its rocks stop falling, the dust settles
+    ctx.state.enemies.rocks = [];
+    ctx.state.enemies.blind = 0;
     // its bats go, its lamps go out
     dismissCalled(e);
     putOutLamps(e, def);
@@ -585,8 +837,16 @@ export function createEnemiesSystem(): System {
         if (i >= 15 || dark) at = { x, y };
       }
     }
+    // v0.4 stage 5: out of the water, on a shore of its arena
+    if (b.mist?.water) at = shoreSpot(e, def, map) ?? at;
     if (at) Object.assign(e, at);
     ctx.events.emit('bossAppeared', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+    // rising from the water it is open to a blow for a moment
+    if (b.mist?.exposed) {
+      e.mode = 'emerge';
+      e.timer = b.mist.exposed;
+      return;
+    }
     // before its next series it may call its bats
     const c = b.call;
     const about = ctx.state.enemies.actors.filter((a) => a.summoner === e.id && a.mode !== 'dead').length;
@@ -622,6 +882,9 @@ export function createEnemiesSystem(): System {
 
   function calmBoss(e: Enemy, def: EnemyDef): void {
     e.mode = 'calm';
+    // at peace in its first form; what it brought down stops
+    e.form = undefined;
+    ctx.state.enemies.rocks = [];
     e.fight = false;
     e.knock = null;
     e.timer = 0;
@@ -860,8 +1123,9 @@ export function createEnemiesSystem(): System {
   // ------------------------------------------------------------------ damage
 
   function damage(e: Enemy, amount: number, from: Vec2, knockback: number): void {
-    const def = ctx.content.enemies.byId.get(e.type);
-    if (!def || e.mode === 'dead' || e.mode === 'calm') return;
+    const base = ctx.content.enemies.byId.get(e.type);
+    if (!base || e.mode === 'dead' || e.mode === 'calm') return;
+    const def = enemyForm(base, e);
     // a thief is caught by any blow
     if (def.thief) {
       ctx.events.emit('enemyHit', { id: e.id, enemy: e.type, damage: amount, x: e.x, y: e.y });
@@ -869,7 +1133,7 @@ export function createEnemiesSystem(): System {
       return;
     }
     // in mist nothing touches it; a boss that only light can hurt shrugs off a blow struck in the dark
-    if (e.mode === 'mist') return;
+    if (e.mode === 'mist' || e.mode === 'change') return;
     if (def.boss?.lightOnly !== undefined && lightAt(ctx, e.mapId, e.x, e.y - def.radius, { carried: false }).level < def.boss.lightOnly) {
       if ((e.wardShown ?? 0) <= 0) {
         e.wardShown = 3;
@@ -880,7 +1144,9 @@ export function createEnemiesSystem(): System {
     // a blow makes a strigoi let go
     if (ctx.state.enemies.hold?.id === e.id) release(e, true);
     // a boss shrugs off most of a blow until it tires
-    if (def.boss && e.mode !== 'tired') amount *= def.boss.guard;
+    if (def.boss && e.mode !== 'tired' && e.mode !== 'emerge') amount *= def.boss.guard;
+    // a hit wakes the whole flock
+    if (def.flock && e.mode === 'roost') wakeFlock(e);
     e.hp -= amount;
     e.angry = true;
     const dx = e.x - from.x;
@@ -920,6 +1186,7 @@ export function createEnemiesSystem(): System {
       if (ctx.rng.chance(d.chance)) dropOnGround(ctx, d.item, ctx.rng.int(d.min, d.max), { x: e.x + (ctx.rng.next() - 0.5) * 10, y: e.y - 1 + (ctx.rng.next() - 0.5) * 6 });
     ctx.events.emit('enemyKilled', { id: e.id, enemy: e.type, x: e.x, y: e.y });
     if (def.pack) routPack(e);
+    lairBeaten(e);
   }
 
   // ------------------------------------------------------------------ behaviour
@@ -969,6 +1236,10 @@ export function createEnemiesSystem(): System {
       const r = nightStep(e, def, def.night, dt);
       if (r !== undefined) return r;
     }
+    if (def.flock) {
+      const r = flockStep(e, def, def.flock, map, dt, dist, toPlayer);
+      if (r !== undefined) return r;
+    }
     // a pack without its leader runs
     const lead = inPack(e) ? leaderOf(e) : undefined;
     if (e.leader !== undefined && !lead && e.mode !== 'dead' && e.mode !== 'leave') flee(e);
@@ -1006,6 +1277,14 @@ export function createEnemiesSystem(): System {
       case 'tired':
         // panting: the moment to strike (after it, one that can goes into the mist)
         if (e.timer <= 0) {
+          // v0.4 stage 5: weak enough, it rises in its other form
+          const due = formDue(e, def);
+          if (due !== undefined) {
+            e.mode = 'change';
+            e.timer = def.boss!.forms[due]!.change;
+            ctx.events.emit('bossChanging', { id: e.id, enemy: e.type });
+            break;
+          }
           if (def.boss?.mist) {
             intoMist(e, def);
             break;
@@ -1016,6 +1295,22 @@ export function createEnemiesSystem(): System {
         break;
       case 'mist':
         if (e.timer <= 0) outOfMist(e, def, map);
+        break;
+      case 'change':
+        face(e, dx);
+        if (e.timer <= 0) {
+          e.form = formDue(e, baseDef(e));
+          ctx.events.emit('bossChanged', { id: e.id, enemy: e.type, form: e.form ?? null });
+          e.mode = 'approach';
+          chooseAttack(e, enemyForm(baseDef(e), e));
+        }
+        break;
+      case 'emerge':
+        face(e, dx);
+        if (e.timer <= 0) {
+          e.mode = 'approach';
+          chooseAttack(e, def);
+        }
         break;
       case 'call':
         face(e, dx);
@@ -1161,12 +1456,47 @@ export function createEnemiesSystem(): System {
           }
           e.mode = 'attack';
           e.timer = atk.active;
+          e.landed = false;
+          // v0.4 stage 5: rocks start to fall now; a hop is aimed where the farmer stands
+          if (atk.kind === 'rocks') dropRocks(e, def, atk, map);
+          if (atk.kind === 'slam') {
+            e.dir = toPlayer;
+            e.hop = Math.min(dist, atk.range);
+          }
           ctx.events.emit('enemyAttack', { id: e.id, enemy: e.type, kind: atk.kind });
         }
         break;
       case 'attack': {
         const k = atk.kind;
         const hit = atk.damage ?? def.damage;
+        // v0.4 stage 5: gold dust blinds what is in front of it; rocks are on their way; a hop lands hard
+        if (k === 'dust') {
+          if (!e.landed && dist < atk.range + 7 && toPlayer.x * e.dir.x + toPlayer.y * e.dir.y > 0.2) {
+            e.landed = true;
+            blindFarmer(atk.blind ?? 3);
+          }
+          if (e.timer <= 0) afterAttack(e, def, atk);
+          break;
+        }
+        if (k === 'rocks') {
+          if (e.timer <= 0) afterAttack(e, def, atk);
+          break;
+        }
+        if (k === 'slam') {
+          const step = Math.min(e.hop ?? 0, atk.speed * dt);
+          if (step > 0) {
+            e.hop = (e.hop ?? 0) - step;
+            const ok = move(e, def, map, e.dir.x * step, e.dir.y * step);
+            if (!ok || (def.boss && Math.hypot(e.x - e.homeX, e.y - e.homeY) > def.boss.arena * TILE - 8)) e.hop = 0;
+          }
+          if (e.timer <= 0) {
+            const c = centre(e, def);
+            if (Math.hypot(pc.x - c.x, pc.y - c.y) < (atk.area ?? 24)) hurtPlayer(ctx, hit, e.type, me, def.poison ?? 0);
+            ctx.events.emit('bossSlammed', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+            afterAttack(e, def, atk);
+          }
+          break;
+        }
         if (k === 'swipe') {
           // everything in front of it within reach, while the paw comes down
           if (dist < atk.range + 7 && toPlayer.x * e.dir.x + toPlayer.y * e.dir.y > 0.25) hurtPlayer(ctx, hit, e.type, me, def.poison ?? 0);
@@ -1198,9 +1528,14 @@ export function createEnemiesSystem(): System {
           reachPoint = { x: me.x + e.dir.x * atk.range * progress, y: me.y + e.dir.y * atk.range * progress };
         }
         if (Math.hypot(pc.x - reachPoint.x, pc.y - reachPoint.y) < def.radius + 7) {
-          // a grab holds the farmer instead of striking him
+          // a grab holds the farmer instead of striking him; a spit's web slows him (once)
           if (k === 'grab') {
             if (grab(e, def)) break;
+          } else if (k === 'spit') {
+            if (!e.landed && atk.slow && ctx.state.health.invulnerable <= 0) {
+              e.landed = true;
+              webPlayer(ctx, atk.slow.seconds, atk.slow.multiplier);
+            }
           } else hurtPlayer(ctx, hit, e.type, me, def.poison ?? 0);
         }
         if (e.timer <= 0) afterAttack(e, def, atk);
@@ -1235,6 +1570,11 @@ export function createEnemiesSystem(): System {
     if (def.boss) {
       e.series = (e.series ?? 1) - 1;
       if (e.series <= 0) {
+        // tired, it falls back to its first form (v0.4 stage 5: the toad becomes the kneeling woman)
+        if (e.form !== undefined) {
+          e.form = undefined;
+          ctx.events.emit('bossChanged', { id: e.id, enemy: e.type, form: null });
+        }
         e.mode = 'tired';
         e.timer = def.boss.tired;
         e.series = seriesOf(def);
@@ -1281,6 +1621,10 @@ export function createEnemiesSystem(): System {
           if (e.mode !== 'dead' && ctx.content.enemies.byId.get(e.type)?.night?.crumble) ctx.events.emit('enemyCrumbled', { id: e.id, enemy: e.type, x: e.x, y: e.y });
         ctx.state.enemies.hold = null;
         ctx.state.enemies.actors = [];
+        // v0.4 stage 5: lairs fill again, nothing is falling
+        ctx.state.enemies.lairs = {};
+        ctx.state.enemies.rocks = [];
+        ctx.state.enemies.blind = 0;
         if (placed !== ctx.state.time.day) {
           placed = ctx.state.time.day;
           placeNests();
@@ -1292,6 +1636,8 @@ export function createEnemiesSystem(): System {
         ctx.state.enemies.hold = null;
         ctx.state.enemies.actors = [];
         ctx.state.enemies.spawnIn = 2;
+        ctx.state.enemies.rocks = [];
+        ctx.state.enemies.blind = 0;
       });
       ctx.events.on('mapRegenerated', () => (placed = -1));
 
@@ -1312,8 +1658,9 @@ export function createEnemiesSystem(): System {
         };
         for (const e of ctx.state.enemies.actors) {
           if (e.mapId !== p.mapId || e.mode === 'dead' || e.hitBy.includes(s.swing)) continue;
-          const def = ctx.content.enemies.byId.get(e.type);
-          if (!def) continue;
+          const base = ctx.content.enemies.byId.get(e.type);
+          if (!base) continue;
+          const def = enemyForm(base, e);
           const c2 = centre(e, def);
           if (!inArc(c2.x, c2.y, def.radius)) continue;
           e.hitBy.push(s.swing);
@@ -1333,8 +1680,9 @@ export function createEnemiesSystem(): System {
         if (pr.outcome.hit) return;
         for (const e of ctx.state.enemies.actors) {
           if (e.mapId !== pr.mapId || e.mode === 'dead') continue;
-          const def = ctx.content.enemies.byId.get(e.type);
-          if (!def) continue;
+          const base = ctx.content.enemies.byId.get(e.type);
+          if (!base) continue;
+          const def = enemyForm(base, e);
           const c2 = centre(e, def);
           if (Math.hypot(c2.x - pr.x, c2.y - pr.y) > def.radius + 4) continue;
           pr.outcome.hit = true;
@@ -1414,6 +1762,10 @@ export function createEnemiesSystem(): System {
         trySpawn();
       }
       keepBosses();
+      // v0.4 stage 5: lairs of the deep cave, rocks on their way down, gold dust in the eyes
+      keepLairs();
+      stepRocks(dt);
+      if (st.blind) st.blind = Math.max(0, st.blind - dt);
       // nests let out their swarm when the player comes close
       if (c.content.enemies.nests.some((n) => n.map === p.mapId))
         for (const o of nestsOn(p.mapId)) {
@@ -1427,8 +1779,9 @@ export function createEnemiesSystem(): System {
       for (const e of list) {
         // the player fainted during this step: the day ended and the forest emptied
         if (st.actors !== list) return;
-        const def = c.content.enemies.byId.get(e.type);
-        if (!def || e.mapId !== p.mapId) continue;
+        const base = c.content.enemies.byId.get(e.type);
+        if (!base || e.mapId !== p.mapId) continue;
+        const def = enemyForm(base, e);
         if (def.pack && e.mode !== 'dead') drivePack(e, def.pack, dt);
         const alive = stepEnemy(e, def, map, dt);
         // a boss stays at its den while the farmer is on its map
