@@ -650,7 +650,7 @@
   "requests.heading": "This week",
   "requests.daysLeft": "{days} days",
   "requests.lastDay": "last day",
-  "requests.status.offered": "new: talk to them",
+  "requests.status.offered": "new request",
   "requests.status.done": "done",
   "requests.status.failed": "expired",
   "notice.requestsOffered": "The people of the Codru have new requests this week (T)",

@@ -650,7 +650,7 @@
   "requests.heading": "Săptămâna aceasta",
   "requests.daysLeft": "{days} zile",
   "requests.lastDay": "ultima zi",
-  "requests.status.offered": "nouă: vorbește cu el",
+  "requests.status.offered": "cerere nouă",
   "requests.status.done": "îndeplinită",
   "requests.status.failed": "expirată",
   "notice.requestsOffered": "Oamenii din Codru au cereri noi pentru săptămâna asta (T)",

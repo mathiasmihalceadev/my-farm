@@ -741,7 +741,7 @@ export class UIScene extends Phaser.Scene {
     const w = 196;
     const rows: Phaser.GameObjects.GameObject[] = [];
     let ry = y + 22;
-    if (!active.length) {
+    if (!active.length && !Object.keys(this.sim.state.requests.byNpc).length) {
       rows.push(this.text(x + 6, ry, this.i18n.t('journal.empty'), 6, '#6e5a44').setWordWrapWidth(w - 12));
       ry += 18;
     }
