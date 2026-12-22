@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { gameToPage, tileToPage } from './world';
 
 async function startGame(page: Page, errors: string[]): Promise<void> {
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -9,6 +10,43 @@ async function startGame(page: Page, errors: string[]): Promise<void> {
 }
 
 const run = <T>(page: Page, body: string, arg?: unknown) => page.evaluate(new Function('arg', `const sim = window.__MY_FARM__.sim; ${body}`) as (a: unknown) => T, arg);
+
+const hook = <T>(page: Page, name: string) => page.evaluate((n) => (window.__MY_FARM__ as unknown as Record<string, () => T>)[n]!(), name);
+
+async function clickUi(page: Page, name: string): Promise<void> {
+  await expect.poll(() => page.evaluate((n) => window.__MY_FARM__!.uiTarget(n), name)).not.toBeNull();
+  const p = (await page.evaluate((n) => window.__MY_FARM__!.uiTarget(n), name))!;
+  const at = await gameToPage(page, p.x, p.y);
+  await page.mouse.click(at.x, at.y);
+}
+
+/** Stands next to someone and right-clicks them. */
+async function talkTo(page: Page, npc: string): Promise<void> {
+  const tile = await run<{ x: number; y: number }>(
+    page,
+    `const a = sim.state.npcs.actors[arg]; const m = sim.maps.get(a.mapId);
+     const tx = Math.floor(a.x / 16), ty = Math.floor((a.y - 0.001) / 16);
+     for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+       if (m.blocked[(ty + dy) * m.width + tx + dx]) continue;
+       if (sim.dispatch({ type: "debugTeleport", x: (tx + dx) * 16 + 8, y: (ty + dy) * 16 + 12 }).ok) break;
+     }
+     a.wait = 99; a.target = null;
+     return { x: tx, y: ty };`,
+    npc,
+  );
+  const at = await tileToPage(page, tile.x, tile.y);
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.click(at.x, at.y, { button: 'right' });
+  await expect.poll(() => hook<boolean>(page, 'talkOpen')).toBe(true);
+}
+
+/** Clicks the conversation option with this label. */
+async function choose(page: Page, label: string): Promise<void> {
+  await clickUi(page, 'dialog.text'); // finish typing the line
+  await expect.poll(() => run<number>(page, 'return (sim.state.npcs.talking?.options ?? []).findIndex((o) => o.label === arg);', label)).toBeGreaterThanOrEqual(0);
+  const n = await run<number>(page, 'return sim.state.npcs.talking.options.findIndex((o) => o.label === arg);', label);
+  await clickUi(page, `dialog.option.${n}`);
+}
 
 async function screenOf(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
   const box = (await page.locator('canvas').boundingBox())!;
@@ -65,5 +103,47 @@ test('v0.4 stage 3: sneak up on a hare with the wind in your face and bring it d
   const meat = await run<boolean>(page, 'return sim.state.inventory.ground.some((g) => g.item === "food.hare-meat") || sim.state.inventory.slots.some((s) => s?.item === "food.hare-meat");');
   expect(meat).toBe(true);
 
+  expect(errors).toEqual([]);
+});
+
+test('v0.4 stage 3: the fisherman asks for bait by a deadline, the request is accepted, tracked and handed in', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  await startGame(page, errors);
+  await run(page, 'sim.state.time.minute = 600; sim.dispatch({ type: "debugTravel", mapId: "map.codru" });');
+  await expect.poll(() => run<boolean>(page, 'return !!sim.state.npcs.actors["npc.fisherman"];')).toBe(true);
+
+  // his quests are behind him, so this week's request is what he talks about
+  await run(
+    page,
+    `for (const q of ["quest.fisherman-worms", "quest.fisherman-pike", "quest.fisherman-legend"]) if (!sim.state.quests.done.includes(q)) sim.state.quests.done.push(q);
+     sim.dispatch({ type: "debugOfferRequests" });
+     const day = sim.state.time.day;
+     sim.state.requests.byNpc["npc.fisherman"] = { request: "request.fisherman-bait", status: "offered", offered: day, deadline: day + 4, progress: 0 };`,
+  );
+
+  // accept it in the conversation
+  await talkTo(page, 'npc.fisherman');
+  await choose(page, 'dialog.request.accept');
+  await expect.poll(() => run<string>(page, 'return sim.state.requests.byNpc["npc.fisherman"].status;')).toBe('active');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => hook<boolean>(page, 'talkOpen')).toBe(false);
+
+  // the Requests panel (T) shows it with the days left
+  await page.keyboard.press('t');
+  await expect.poll(() => page.evaluate(() => window.__MY_FARM__!.tasksOpen())).toBe(true);
+  const row = (await page.evaluate(() => window.__MY_FARM__!.requestRows())).find((r) => r.npc === 'npc.fisherman');
+  expect(row).toMatchObject({ request: 'request.fisherman-bait', status: 'active', daysLeft: 5 });
+  await page.keyboard.press('t');
+
+  // ten worms in the bag: hand them in for money and a trout
+  const before = await run<number>(page, 'return sim.state.economy.money;');
+  await run(page, 'sim.state.inventory.slots[6] = { item: "item.bait", count: 10 };');
+  await talkTo(page, 'npc.fisherman');
+  await choose(page, 'dialog.request.give');
+  await expect.poll(() => run<string>(page, 'return sim.state.requests.byNpc["npc.fisherman"].status;')).toBe('done');
+  expect(await run<number>(page, 'return sim.state.economy.money;')).toBe(before + 180);
+  expect(await run<boolean>(page, 'return sim.state.inventory.slots.some((s) => s?.item === "fish.trout");')).toBe(true);
+  expect(await run<boolean>(page, 'return sim.state.inventory.slots.some((s) => s?.item === "item.bait");')).toBe(false);
   expect(errors).toEqual([]);
 });
