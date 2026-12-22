@@ -1,4 +1,4 @@
-# My Farm
+# Beyond the Forest
 
 A 2D pixel-art farming game for the browser, set in an autumn Romanian village.
 Built with TypeScript and Phaser.

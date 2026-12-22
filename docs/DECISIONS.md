@@ -4,6 +4,7 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-22 | The game is called "Beyond the Forest", in both languages; the logo is two lines (a small "Beyond the" over a big "Forest") drawn by tools/art/make_logo_v04.py; the save file marker and the repo name keep "my-farm" | The owner's choice; a save marker change would reject every old save |
 | 2026-12-22 | Merging stages 5 and 6: one `enemyDefOf(content, e)` gives a boss as it fights now: its phase (stage 6, `boss.phases`) applied first, then its form (stage 5, `boss.forms`, via `enemyForm`); `enemyLook` starts from it (the toad's sheet, Muma's peace sheet). A `slam` with an `area` hops and lands (the toad); without one it hits all round while it lasts (Muma). Nothing touches a boss in `phase` or `change` | Both bosses keep working through one path; a later boss may use both phases and forms |
 | 2026-12-22 | Vâlva Băilor joins the boss balance test (iron sword, five hearts): `hp` 48 → 120 and `tired` 3 → 2.4 s. The bot also steps off falling rocks' shadows and strikes as she rises from the water | At 48 hp a player who never stepped aside won in 11 s; now dodging wins in ~58 s losing some health, standing faints first |
 | 2026-12-22 | The developer menu (F3) sizes each column to its longest label (equal columns only if they would not fit) | With stages 5 and 6 merged it holds 48 entries; equal columns let long Romanian labels run into the next column |

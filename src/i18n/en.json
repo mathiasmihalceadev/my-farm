@@ -1,5 +1,5 @@
 {
-  "app.title": "My Farm",
+  "app.title": "Beyond the Forest",
   "boot.loading": "Loading…",
   "boot.error": "The game could not start:\n{message}",
   "hud.day": "{weekday}, day {day}",
