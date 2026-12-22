@@ -199,7 +199,7 @@ placeholders came from `tools/art/make_v04_stage3_*.py`, which leave real art al
 - `sprites/wild/deer` rows `alert-right`, `bound-right`, `hit-right`, `ko-right` (sheet 25) after its v0.3 rows.
 - Kept for later (no object yet): `sprites/hunting/hide.png` (32×32), `snare.png` (16×16), `feeding-spot.png` (32×16),
   `tracks-deer.png` (16×16).
-- Still PLACEHOLDER: `items/dish.roast-hare.png`.
+- `items/dish.roast-hare.png`: sheet 33 (see below).
 - Audio: `sfx_wolf_howl`, `sfx_wolf_growl`, `sfx_spiridus_laugh`, `sfx_poof` (`tools/art/make_audio_v04_enemies.py`).
 
 ## People (v0.4 stage 3)
@@ -226,9 +226,8 @@ From Gemini sheet 26 and its redraws (`import_v04_people_village.py village|hous
 - `sprites/places/belfry-lamp.png`, `belfry-lamp-lit.png` + `.light.png` (16×32): the street lamp on a short post.
 - Item icons: `tool.lantern` (lit), `gear.lantern-blessed` (lit, golden glow), `item.garlic-braid`; files only:
   `tool.lantern-unlit`, `item.holy-water`, `item.church-key`.
-- Still PLACEHOLDER: `letter.teacher`, `letter.smith`, `letter.widow`, `letter.child`, `letter.miller`,
-  `letter.shepherd`, `letter.bride`; `item.rag-doll`, `item.towel-embroidered`, `item.flute`; `page.swamp-key`,
-  `page.village-night`, `page.mayor` (copies of the torn page).
+- The seven letters, `item.rag-doll`, `item.towel-embroidered`, `item.flute` come from sheet 33 (see below);
+  `page.swamp-key`, `page.village-night`, `page.mayor` are copies of the torn page.
 - Existing art used as is: `barriers/gate-locked` and `gate-open` (the village gate), `barriers/fence-broken`,
   `fence-wattle-auto` (the village fence), `places/cart-overturned` (the key in the swamp), `places/bundle`,
   `haystack`, `decor/bench-beech`; journal sketches `tower`, `belltower`, `tracks` for the chapter 3 pages.
@@ -256,7 +255,7 @@ From Gemini sheets 27 and 28 (`import_v04_people_village.py night|mayor`; placeh
   dithered oval edge.
 - Item icons `tool.lantern`, `gear.lantern-blessed`, `item.garlic-braid` (sheet 26), `item.belltower-key` (sheet 28);
   file only: `item.mayor-chain` (the chain of office).
-- Still PLACEHOLDER: `product.bone-dust`, `product.black-pelt`; `sprites/enemy/bat.png` (sheet 29, stage 5).
+- `product.bone-dust`, `product.black-pelt`: sheet 33 (see below); `sprites/enemy/bat.png`: sheet 29 (stage 5).
 - The HUD uses `ui/status.png` frames 1 (blessed: the troiță's shield) and 4 (garlic); the moon is drawn in code.
 - Audio: `sfx_strigoi_hiss`, `sfx_mist`, `sfx_bell`, `music_boss_strigoi` (`tools/art/make_audio_v04_folklore.py`).
 
@@ -291,14 +290,13 @@ Real art from Gemini sheets 31 and 32 (`tools/art/gemini/import_v04_old_forest.p
 - Journal sketches `mist`, `hut`, `people` (inked from the same art); item icons `page.heart-mist`,
   `page.heart-bargain`, `page.muma` (the torn page).
 
-PLACEHOLDER (`placeholders.json`):
+Formerly PLACEHOLDER (all replaced since; `placeholders.json` is gone):
 
 - `sprites/enemy/iele.png` + `.json` (24×32; rows `dance` 4, `beckon` 2, `vanish` 4 fading) and
   `sprites/places/iele-ring.png`, `iele-ring-glow.png` (48×32, flat; the glow is drawn over the ring, above the
   night's tint, while the iele dance): an interim import of sheet 27 with the magenta marker; the art branch's
   import of the same names wins.
-- Item icons `item.candle-blessed` (the candle with a golden halo) and `item.moonstone` (drawn; stage 5's icon
-  wins) (`tools/art/make_v04_stage6_placeholders.py`).
+- Item icons `item.candle-blessed` and `item.moonstone`: replaced by sheet 33 (see below).
 
 Audio (`tools/art/make_audio_v04_heart.py`): `music_old_forest` (eerie: a deep drone, drifting minor pads, a far
 caval), `music_boss_muma` (a stamping 6/8 over low strings) and `music_boss_muma_giant` (the forest giant: faster,
@@ -334,10 +332,26 @@ Real art from Gemini sheets 29 and 30 (`tools/art/gemini/import_v04_deep_cave.py
   page). Journal sketches `valva` and `mine` (ink from the sheets); `page.deep-cave` uses `cave`.
 - `object.deep-hole` uses `cave/ladder-down`; the miner's bundle by the rock fall uses `places/bundle`.
 
-PLACEHOLDER (`tools/art/make_v04_stage5_deep_cave.py`, listed in `placeholders.json`): `items/item.moonstone.png`
-(a drawn pale stone with a crescent sheen) and `items/item.rope.png` (a drawn coil). Wanted: a moonstone icon
-(stage 6 shows it again) and a silk rope.
+`items/item.moonstone.png` and `items/item.rope.png` come from sheet 33 (see below).
 
 Audio (`tools/art/make_audio_v04_deep_cave.py`): `amb_deep_cave` (low rumble, ringing drips, far water), `sfx_bats`,
 `sfx_rock_fall`, `sfx_slam`, `sfx_gold_dust`, `music_boss_valva` (a drone, picks knocking in the rock, a
 phrygian motif). The deep cave keeps `music_cave`.
+
+## Letters and loose item icons (v0.4, sheet 33)
+
+From Gemini sheet 33 (`tools/art/gemini/source/v04_33_icons.jpg`, `import_v04_icons33.py`; preview
+`tools/art/gemini/preview/v04_33_icons.png`, its third row shows existing neighbours for comparison). These were the
+last PLACEHOLDERS: `public/assets/placeholders.json` is gone.
+
+- Letters (16×16, one scale for the row, ~14×11 px): `letter.teacher` (red ribbon), `letter.smith` (sooty, black
+  seal), `letter.widow` (black bow), `letter.child` (notebook page; its magenta binding holes filled with paper
+  shadow, the crayon sun stamped back), `letter.miller` (flour-dusted, string), `letter.shepherd` (rolled),
+  `letter.bride` (lace, dried flower).
+- Items (16×16, one scale for the row): `item.moonstone` (a little larger, ~11 px, crescent stamped back),
+  `item.candle-blessed` (widened 1.5× so the 4 px candle reads; flame stamped yellow), `dish.roast-hare` (Gemini drew
+  a roast bird on a plate; kept), `product.bone-dust` (a sack of grey-white dust), `product.black-pelt`,
+  `item.rag-doll`, `item.towel-embroidered`, `item.flute`, `item.rope` (the gaps between strands filled with rope
+  shadow, else the coil reads as a bone).
+- `page.swamp-key`, `page.village-night`, `page.mayor`: byte copies of `page.leaving` (the torn journal page of
+  sheet 23), like every other `page.*`.
