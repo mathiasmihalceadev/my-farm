@@ -242,9 +242,9 @@ export function giveItems(ctx: SimContext, items: readonly ItemStack[], dropAt?:
   let changed = false;
   for (const { item, count, data } of items) {
     if (count <= 0) continue;
-    // a journal page goes into the journal, a heart is used at once: neither takes a slot
+    // a journal page or a letter goes into the journal, a heart is used at once: none takes a slot
     const cat = ctx.content.items.get(item)?.category;
-    if (cat === 'page' || cat === 'pickup') {
+    if (cat === 'page' || cat === 'letter' || cat === 'pickup') {
       ctx.events.emit('pickupCollected', { id: -1, item, count });
       continue;
     }
@@ -353,7 +353,7 @@ export function createInventorySystem(): System {
       for (const g of [...inv.ground]) {
         if (g.mapId !== p.mapId || (g.x - p.x) ** 2 + (g.y - p.y) ** 2 > r2) continue;
         const cat = c.content.items.get(g.item)?.category;
-        if (cat === 'pickup' || cat === 'page') {
+        if (cat === 'pickup' || cat === 'page' || cat === 'letter') {
           inv.ground.splice(inv.ground.indexOf(g), 1);
           c.events.emit('pickupCollected', { id: g.id, item: g.item, count: g.count });
           c.events.emit('groundItemRemoved', { id: g.id });

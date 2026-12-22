@@ -245,6 +245,13 @@ export class UIScene extends Phaser.Scene {
         const title = this.i18n.t(`journal.page.${e.page.replace(/^page\./, '')}.title` as I18nKey);
         this.time.delayedCall(2400, () => this.showNotice(this.i18n.t('notice.pageFound', { title })));
       }),
+      // the village (v0.4 stage 4): a letter comes with the house's own notice, after it
+      this.sim.events.on('letterFound', (e) => {
+        if (e.quiet) return;
+        const title = this.i18n.t(`journal.letter.${e.letter.replace(/^letter\./, '')}.title` as I18nKey);
+        this.time.delayedCall(2400, () => this.showNotice(this.i18n.t('notice.letterFound', { title })));
+      }),
+      this.sim.events.on('placeOpened', (e) => this.showNotice(this.i18n.t(`notice.opened.${e.place}` as I18nKey))),
       this.sim.events.on('chapterCompleted', (e) =>
         this.time.delayedCall(3200, () => this.showNotice(this.i18n.t('notice.chapterDone', { chapter: this.i18n.t(`journal.chapter.${e.chapter}` as I18nKey) }))),
       ),
@@ -1124,6 +1131,12 @@ export class UIScene extends Phaser.Scene {
       // people (v0.4 stage 3)
       { label: () => this.i18n.t('debug.offerRequests'), run: () => this.sim.dispatch({ type: 'debugOfferRequests' }) },
       { label: () => this.i18n.t('debug.toHermit'), run: () => this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.hermit-hut' }) },
+      // the village (v0.4 stage 4): outside its gate; the key from the swamp and its page
+      { label: () => this.i18n.t('debug.toVillage'), run: () => this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.village-gate' }) },
+      {
+        label: () => this.i18n.t('debug.villageKey'),
+        run: () => this.sim.dispatch({ type: 'debugGiveItems', items: [{ item: 'item.swamp-key', count: 1 }, { item: 'page.swamp-key', count: 1 }] }),
+      },
     ];
     // columns: the hotbar keys, then Shift + the same keys, then mouse-only items
     const x = 6;

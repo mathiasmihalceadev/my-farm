@@ -2,7 +2,8 @@
   "start": ["page.leaving"],
   "chapters": [
     { "id": "chapter.journal", "pages": ["page.leaving", "page.stana", "page.oak"] },
-    { "id": "chapter.east-bank", "pages": ["page.east-house", "page.lost", "page.bear"], "boss": "enemy.old-bear" }
+    { "id": "chapter.east-bank", "pages": ["page.east-house", "page.lost", "page.bear"], "boss": "enemy.old-bear" },
+    { "id": "chapter.village", "pages": ["page.swamp-key", "page.village-night", "page.mayor"] }
   ],
   "pages": [
     { "id": "page.leaving", "sketch": "house" },
@@ -10,6 +11,18 @@
     { "id": "page.oak", "sketch": "iele" },
     { "id": "page.east-house", "sketch": "bridge" },
     { "id": "page.lost", "sketch": "map" },
-    { "id": "page.bear", "sketch": "bear" }
+    { "id": "page.bear", "sketch": "bear" },
+    { "id": "page.swamp-key", "sketch": "tower" },
+    { "id": "page.village-night", "sketch": "belltower" },
+    { "id": "page.mayor", "sketch": "tracks" }
+  ],
+  "letters": [
+    { "id": "letter.teacher" },
+    { "id": "letter.smith" },
+    { "id": "letter.widow" },
+    { "id": "letter.child" },
+    { "id": "letter.miller" },
+    { "id": "letter.shepherd" },
+    { "id": "letter.bride" }
   ]
 }

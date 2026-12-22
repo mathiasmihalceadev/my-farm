@@ -2989,6 +2989,417 @@
         "h": 16
       },
       "solid": false
+    },
+    {
+      "id": "object.village-fence",
+      "sprite": "fence-wattle-auto",
+      "size": [
+        16,
+        32
+      ],
+      "frames": 16,
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "connect": "fence"
+    },
+    {
+      "id": "object.fence-broken",
+      "sprite": "barriers/fence-broken",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.gate-locked",
+      "sprite": "barriers/gate-locked",
+      "size": [
+        64,
+        48
+      ],
+      "collision": {
+        "x": -32,
+        "y": -16,
+        "w": 64,
+        "h": 16
+      },
+      "fenceJoin": true
+    },
+    {
+      "id": "object.gate-unlocked",
+      "sprite": "barriers/gate-open",
+      "size": [
+        64,
+        48
+      ],
+      "collision": {
+        "x": -32,
+        "y": -16,
+        "w": 64,
+        "h": 16
+      },
+      "solid": false,
+      "fenceJoin": true
+    },
+    {
+      "id": "object.church",
+      "sprite": "village/church",
+      "size": [
+        96,
+        128
+      ],
+      "collision": {
+        "x": -48,
+        "y": -48,
+        "w": 96,
+        "h": 48
+      },
+      "shadow": [
+        96,
+        10
+      ]
+    },
+    {
+      "id": "object.house-porch",
+      "sprite": "village/house-porch",
+      "size": [
+        64,
+        64
+      ],
+      "collision": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 32
+      },
+      "shadow": [
+        64,
+        8
+      ]
+    },
+    {
+      "id": "object.house-blue-door",
+      "sprite": "village/house-blue-door",
+      "size": [
+        48,
+        64
+      ],
+      "collision": {
+        "x": -24,
+        "y": -32,
+        "w": 48,
+        "h": 32
+      },
+      "shadow": [
+        48,
+        8
+      ]
+    },
+    {
+      "id": "object.house-caved",
+      "sprite": "village/house-caved",
+      "size": [
+        64,
+        64
+      ],
+      "collision": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 32
+      },
+      "shadow": [
+        64,
+        8
+      ]
+    },
+    {
+      "id": "object.house-mayor",
+      "sprite": "village/house-mayor",
+      "size": [
+        96,
+        80
+      ],
+      "collision": {
+        "x": -48,
+        "y": -32,
+        "w": 96,
+        "h": 32
+      },
+      "shadow": [
+        96,
+        10
+      ]
+    },
+    {
+      "id": "object.grave-cross-wood",
+      "sprite": "village/grave-cross-wood",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        10,
+        4
+      ]
+    },
+    {
+      "id": "object.grave-cross-stone",
+      "sprite": "village/grave-cross-stone",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "object.grave-mound",
+      "sprite": "village/grave-mound",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false,
+      "flat": true
+    },
+    {
+      "id": "object.grave-open",
+      "sprite": "village/grave-open",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "flat": true
+    },
+    {
+      "id": "object.cemetery-fence",
+      "sprite": "village/cemetery-fence",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "frames": 16,
+      "connect": "cemetery-fence"
+    },
+    {
+      "id": "object.cemetery-gate",
+      "sprite": "village/cemetery-gate",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "solid": false,
+      "fenceJoin": true
+    },
+    {
+      "id": "object.well-sweep",
+      "sprite": "village/well-sweep",
+      "size": [
+        32,
+        64
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "waterSource": true,
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.street-lamp",
+      "sprite": "village/street-lamp",
+      "size": [
+        16,
+        48
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        12,
+        6
+      ]
+    },
+    {
+      "id": "object.table-laid",
+      "sprite": "village/table-laid",
+      "size": [
+        32,
+        24
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.village-bench",
+      "sprite": "decor/bench-beech",
+      "size": [
+        32,
+        16
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        28,
+        5
+      ]
+    },
+    {
+      "id": "object.hay-cart",
+      "sprite": "village/hay-cart",
+      "size": [
+        48,
+        40
+      ],
+      "collision": {
+        "x": -24,
+        "y": -16,
+        "w": 48,
+        "h": 16
+      },
+      "shadow": [
+        44,
+        8
+      ]
+    },
+    {
+      "id": "object.haystack-old",
+      "sprite": "haystack",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.dog-house",
+      "sprite": "village/dog-house",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.bundle",
+      "sprite": "places/bundle",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false,
+      "flat": true
+    },
+    {
+      "id": "object.cart-overturned",
+      "sprite": "places/cart-overturned",
+      "size": [
+        48,
+        32
+      ],
+      "collision": {
+        "x": -24,
+        "y": -16,
+        "w": 48,
+        "h": 16
+      },
+      "shadow": [
+        44,
+        6
+      ]
     }
   ]
 }
