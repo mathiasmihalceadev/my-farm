@@ -387,7 +387,7 @@ def icons():
     lan = warm_lantern(fit(objs[1], 15 / objs[1].shape[0], colours="own", k=10, line=.5)[0])
     out.append(write(bottom(lan, 16, 16), "sprites/deepcave/valva-lantern.png", "sprite", f"{S30} row 9 #1", "her miner's lantern, set down on the shore; glass recoloured warm"))
     out.append(write(glow((16, 16), (255, 205, 120), .7), "sprites/deepcave/valva-lantern.light.png", "light", "drawn", "warm glow"))
-    show([out], "icons", scale=6, bg=(40, 42, 50))
+    show([out], "deep_icons", scale=6, bg=(40, 42, 50))
 
 
 # ================================================================= ink sketches for the journal
