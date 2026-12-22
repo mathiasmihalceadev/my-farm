@@ -37,6 +37,7 @@ import { createFindsSystem } from './systems/finds';
 import { createHealthSystem } from './systems/health';
 import { createCombatSystem } from './systems/combat';
 import { createEnemiesSystem } from './systems/enemies';
+import { createHuntingSystem } from './systems/hunting';
 import { createStorySystem } from './systems/story';
 import { createSpotsSystem } from './systems/spots';
 import { createQuestsSystem } from './systems/quests';
@@ -106,7 +107,8 @@ export { placeOfObject, placePosition, type PlaceQuestion, type PlacesState } fr
 export { revealArea } from './systems/exploration';
 export { honeyAt } from './systems/bees';
 export { type SurprisesState } from './systems/surprises';
-export { wildAbout, type WildActor, type WildMode, type WildlifeState } from './systems/wildlife';
+export { wildAbout, startleWild, type WildActor, type WildMode, type WildlifeState } from './systems/wildlife';
+export { WIND_DIRS, isHuntNight, noticeRadius, windFromVector, windRelation, type Gait, type HuntKill, type HuntingRules, type HuntingState, type WindRelation } from './systems/hunting';
 export { categoryOf, type EncyclopediaState } from './systems/encyclopedia';
 export { type FindsState } from './systems/finds';
 export { healPlayer, hurtPlayer, isInvulnerable, type HealthState } from './systems/health';
@@ -202,6 +204,8 @@ export function defaultSystems(): System[] {
     // After the player moved: swings, rolls and shots, then the enemies they hit.
     createCombatSystem(),
     createEnemiesSystem(),
+    // Hunting: arrows that missed the enemies may strike game.
+    createHuntingSystem(),
     createExplorationSystem(),
     createFishingSystem(),
     createFarmingSystem(),

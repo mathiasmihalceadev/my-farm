@@ -32,6 +32,8 @@ export const BalanceSchema = z.object({
     /** Running costs `runEnergyCost` energy every `runEnergyEverySeconds` seconds of running. */
     runEnergyCost: z.number().min(0).default(1),
     runEnergyEverySeconds: z.number().positive().default(2),
+    /** Speed multiplier while sneaking (crouched, toggled with C); running ends sneaking. */
+    sneakMultiplier: z.number().positive().max(1).default(0.5),
     collider: z.object({ w: z.number().positive().max(16), h: z.number().positive().max(16) }),
   }),
   energy: z.object({
@@ -719,6 +721,42 @@ export const SurprisesSchema = z.object({
   ),
 });
 
+/** Hunting rules (wildlife.json `rules.hunting`). Radii in tiles, times in game days unless named. */
+const HuntingRulesSchema = z.object({
+  /** Notice radius = base × gait × wind × night (base: the species' `notice` or `startleRadius`). */
+  detect: z.object({
+    run: z.number().positive(),
+    walk: z.number().positive(),
+    sneak: z.number().positive(),
+    /** The wind carries the farmer's scent to the animal (it blows from him to it). */
+    upwind: z.number().positive(),
+    downwind: z.number().positive(),
+    across: z.number().positive(),
+    /** Cosine of the widest angle between the wind and the line farmer→animal still counted as up- or downwind. */
+    windCone: z.number().min(0).max(1),
+    night: z.number().positive(),
+    /** Night: from this minute of the day until `nightTo` (wraps past midnight). */
+    nightFrom: minute,
+    nightTo: minute,
+  }),
+  wind: z.object({
+    /** Chance the wind turns one step during the day, at `shiftMinute`. */
+    shiftChance: z.number().min(0).max(1),
+    shiftMinute: minute,
+  }),
+  /** A hit on an animal that has not noticed the farmer, from within `aimedRange` tiles, does `aimedMultiplier` damage. */
+  aimedRange: z.number().positive(),
+  aimedMultiplier: z.number().min(1),
+  /** An arrow passing this close (tiles) startles an animal it misses. */
+  whizRadius: z.number().min(0),
+  /** A species hunted somewhere does not appear within `radius` tiles of there for `days` days. */
+  cooldown: z.object({ radius: z.number().positive(), days: z.number().int().positive() }),
+  /** More than `kills` animals within `days` days and `radius` tiles: `npc` loses `friendship` (each kill beyond). */
+  overhunt: z.object({ npc: id('npc'), kills: z.number().int().min(1), days: z.number().int().positive(), radius: z.number().positive(), friendship: z.number().int().positive() }),
+  /** F3 "hunting": these items, and this species let loose `distance` px from the farmer. */
+  debug: z.object({ items: z.array(itemCount), species: id('wild'), distance: z.number().positive() }),
+});
+
 /** Wild animals of the generated regions (wildlife.json): they come near the player, wander, flee and are gone. */
 const minuteWindow = z.tuple([minute, minute]);
 export const WildlifeSchema = z.object({
@@ -738,6 +776,8 @@ export const WildlifeSchema = z.object({
     fleeSeconds: z.number().positive(),
     /** Chance a startled animal that has a drop leaves it behind. */
     dropChance: z.number().min(0).max(1),
+    /** Hunting (v0.4): how animals notice the farmer, the wind, kills and the forester's patience. */
+    hunting: HuntingRulesSchema.optional(),
   }),
   species: z.array(
     z.object({
@@ -751,7 +791,7 @@ export const WildlifeSchema = z.object({
       walk: z.number().min(0),
       run: z.number().min(0),
       /** Sheet rows for each pose. */
-      rows: z.object({ idle: z.string(), walk: z.string().optional(), run: z.string().optional(), eat: z.string().optional(), curl: z.string().optional() }),
+      rows: z.object({ idle: z.string(), walk: z.string().optional(), run: z.string().optional(), eat: z.string().optional(), curl: z.string().optional(), hit: z.string().optional(), ko: z.string().optional() }),
       /** Curls up instead of running away (hedgehog). */
       curls: z.boolean().optional(),
       /** Flees into water (frog) or flies off over everything (owl). */
@@ -759,6 +799,19 @@ export const WildlifeSchema = z.object({
       flies: z.boolean().optional(),
       /** Sometimes left behind when startled (a feather, a hazelnut). */
       drop: itemId.optional(),
+      /** Notices the farmer within this many tiles at a walk (else `startleRadius`); see `hunting.detect`. */
+      notice: z.number().positive().optional(),
+      /** Game: the bow (or a sling stone) can bring it down; what it takes and what it leaves. */
+      hunt: z
+        .object({
+          hp: z.number().positive(),
+          loot: z.array(z.object({ item: itemId, chance: z.number().min(0).max(1), min: z.number().int().min(1), max: z.number().int().min(1) })).min(1),
+          /** Seconds it lies before it is gone (its loot stays on the ground). */
+          koSeconds: z.number().positive().default(3),
+          /** Body radius in px (its centre is this far above its feet): what an arrow must come within. */
+          radius: z.number().positive().default(7),
+        })
+        .optional(),
     }),
   ),
 });

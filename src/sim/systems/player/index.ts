@@ -17,6 +17,8 @@ export interface PlayerState {
   running: boolean;
   /** Seconds run since energy was last taken for running. */
   runTime: number;
+  /** Sneaking (C toggles): crouched, slower and quieter; running ends it. */
+  sneaking?: boolean;
 }
 
 declare module '../../core/types' {
@@ -29,6 +31,8 @@ declare module '../../core/types' {
     interact: { tile: TilePos };
     /** Developer tool and browser tests: put the player's feet at a position on the current map. */
     debugTeleport: { x: number; y: number };
+    /** C: crouch and sneak (`on` omitted = toggle). */
+    sneak: { on?: boolean };
   }
   interface EventMap {
     doorInteracted: { mapId: string; zone: string };
@@ -42,6 +46,8 @@ declare module '../../core/types' {
     playerTeleported: { mapId: string; x: number; y: number };
     /** Running used up energy (every `balance.player.runEnergyEverySeconds` of running). */
     playerExerted: { energyCost: number };
+    /** The farmer crouched to sneak or stood up (also when he started running). */
+    sneakChanged: { on: boolean };
   }
 }
 
@@ -72,6 +78,13 @@ export function createPlayerSystem(): System {
   let ctx: SimContext;
   let lastSwampNotice = -1;
 
+  function setSneaking(on: boolean): void {
+    const p = ctx.state.player;
+    if (!!p.sneaking === on) return;
+    p.sneaking = on;
+    ctx.events.emit('sneakChanged', { on });
+  }
+
   function teleportHome(): void {
     const mapId = ctx.content.world.homeMap;
     const p = ctx.state.player;
@@ -92,6 +105,12 @@ export function createPlayerSystem(): System {
         if (!Number.isFinite(dir.x) || !Number.isFinite(dir.y)) return reject('invalidDirection');
         ctx.state.player.input = { x: Math.max(-1, Math.min(1, dir.x)), y: Math.max(-1, Math.min(1, dir.y)) };
         ctx.state.player.running = run === true;
+        if (run === true) setSneaking(false);
+        return OK;
+      });
+
+      ctx.commands.register('sneak', ({ on }) => {
+        setSneaking(on === undefined ? !ctx.state.player.sneaking : on === true);
         return OK;
       });
 
@@ -129,7 +148,10 @@ export function createPlayerSystem(): System {
       });
 
       // after a night at the camp the day starts where the player slept
-      ctx.events.on('dayStarted', ({ cause }) => cause !== 'camp' && teleportHome());
+      ctx.events.on('dayStarted', ({ cause }) => {
+        setSneaking(false);
+        if (cause !== 'camp') teleportHome();
+      });
     },
     step(c, dt) {
       const p = c.state.player;
@@ -143,7 +165,7 @@ export function createPlayerSystem(): System {
       const cfg = c.content.balance.player;
       const exhausted = c.state.energy !== undefined && c.state.energy.current <= 0;
       const running = p.running && !exhausted;
-      const pace = exhausted ? c.content.balance.energy.exhaustedSpeedMultiplier : running ? cfg.runMultiplier : 1;
+      const pace = exhausted ? Math.min(c.content.balance.energy.exhaustedSpeedMultiplier, p.sneaking ? cfg.sneakMultiplier : 1) : running ? cfg.runMultiplier : p.sneaking ? cfg.sneakMultiplier : 1;
       if (running) {
         p.runTime += dt;
         if (p.runTime >= cfg.runEnergyEverySeconds) {
