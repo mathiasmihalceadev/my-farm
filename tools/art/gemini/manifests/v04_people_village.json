@@ -158,5 +158,25 @@
   ],
   "source": "v04_25_hunting_hermit.jpg (1252,657)",
   "notes": "scale 0.0800"
+ },
+ {
+  "file": "sprites/npc/hermit.png",
+  "kind": "sheet",
+  "size": [
+   128,
+   256
+  ],
+  "source": "v04_25_hunting_hermit.jpg",
+  "notes": "scale 0.1149 (standing figure 30 px); "
+ },
+ {
+  "file": "ui/portraits/hermit.png",
+  "kind": "ui",
+  "size": [
+   144,
+   48
+  ],
+  "source": "v04_25_hunting_hermit.jpg",
+  "notes": "from his standing figure (head and shoulders), the same face for neutral, happy and worried"
  }
 ]

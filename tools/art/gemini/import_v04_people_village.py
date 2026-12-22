@@ -347,7 +347,69 @@ def hunting():
     show([walk + [f for _, fs in new for f in fs[:1]] + [D[2]], ic, later], "hunting", scale=5)
 
 
-STEPS = {"wolves": wolves, "hunting": hunting}
+# ================================================================= sheet 25: the hermit
+def hermit():
+    """As the v0.3 people (import_v03_characters): one scale from the standing figure, one palette for
+    all frames, standing frames centred on the hood, walk frames overlaid on their standing frame;
+    rows sit (by his fire, x2) and pray added after the forester's six rows."""
+    import import_v03_characters as ch
+    src = "v04_25_hunting_hermit.jpg"
+    _, rows = v4.sheet(src)
+    rgba = ch.clean_edges(key2(load(src)))
+    R = lambda r: sorted(rows[r], key=lambda b: b[0])
+    groups = [R(3), R(4), R(5), R(6), R(7)]
+    assert [len(g) for g in groups] == [3, 4, 4, 4, 3], [len(g) for g in groups]
+    frames = [[ch.Frame(ch.cut_box(rgba, b)) for b in g] for g in groups]
+    for ri in (1, 2, 3):
+        ref = frames[0][ri - 1]
+        for f in frames[ri]:
+            sh, _ = ch.align_x(ref, f)
+            f.cx = ref.cx - sh
+    for f in frames[4][:2]:                      # sitting by the fire: the log and the fire belong to the picture
+        f.cx = f.src.shape[1] / 2
+    target = 30                                  # the old man stoops a little (the forester is 31)
+    scale = target / frames[0][0].height
+    for _ in range(12):
+        placed, report, ok = ch.render("hermit", frames, scale, "quant")
+        if ok: break
+        scale *= .985
+    common._PAL = None
+    placed = [[f[..., :4].copy() for f in r] for r in placed]
+    idle = placed[0]
+    sit = placed[4]
+    rows_out = [("idle-down", [idle[0]]), ("idle-up", [idle[1]]), ("idle-right", [idle[2]]),
+                ("walk-down", placed[1]), ("walk-up", placed[2]), ("walk-right", placed[3]),
+                ("sit", [sit[0], sit[0], sit[1], sit[1]]), ("pray", [sit[2]])]
+    img = write_sheet(rows_out, 32, 32, "sprites/npc/hermit", src, f"scale {scale:.4f} (standing figure {target} px); " + "; ".join(report))
+    meta = json.load(open(os.path.join(ASSETS, "sprites", "npc", "hermit.json")))
+    meta = {"frame": meta["frame"], "fps": {"walk": 8}, "mirrorLeft": True, "rows": meta["rows"]}
+    with open(os.path.join(ASSETS, "sprites", "npc", "hermit.json"), "w") as fh:
+        json.dump(meta, fh, indent=2); fh.write("\n")
+    # the portrait: head and shoulders of the standing figure, on the portraits' cream
+    f0 = frames[0][0]
+    a = f0.src[..., 3] > 128
+    top = f0.top
+    side = int(f0.height * .42)
+    x0 = int(round(f0.cx - side / 2))
+    sq = np.zeros((side, side, 4), np.uint8)
+    part = f0.src[top:top + side, max(0, x0):x0 + side]
+    sq[:part.shape[0], max(0, -x0):max(0, -x0) + part.shape[1]] = part
+    bg = Image.new("RGBA", (side, side), (233, 213, 180, 255))
+    bg.alpha_composite(Image.fromarray(sq))
+    pad = Image.new("RGBA", (int(side * 1.1), int(side * 1.1)), (233, 213, 180, 255))
+    pad.alpha_composite(bg, ((pad.width - side) // 2, pad.height - side))
+    im = pad.convert("RGB").filter(ImageFilter.UnsharpMask(radius=2, percent=70, threshold=2)).resize((48, 48), Image.LANCZOS)
+    q = np.asarray(im.quantize(32, method=Image.MEDIANCUT, dither=Image.NONE).convert("RGB"))
+    face = np.dstack([q, np.full((48, 48), 255, np.uint8)])
+    strip = np.concatenate([face, face, face], 1)
+    write(strip, "ui/portraits/hermit.png", "ui", src, "from his standing figure (head and shoulders), the same face for neutral, happy and worried")
+    unplaceholder("sprites/npc/hermit.png", "ui/portraits/hermit.png")
+    forester = np.asarray(Image.open(os.path.join(ASSETS, "sprites", "npc", "forester.png")).convert("RGBA"))
+    show([[forester[:32, :32], forester[64:96, :32]] + [r[0] for r in rows_preview(img, 32, 32)]] + rows_preview(img, 32, 32) + [[strip]], "hermit", scale=5)
+    print("hermit:", f"scale {scale:.4f}", *report, sep="\n  ")
+
+
+STEPS = {"wolves": wolves, "hunting": hunting, "hermit": hermit}
 
 if __name__ == "__main__":
     os.makedirs(PREVIEW, exist_ok=True)
