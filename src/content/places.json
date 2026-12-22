@@ -339,6 +339,20 @@
           }
         ]
       }
+    },
+    {
+      "id": "site.belfry",
+      "kind": "den",
+      "object": "object.church",
+      "map": "map.codru",
+      "spot": {
+        "where": "clearing",
+        "distance": [
+          80,
+          200
+        ]
+      },
+      "glade": 7
     }
   ],
   "relics": {

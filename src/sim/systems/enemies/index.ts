@@ -2,21 +2,44 @@ import type { EnemyDef, NestDef } from '../../../content';
 import type { SimContext, System } from '../../core/system';
 import { OK, reject, type Vec2 } from '../../core/types';
 import { changeMoney } from '../economy';
+import { isWarded } from '../folklore';
 import { hurtPlayer } from '../health';
-import { dropOnGround, giveItems, type ItemStack } from '../inventory';
+import { dropOnGround, giveItems, takeItems, type ItemStack } from '../inventory';
+import { carriedLight, daylightOf, lightAt } from '../light';
 import { isBlocked, isWater, type GameMap } from '../map/map';
 import { spotFits } from '../npcs';
 import { moveWithCollision } from '../player';
 import { placePosition } from '../places';
 import { bossBeaten, recordBoss } from '../story';
-import { addObject, removeObject, touchObject, type WorldObject } from '../world';
+import { moonPhase } from '../time';
+import { addObject, objectAt, objectsOf, removeObject, replaceObject, touchObject, type WorldObject } from '../world';
 import { RegionShape } from '../worldgen';
 
-export type EnemyMode = 'idle' | 'wander' | 'alert' | 'approach' | 'windup' | 'attack' | 'recover' | 'hurt' | 'dead' | 'leave' | 'tired' | 'calm' | 'circle';
+export type EnemyMode =
+  | 'idle'
+  | 'wander'
+  | 'alert'
+  | 'approach'
+  | 'windup'
+  | 'attack'
+  | 'recover'
+  | 'hurt'
+  | 'dead'
+  | 'leave'
+  | 'tired'
+  | 'calm'
+  | 'circle'
+  // v0.4 stage 4: backing off from light, holding the farmer, gone into mist, calling its bats
+  | 'recoil'
+  | 'hold'
+  | 'mist'
+  | 'call';
 
 type AttackDef = EnemyDef['attack'];
 type PackDef = NonNullable<EnemyDef['pack']>;
 type ThiefDef = NonNullable<EnemyDef['thief']>;
+type NightDef = NonNullable<EnemyDef['night']>;
+type BossDef = NonNullable<EnemyDef['boss']>;
 
 /** A hostile creature near the player (saved, like wildlife: a loaded game goes on the same). */
 export interface Enemy {
@@ -61,12 +84,30 @@ export interface Enemy {
   stolen?: ItemStack | null;
   away?: number;
   stuck?: number;
+  /** v0.4 stage 4. Called by a boss (its bats): the boss's id. */
+  summoner?: number;
+  /** A boss with lamps: seconds until it puts one out; the lamp it is going to (in mist). */
+  snuffIn?: number;
+  lampTarget?: number | undefined;
+  /** Seconds since it last showed it burning (blessed light). */
+  burnShown?: number;
+  /** Seconds until the next "only in light" notice may come. */
+  wardShown?: number;
+}
+
+/** The farmer held by a strigoi: by whom, presses still needed to break free, seconds to the next drain. */
+export interface HoldState {
+  id: number;
+  left: number;
+  tick: number;
 }
 
 export interface EnemiesState {
   actors: Enemy[];
   nextId: number;
   spawnIn: number;
+  /** v0.4 stage 4: a strigoi has the farmer in its grip (missing in older saves). */
+  hold?: HoldState | null;
 }
 
 declare module '../../core/types' {
@@ -76,6 +117,8 @@ declare module '../../core/types' {
   interface CommandMap {
     /** Developer menu and tests: an enemy of this kind a few steps from the player. */
     debugSpawnEnemy: { enemy: string; dx?: number; dy?: number };
+    /** Held by a strigoi: one press of attack or roll to break free. */
+    struggle: NoPayload;
   }
   interface EventMap {
     /** It noticed the player (a "!" over it). */
@@ -103,6 +146,28 @@ declare module '../../core/types' {
     thiefCaught: { id: number; enemy: string; x: number; y: number; item: string | null; count: number; money: number; items: ItemStack[] };
     /** A thief got away; what it took (if anything) is gone. */
     thiefEscaped: { id: number; enemy: string; item: string | null; count: number };
+    // v0.4 stage 4: creatures of the night
+    /** It shrank back from light (a strigoi), or fled from blessed light (the pricolici). */
+    enemyRecoiled: { id: number; enemy: string; x: number; y: number };
+    /** It burns in blessed light (shown now and then while it does). */
+    enemyBurned: { id: number; enemy: string; x: number; y: number };
+    /** Daylight (or the end of its night) turned it to dust. */
+    enemyCrumbled: { id: number; enemy: string; x: number; y: number };
+    /** A strigoi has the farmer: `mashes` presses free him. */
+    playerGrabbed: { id: number; enemy: string; mashes: number };
+    grabStruggled: { id: number; left: number };
+    /** The hold ended: broken free (`broken`), or it let go (light, garlic, time). */
+    grabReleased: { id: number; enemy: string; broken: boolean };
+    /** A boss went into mist, came out of it elsewhere, called its bats. */
+    bossMisted: { id: number; enemy: string; x: number; y: number };
+    bossAppeared: { id: number; enemy: string; x: number; y: number };
+    bossCalled: { id: number; enemy: string; count: number };
+    /** A blow passed through a boss that stands in the dark. */
+    bossWarded: { id: number; enemy: string };
+    /** A lamp round a boss's arena was lit by the farmer, or put out by the boss; one could not be lit (no light). */
+    lampLit: { mapId: string; objectId: number; x: number; y: number };
+    lampSnuffed: { mapId: string; objectId: number; x: number; y: number };
+    lampNeedsLight: { mapId: string; objectId: number };
   }
 }
 
@@ -234,7 +299,10 @@ export function createEnemiesSystem(): System {
         d.where.includes(zone) &&
         enemyAbout(d, ctx.state.time.minute) &&
         fromEntry >= d.minDistance &&
-        (d.maxNear === undefined || near.filter((a) => a.type === d.id).length < d.maxNear),
+        (d.maxNear === undefined || near.filter((a) => a.type === d.id).length < d.maxNear) &&
+        // creatures of the night: only under their moon, never out of a lit spot
+        (!d.night?.moon || d.night.moon.includes(moonPhase(ctx))) &&
+        !(d.night && shunned(d, p.mapId, tx * TILE + 8, ty * TILE + 12)),
     );
     if (!fits.length) return;
     let roll = ctx.rng.next() * fits.reduce((n, d) => n + d.weight, 0);
@@ -242,6 +310,141 @@ export function createEnemiesSystem(): System {
     if (def.chance < 1 && ctx.rng.next() >= def.chance) return;
     if (def.pack) spawnPack(def, p.mapId, tx * TILE + 8, ty * TILE + 12);
     else spawn(def, p.mapId, tx * TILE + 8, ty * TILE + 12);
+  }
+
+  // ------------------------------------------------------------------ the night (v0.4 stage 4)
+
+  /** A spot a creature of the night will not step into: light at least its `light`, or blessed light. */
+  function shunned(def: EnemyDef, mapId: string, x: number, y: number): boolean {
+    const n = def.night;
+    if (!n || (n.light === undefined && !n.flee && !n.burn)) return false;
+    const l = lightAt(ctx, mapId, x, y - def.radius);
+    return l.blessed || (n.light !== undefined && l.level >= n.light);
+  }
+
+  /** Dust: daylight, or the end of its night. */
+  function crumble(e: Enemy): void {
+    if (ctx.state.enemies.hold?.id === e.id) release(e, false);
+    e.mode = 'dead';
+    e.timer = rules().corpseSeconds * 1.5;
+    e.knock = null;
+    ctx.events.emit('enemyCrumbled', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+  }
+
+  /** It lets the farmer go and backs off (longer when he broke free). */
+  function release(e: Enemy, broken: boolean): void {
+    const st = ctx.state.enemies;
+    if (st.hold?.id !== e.id) return;
+    st.hold = null;
+    if (e.mode === 'hold') {
+      e.mode = 'recoil';
+      e.timer = broken ? 1.2 : 0.6;
+    }
+    ctx.events.emit('grabReleased', { id: e.id, enemy: e.type, broken });
+  }
+
+  /** The grab reached the farmer: unless garlic keeps it off or he is rolling, it holds him. */
+  function grab(e: Enemy, def: EnemyDef): boolean {
+    const g = def.grab;
+    const st = ctx.state.enemies;
+    if (!g || st.hold || ctx.state.health.invulnerable > 0 || ctx.state.health.current <= 0) return false;
+    if (def.night?.garlic && isWarded(ctx, 'garlic')) return false;
+    st.hold = { id: e.id, left: g.mashes, tick: g.tick };
+    e.mode = 'hold';
+    e.timer = g.seconds;
+    ctx.events.emit('playerGrabbed', { id: e.id, enemy: e.type, mashes: g.mashes });
+    return true;
+  }
+
+  /**
+   * What the night does to it before it acts: dust by day, backing off from light it fears (burning in
+   * blessed light), fleeing blessed light. Returns whether it is still about, or undefined to go on.
+   */
+  function nightStep(e: Enemy, def: EnemyDef, n: NightDef, dt: number): boolean | undefined {
+    if (e.mode === 'dead') return undefined;
+    if (n.crumble && (daylightOf(ctx, e.mapId) >= 0.5 || (def.hours.length > 0 && !enemyAbout(def, ctx.state.time.minute)))) {
+      crumble(e);
+      return true;
+    }
+    if (n.light === undefined && !n.flee && !n.burn) return undefined;
+    const l = lightAt(ctx, e.mapId, e.x, e.y - def.radius);
+    const lit = l.blessed || (n.light !== undefined && l.level >= n.light);
+    if (l.blessed && n.burn > 0) {
+      e.hp -= n.burn * dt;
+      e.burnShown = (e.burnShown ?? 0) - dt;
+      if (e.burnShown <= 0) {
+        e.burnShown = 0.4;
+        ctx.events.emit('enemyBurned', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+      }
+      if (e.hp <= 0) {
+        if (ctx.state.enemies.hold?.id === e.id) release(e, false);
+        kill(e, def);
+        return true;
+      }
+    }
+    if (l.blessed && n.flee && e.mode !== 'leave') {
+      flee(e);
+      ctx.events.emit('enemyRecoiled', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+      return true;
+    }
+    if (lit && n.light !== undefined && e.mode !== 'recoil' && e.mode !== 'leave') {
+      if (ctx.state.enemies.hold?.id === e.id) release(e, false);
+      e.mode = 'recoil';
+      e.timer = n.recoil;
+      e.knock = null;
+      ctx.events.emit('enemyRecoiled', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+    }
+    return undefined;
+  }
+
+  // ------------------------------------------------------------------ lamps (a boss's arena)
+
+  /** The boss whose arena has lamps of this object type (unlit or lit). */
+  function lampsOfType(type: string): { def: EnemyDef; lamps: NonNullable<BossDef['lamps']>; lit: boolean } | null {
+    for (const def of ctx.content.enemies.byId.values()) {
+      const l = def.boss?.lamps;
+      if (l && (l.object === type || l.lit === type)) return { def, lamps: l, lit: l.lit === type };
+    }
+    return null;
+  }
+
+  /** The lamps standing round a home spot. */
+  function arenaLamps(mapId: string, lamps: NonNullable<BossDef['lamps']>, home: Vec2): WorldObject[] {
+    const r = (lamps.radius + 3) * TILE;
+    return objectsOf(ctx, mapId).filter((o) => (o.type === lamps.object || o.type === lamps.lit) && Math.hypot(o.x - home.x, o.y - home.y) <= r);
+  }
+
+  /** The lamps round the arena, unlit, set up the first time the boss waits there (they stay, saved with the map). */
+  function setUpLamps(def: EnemyDef, mapId: string, home: Vec2): void {
+    const l = def.boss?.lamps;
+    if (!l || !ctx.maps.has(mapId)) return;
+    const have = arenaLamps(mapId, l, home);
+    if (have.length >= l.count) return;
+    for (let i = have.length; i < l.count; i++) {
+      const a = Math.PI / 4 + (i * Math.PI * 2) / l.count;
+      const tx = Math.round(home.x / TILE + Math.cos(a) * l.radius - 0.5);
+      const ty = Math.round(home.y / TILE + Math.sin(a) * l.radius);
+      // the spot itself, else the nearest free one round it
+      for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]] as const)
+        if (addObject(ctx, mapId, l.object, { x: tx + dx, y: ty + dy })) break;
+    }
+  }
+
+  /** The fight ended without a winner: every lamp round the arena is out again. */
+  function putOutLamps(e: Enemy, def: EnemyDef): void {
+    const l = def.boss?.lamps;
+    if (!l) return;
+    for (const o of arenaLamps(e.mapId, l, { x: e.homeX, y: e.homeY })) if (o.type === l.lit) replaceObject(ctx, e.mapId, o.id, l.object);
+  }
+
+  function lightLamp(mapId: string, o: WorldObject, lamps: NonNullable<BossDef['lamps']>): void {
+    // a lantern lights it; without one it takes a candle
+    if (!carriedLight(ctx) && !takeItems(ctx, lamps.cost)) {
+      ctx.events.emit('lampNeedsLight', { mapId, objectId: o.id });
+      return;
+    }
+    replaceObject(ctx, mapId, o.id, lamps.lit);
+    ctx.events.emit('lampLit', { mapId, objectId: o.id, x: o.x, y: o.y });
   }
 
   // ------------------------------------------------------------------ nests
@@ -324,7 +527,91 @@ export function createEnemiesSystem(): System {
 
   /** Back to its den with full strength, the fight off. */
   function resetBoss(e: Enemy, def: EnemyDef): void {
-    Object.assign(e, { x: e.homeX, y: e.homeY, hp: def.hp, mode: 'idle', timer: 1, angry: false, fight: false, knock: null, chase: 0, series: seriesOf(def), retryAt: undefined });
+    Object.assign(e, { x: e.homeX, y: e.homeY, hp: def.hp, mode: 'idle', timer: 1, angry: false, fight: false, knock: null, chase: 0, series: seriesOf(def), retryAt: undefined, lampTarget: undefined });
+    // its bats go, its lamps go out
+    dismissCalled(e);
+    putOutLamps(e, def);
+  }
+
+  /** The creatures a boss called leave with the fight. */
+  function dismissCalled(boss: Enemy): void {
+    for (const a of ctx.state.enemies.actors)
+      if (a.summoner === boss.id && a.mode !== 'dead') Object.assign(a, { mode: 'dead', timer: 0.3, knock: null });
+  }
+
+  const snuffDelay = (b: BossDef) => (b.lamps ? b.lamps.snuff[0] + ctx.rng.next() * (b.lamps.snuff[1] - b.lamps.snuff[0]) : Infinity);
+
+  /** Into the mist: it cannot be touched until it comes out elsewhere (by `lampTarget`, to put it out). */
+  function intoMist(e: Enemy, def: EnemyDef): void {
+    e.mode = 'mist';
+    e.timer = def.boss?.mist?.seconds ?? 1;
+    e.knock = null;
+    ctx.events.emit('bossMisted', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+  }
+
+  /** Out of the mist: beside the lamp it went for (and puts it out), else somewhere dark in its arena. */
+  function outOfMist(e: Enemy, def: EnemyDef, map: GameMap): void {
+    const b = def.boss!;
+    const p = ctx.state.player;
+    const lamp = e.lampTarget !== undefined ? objectsOf(ctx, e.mapId).find((o) => o.id === e.lampTarget) : undefined;
+    e.lampTarget = undefined;
+    const free = (x: number, y: number) => {
+      const tx = Math.floor(x / TILE);
+      const ty = Math.floor((y - 1) / TILE);
+      return tx > 0 && ty > 0 && tx < map.width - 1 && ty < map.height - 1 && !isBlocked(map, tx, ty) && !isWater(map, tx, ty);
+    };
+    let at: Vec2 | null = null;
+    if (lamp && b.lamps && lamp.type === b.lamps.lit) {
+      replaceObject(ctx, e.mapId, lamp.id, b.lamps.object);
+      ctx.events.emit('lampSnuffed', { mapId: e.mapId, objectId: lamp.id, x: lamp.x, y: lamp.y });
+      for (const [dx, dy] of [[0, 18], [18, 0], [-18, 0], [0, -14]] as const)
+        if (free(lamp.x + dx, lamp.y + dy)) {
+          at = { x: lamp.x + dx, y: lamp.y + dy };
+          break;
+        }
+    }
+    // somewhere in the dark, not on top of the farmer
+    let best = -1;
+    for (let i = 0; !at && i < 16; i++) {
+      const a = ctx.rng.next() * Math.PI * 2;
+      const d = (0.25 + ctx.rng.next() * 0.5) * b.arena * TILE;
+      const x = e.homeX + Math.cos(a) * d;
+      const y = e.homeY + Math.sin(a) * d;
+      if (!free(x, y)) continue;
+      const dark = b.lightOnly === undefined || lightAt(ctx, e.mapId, x, y - def.radius, { carried: false }).level < b.lightOnly;
+      const score = (dark ? 1000 : 0) + Math.min(200, Math.hypot(x - p.x, y - p.y));
+      if (score > best && Math.hypot(x - p.x, y - p.y) > 40) {
+        best = score;
+        if (i >= 15 || dark) at = { x, y };
+      }
+    }
+    if (at) Object.assign(e, at);
+    ctx.events.emit('bossAppeared', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+    // before its next series it may call its bats
+    const c = b.call;
+    const about = ctx.state.enemies.actors.filter((a) => a.summoner === e.id && a.mode !== 'dead').length;
+    if (c && about < c.count && ctx.rng.chance(c.chance)) {
+      e.mode = 'call';
+      e.timer = c.seconds;
+      return;
+    }
+    e.mode = 'approach';
+    chooseAttack(e, def);
+  }
+
+  function callBats(e: Enemy, def: EnemyDef): void {
+    const c = def.boss?.call;
+    const bat = c && ctx.content.enemies.byId.get(c.enemy);
+    if (!c || !bat) return;
+    const about = ctx.state.enemies.actors.filter((a) => a.summoner === e.id && a.mode !== 'dead').length;
+    const n = Math.max(0, c.count - about);
+    for (let i = 0; i < n; i++) {
+      const a = (i / Math.max(1, n)) * Math.PI * 2;
+      const b = spawn(bat, e.mapId, e.x + Math.cos(a) * 14, e.y - 10 + Math.sin(a) * 8, { summoner: e.id, angry: true });
+      b.mode = 'alert';
+      b.timer = 0.3 + i * 0.15;
+    }
+    ctx.events.emit('bossCalled', { id: e.id, enemy: e.type, count: n });
   }
 
   function endFight(e: Enemy, def: EnemyDef, retry: boolean): void {
@@ -341,6 +628,10 @@ export function createEnemiesSystem(): System {
     for (const d of def.drops)
       if (ctx.rng.chance(d.chance)) dropOnGround(ctx, d.item, ctx.rng.int(d.min, d.max), { x: e.x + (ctx.rng.next() - 0.5) * 16, y: e.y + 6 });
     giveItems(ctx, def.boss?.reward ?? []);
+    if (def.boss?.money) changeMoney(ctx, def.boss.money, 'boss');
+    // a ghost: calm a while, then it fades away; its bats leave
+    if (def.boss?.fade) e.timer = def.boss.fade;
+    dismissCalled(e);
     recordBoss(ctx, def.id);
     ctx.events.emit('enemyKilled', { id: e.id, enemy: e.type, x: e.x, y: e.y });
     ctx.events.emit('bossEnded', { id: e.id, enemy: e.type, beaten: true, retry: false });
@@ -351,12 +642,15 @@ export function createEnemiesSystem(): System {
     const p = ctx.state.player;
     for (const def of ctx.content.enemies.byId.values()) {
       if (!def.boss || bossBeaten(ctx, def.id)) continue;
+      // a boss of the night waits only at night
+      if (def.hours.length && !enemyAbout(def, ctx.state.time.minute)) continue;
       const at = placePosition(ctx, def.boss.place);
       if (!at || at.mapId !== p.mapId) continue;
       if (ctx.state.enemies.actors.some((a) => a.type === def.id && a.mapId === p.mapId)) continue;
       if (Math.hypot(at.x - p.x, at.y - p.y) / TILE > def.boss.arena + 12) continue;
       // it lies just in front of its den
       spawn(def, p.mapId, at.x, at.y + 26, { series: seriesOf(def), fight: false });
+      setUpLamps(def, p.mapId, { x: at.x, y: at.y + 26 });
     }
   }
 
@@ -563,6 +857,17 @@ export function createEnemiesSystem(): System {
       catchThief(e, def.thief);
       return;
     }
+    // in mist nothing touches it; a boss that only light can hurt shrugs off a blow struck in the dark
+    if (e.mode === 'mist') return;
+    if (def.boss?.lightOnly !== undefined && lightAt(ctx, e.mapId, e.x, e.y - def.radius, { carried: false }).level < def.boss.lightOnly) {
+      if ((e.wardShown ?? 0) <= 0) {
+        e.wardShown = 3;
+        ctx.events.emit('bossWarded', { id: e.id, enemy: e.type });
+      }
+      return;
+    }
+    // a blow makes a strigoi let go
+    if (ctx.state.enemies.hold?.id === e.id) release(e, true);
     // a boss shrugs off most of a blow until it tires
     if (def.boss && e.mode !== 'tired') amount *= def.boss.guard;
     e.hp -= amount;
@@ -579,13 +884,7 @@ export function createEnemiesSystem(): System {
     }
     if (def.boss) return; // a boss never flinches
     if (e.hp <= 0) {
-      e.mode = 'dead';
-      e.timer = rules().corpseSeconds;
-      e.knock = null;
-      for (const d of def.drops)
-        if (ctx.rng.chance(d.chance)) dropOnGround(ctx, d.item, ctx.rng.int(d.min, d.max), { x: e.x + (ctx.rng.next() - 0.5) * 10, y: e.y - 1 + (ctx.rng.next() - 0.5) * 6 });
-      ctx.events.emit('enemyKilled', { id: e.id, enemy: e.type, x: e.x, y: e.y });
-      if (def.pack) routPack(e);
+      kill(e, def);
       return;
     }
     // a hurt wolf rouses its pack, and the leader howls
@@ -601,6 +900,17 @@ export function createEnemiesSystem(): System {
     }
   }
 
+  /** It falls: its drops on the ground; a pack whose leader fell runs. */
+  function kill(e: Enemy, def: EnemyDef): void {
+    e.mode = 'dead';
+    e.timer = rules().corpseSeconds;
+    e.knock = null;
+    for (const d of def.drops)
+      if (ctx.rng.chance(d.chance)) dropOnGround(ctx, d.item, ctx.rng.int(d.min, d.max), { x: e.x + (ctx.rng.next() - 0.5) * 10, y: e.y - 1 + (ctx.rng.next() - 0.5) * 6 });
+    ctx.events.emit('enemyKilled', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+    if (def.pack) routPack(e);
+  }
+
   // ------------------------------------------------------------------ behaviour
 
   function centre(e: Enemy, def: EnemyDef): Vec2 {
@@ -608,6 +918,8 @@ export function createEnemiesSystem(): System {
   }
 
   function move(e: Enemy, def: EnemyDef, map: GameMap, dx: number, dy: number): boolean {
+    // a creature of the night stops at the edge of the light it fears (backing off or fleeing, it may cross it)
+    if (def.night && e.mode !== 'recoil' && e.mode !== 'leave' && shunned(def, e.mapId, e.x + dx * 4, e.y + dy * 4) && !shunned(def, e.mapId, e.x, e.y)) return false;
     if (def.flies) {
       e.x += dx;
       e.y += dy;
@@ -642,6 +954,10 @@ export function createEnemiesSystem(): System {
     }
     if (e.mode !== 'idle' && e.mode !== 'wander' && e.mode !== 'leave' && e.mode !== 'dead') e.chase += dt;
     if (def.thief) return stepThief(e, def, def.thief, map, dt, dist, { x: -toPlayer.x, y: -toPlayer.y });
+    if (def.night) {
+      const r = nightStep(e, def, def.night, dt);
+      if (r !== undefined) return r;
+    }
     // a pack without its leader runs
     const lead = inPack(e) ? leaderOf(e) : undefined;
     if (e.leader !== undefined && !lead && e.mode !== 'dead' && e.mode !== 'leave') flee(e);
@@ -653,19 +969,78 @@ export function createEnemiesSystem(): System {
       return true;
     }
     const atk = attackOf(e, def);
+    // a boss with lamps puts one out now and then: into the mist, to come out beside it
+    const lamps = def.boss?.lamps;
+    if (lamps && e.fight && (e.mode === 'approach' || e.mode === 'recover')) {
+      e.snuffIn = (e.snuffIn ?? snuffDelay(def.boss!)) - dt;
+      if (e.snuffIn <= 0) {
+        e.snuffIn = snuffDelay(def.boss!);
+        const lit = arenaLamps(e.mapId, lamps, { x: e.homeX, y: e.homeY }).filter((o) => o.type === lamps.lit);
+        if (lit.length) {
+          e.lampTarget = lit[ctx.rng.int(0, lit.length - 1)]!.id;
+          intoMist(e, def);
+        }
+      }
+    }
+    // garlic keeps a strigoi off: it hovers out of reach
+    const warded = !!def.night?.garlic && isWarded(ctx, 'garlic');
+    if (warded && ctx.state.enemies.hold?.id === e.id) release(e, false);
 
     switch (e.mode) {
       case 'dead':
         return e.timer > 0;
       case 'calm':
-        return true;
+        // a ghost fades once its time is up; the bear stays
+        return !(def.boss?.fade && e.timer <= 0);
       case 'tired':
-        // panting: the moment to strike
+        // panting: the moment to strike (after it, one that can goes into the mist)
         if (e.timer <= 0) {
+          if (def.boss?.mist) {
+            intoMist(e, def);
+            break;
+          }
           e.mode = 'approach';
           chooseAttack(e, def);
         }
         break;
+      case 'mist':
+        if (e.timer <= 0) outOfMist(e, def, map);
+        break;
+      case 'call':
+        face(e, dx);
+        if (e.timer <= 0) {
+          callBats(e, def);
+          e.mode = 'approach';
+          chooseAttack(e, def);
+        }
+        break;
+      case 'recoil': {
+        // backs away from the farmer and his light; then it tries again
+        face(e, dx);
+        const sp = def.speed * 1.3 * dt;
+        if (!move(e, def, map, -toPlayer.x * sp, -toPlayer.y * sp)) move(e, def, map, -toPlayer.y * sp, toPlayer.x * sp);
+        if (e.timer <= 0) e.mode = 'approach';
+        break;
+      }
+      case 'hold': {
+        // the farmer is held fast and weakens until he breaks free or it lets go
+        const h = ctx.state.enemies.hold;
+        const g = def.grab;
+        if (!h || h.id !== e.id || !g) {
+          e.mode = 'recover';
+          e.timer = atk.recover;
+          break;
+        }
+        face(e, dx);
+        h.tick -= dt;
+        if (h.tick <= 0) {
+          h.tick += g.tick;
+          hurtPlayer(ctx, g.damage, e.type, me);
+          ctx.state.health.knock = null;
+        }
+        if (e.timer <= 0 && ctx.state.enemies.hold?.id === e.id) release(e, false);
+        break;
+      }
       case 'idle':
       case 'wander': {
         if (!fainted && lead && (e.angry || dist <= def.aggro * TILE)) {
@@ -679,6 +1054,7 @@ export function createEnemiesSystem(): System {
           if (def.boss) {
             e.fight = true;
             e.retryAt = { x: p.x, y: p.y };
+            e.snuffIn = snuffDelay(def.boss);
             ctx.events.emit('bossStarted', { id: e.id, enemy: e.type });
           } else {
             e.homeX = e.x;
@@ -728,6 +1104,12 @@ export function createEnemiesSystem(): System {
           calmDown(e, def);
           break;
         }
+        if (warded) {
+          // it will not touch him: it keeps a few steps away
+          if (dist < atk.range * 2.2) move(e, def, map, -toPlayer.x * def.speed * 0.6 * dt, -toPlayer.y * def.speed * 0.6 * dt);
+          else if (dist > atk.range * 3) move(e, def, map, toPlayer.x * def.speed * dt, toPlayer.y * def.speed * dt);
+          break;
+        }
         if (dist <= atk.range) {
           e.mode = 'windup';
           e.timer = atk.windup;
@@ -755,7 +1137,17 @@ export function createEnemiesSystem(): System {
         // the warning: it holds still; a sting or lunge keeps turning, a charge is already aimed
         if (atk.kind !== 'charge') e.dir = toPlayer;
         face(e, e.dir.x);
+        if (warded) {
+          e.mode = 'approach';
+          break;
+        }
         if (e.timer <= 0) {
+          // the pricolici never leaps into blessed light: it turns and runs
+          if (def.night?.flee && shunned(def, e.mapId, pc.x, pc.y + 10)) {
+            flee(e);
+            ctx.events.emit('enemyRecoiled', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+            break;
+          }
           e.mode = 'attack';
           e.timer = atk.active;
           ctx.events.emit('enemyAttack', { id: e.id, enemy: e.type, kind: atk.kind });
@@ -794,7 +1186,12 @@ export function createEnemiesSystem(): System {
           const progress = 1 - Math.max(0, e.timer) / atk.active;
           reachPoint = { x: me.x + e.dir.x * atk.range * progress, y: me.y + e.dir.y * atk.range * progress };
         }
-        if (Math.hypot(pc.x - reachPoint.x, pc.y - reachPoint.y) < def.radius + 7) hurtPlayer(ctx, hit, e.type, me, def.poison ?? 0);
+        if (Math.hypot(pc.x - reachPoint.x, pc.y - reachPoint.y) < def.radius + 7) {
+          // a grab holds the farmer instead of striking him
+          if (k === 'grab') {
+            if (grab(e, def)) break;
+          } else hurtPlayer(ctx, hit, e.type, me, def.poison ?? 0);
+        }
         if (e.timer <= 0) afterAttack(e, def, atk);
         break;
       }
@@ -864,10 +1261,14 @@ export function createEnemiesSystem(): System {
     id: 'enemies',
     init(c) {
       ctx = c;
-      ctx.state.enemies = { actors: [], nextId: 1, spawnIn: 2 };
+      ctx.state.enemies = { actors: [], nextId: 1, spawnIn: 2, hold: null };
       placed = -1;
       const morning = () => {
         thievesGone();
+        // at dawn the creatures of the night fall to dust
+        for (const e of ctx.state.enemies.actors)
+          if (e.mode !== 'dead' && ctx.content.enemies.byId.get(e.type)?.night?.crumble) ctx.events.emit('enemyCrumbled', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+        ctx.state.enemies.hold = null;
         ctx.state.enemies.actors = [];
         if (placed !== ctx.state.time.day) {
           placed = ctx.state.time.day;
@@ -877,6 +1278,7 @@ export function createEnemiesSystem(): System {
       ctx.events.on('dayStarted', morning);
       ctx.events.on('mapChanged', () => {
         thievesGone();
+        ctx.state.enemies.hold = null;
         ctx.state.enemies.actors = [];
         ctx.state.enemies.spawnIn = 2;
       });
@@ -943,10 +1345,36 @@ export function createEnemiesSystem(): System {
           const def = ctx.content.enemies.byId.get(e.type);
           if (!def?.boss || !e.fight || e.mapId !== p.mapId) continue;
           outcome.retry = true;
+          ctx.state.enemies.hold = null;
           if (e.retryAt) Object.assign(p, { x: e.retryAt.x, y: e.retryAt.y });
           endFight(e, def, true);
           return;
         }
+      });
+
+      // held by a strigoi: each press of attack or roll loosens its grip
+      ctx.commands.register('struggle', () => {
+        const st = ctx.state.enemies;
+        const h = st.hold;
+        if (!h) return reject('notHeld');
+        h.left--;
+        ctx.events.emit('grabStruggled', { id: h.id, left: Math.max(0, h.left) });
+        const e = st.actors.find((a) => a.id === h.id);
+        if (h.left <= 0) {
+          if (e) release(e, true);
+          else st.hold = null;
+        }
+        return OK;
+      });
+
+      // the lamps round a boss's arena: right click lights one
+      ctx.events.on('tileInteracted', ({ mapId, tile, outcome }) => {
+        if (outcome.handled) return;
+        const o = objectAt(ctx, mapId, tile);
+        const l = o && lampsOfType(o.type);
+        if (!o || !l || l.lit) return;
+        outcome.handled = true;
+        lightLamp(mapId, o, l.lamps);
       });
 
       ctx.commands.register('debugSpawnEnemy', ({ enemy, dx, dy }) => {
@@ -996,7 +1424,9 @@ export function createEnemiesSystem(): System {
         const far = !def.boss && Math.hypot(e.x - p.x, e.y - p.y) / TILE > r.despawnRadius;
         const calm = !def.boss && (e.mode === 'idle' || e.mode === 'wander');
         const late = calm && def.hours.length > 0 && !enemyAbout(def, c.state.time.minute) && Math.hypot(e.x - p.x, e.y - p.y) / TILE > r.spawnRadius[0];
-        if (!alive || far || late) {
+        // a boss of the night that is not fighting goes when its hours are over
+        const over = !!def.boss && !e.fight && e.mode !== 'calm' && def.hours.length > 0 && !enemyAbout(def, c.state.time.minute);
+        if (!alive || far || late || over) {
           if (alive && e.stolen) escapeThief(e);
           continue;
         }

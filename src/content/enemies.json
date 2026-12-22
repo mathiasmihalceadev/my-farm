@@ -443,6 +443,284 @@
         "dead": "poof",
         "eat": "laugh-right"
       }
+    },
+    {
+      "id": "enemy.strigoi",
+      "sprite": "enemy/strigoi",
+      "hp": 12,
+      "damage": 1,
+      "speed": 24,
+      "radius": 7,
+      "knockbackResist": 0.6,
+      "where": [
+        "village",
+        "cemetery",
+        "deep"
+      ],
+      "hours": [
+        [
+          1290,
+          1440
+        ],
+        [
+          0,
+          360
+        ]
+      ],
+      "weight": 0.6,
+      "minDistance": 70,
+      "maxNear": 2,
+      "chance": 0.5,
+      "aggro": 7,
+      "attack": {
+        "kind": "grab",
+        "windup": 0.9,
+        "active": 0.3,
+        "recover": 1.2,
+        "range": 22
+      },
+      "grab": {
+        "tick": 1.5,
+        "damage": 1,
+        "mashes": 6,
+        "seconds": 9
+      },
+      "night": {
+        "light": 0.55,
+        "recoil": 0.9,
+        "burn": 2.5,
+        "garlic": true,
+        "crumble": true
+      },
+      "drops": [
+        {
+          "item": "product.bone-dust",
+          "chance": 1,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item": "relic.ring",
+          "chance": 0.04
+        },
+        {
+          "item": "relic.coin",
+          "chance": 0.05
+        }
+      ],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "glide-right",
+        "windup": "attack-right",
+        "attack": "attack-right",
+        "hold": "attack-right",
+        "recoil": "recoil",
+        "hit": "hit",
+        "dead": "dust",
+        "dust": "dust"
+      }
+    },
+    {
+      "id": "enemy.pricolici",
+      "sprite": "enemy/pricolici",
+      "hp": 18,
+      "damage": 3,
+      "speed": 80,
+      "radius": 10,
+      "knockbackResist": 0.5,
+      "where": [
+        "deep"
+      ],
+      "hours": [
+        [
+          1290,
+          1440
+        ],
+        [
+          0,
+          360
+        ]
+      ],
+      "weight": 0.8,
+      "minDistance": 90,
+      "maxNear": 1,
+      "chance": 0.35,
+      "aggro": 9,
+      "attack": {
+        "kind": "charge",
+        "windup": 1.2,
+        "active": 0.5,
+        "recover": 1.0,
+        "range": 120,
+        "speed": 250
+      },
+      "night": {
+        "flee": true,
+        "moon": [
+          "full"
+        ]
+      },
+      "drops": [
+        {
+          "item": "product.black-pelt",
+          "chance": 1
+        },
+        {
+          "item": "pickup.heart",
+          "chance": 0.5
+        }
+      ],
+      "rows": {
+        "idle": "idle-right",
+        "walk": "prowl-right",
+        "flee": "prowl-right",
+        "windup": "idle-right",
+        "attack": "lunge-right",
+        "hit": "hit",
+        "dead": "dead"
+      }
+    },
+    {
+      "id": "enemy.bat",
+      "sprite": "enemy/bat",
+      "hp": 2,
+      "damage": 1,
+      "speed": 64,
+      "radius": 5,
+      "flies": true,
+      "weight": 0,
+      "aggro": 10,
+      "attack": {
+        "kind": "sting",
+        "windup": 0.45,
+        "active": 0.25,
+        "recover": 0.8,
+        "range": 16,
+        "speed": 150
+      },
+      "drops": [
+        {
+          "item": "pickup.heart",
+          "chance": 0.15
+        }
+      ],
+      "rows": {
+        "idle": "fly",
+        "walk": "fly",
+        "windup": "fly",
+        "attack": "dive",
+        "hit": "hit",
+        "dead": "dead"
+      }
+    },
+    {
+      "id": "enemy.strigoi-mayor",
+      "sprite": "enemy/strigoi-mayor",
+      "hp": 36,
+      "damage": 2,
+      "speed": 30,
+      "radius": 10,
+      "knockbackResist": 1,
+      "where": [],
+      "hours": [
+        [
+          1260,
+          1440
+        ],
+        [
+          0,
+          360
+        ]
+      ],
+      "weight": 0,
+      "aggro": 7,
+      "attack": {
+        "kind": "charge",
+        "windup": 0.9,
+        "active": 0.7,
+        "recover": 0.6,
+        "range": 110,
+        "speed": 170
+      },
+      "attacks": [
+        {
+          "kind": "strike",
+          "windup": 0.6,
+          "active": 0.25,
+          "recover": 0.5,
+          "range": 26,
+          "damage": 2,
+          "rows": {
+            "windup": "call",
+            "attack": "lunge-right"
+          }
+        }
+      ],
+      "boss": {
+        "place": "site.belfry",
+        "arena": 10,
+        "series": [
+          2,
+          3
+        ],
+        "tired": 3,
+        "guard": 0.35,
+        "reward": [
+          {
+            "item": "item.belltower-key",
+            "count": 1
+          }
+        ],
+        "money": 600,
+        "music": "music_boss_strigoi",
+        "lightOnly": 0.3,
+        "lamps": {
+          "object": "object.belfry-lamp",
+          "lit": "object.belfry-lamp-lit",
+          "count": 4,
+          "radius": 5,
+          "cost": [
+            {
+              "item": "item.candle",
+              "count": 1
+            }
+          ],
+          "snuff": [
+            14,
+            22
+          ]
+        },
+        "mist": {
+          "seconds": 2.2
+        },
+        "call": {
+          "enemy": "enemy.bat",
+          "count": 3,
+          "chance": 0.5,
+          "seconds": 1.2
+        },
+        "fade": 3
+      },
+      "drops": [
+        {
+          "item": "product.bone-dust",
+          "chance": 1,
+          "min": 3,
+          "max": 4
+        }
+      ],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "glide-right",
+        "windup": "lunge-right",
+        "attack": "lunge-right",
+        "hit": "hit",
+        "tired": "tired",
+        "calm": "calm",
+        "dead": "fade",
+        "mist": "mist",
+        "call": "call"
+      }
     }
   ],
   "nests": [

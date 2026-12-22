@@ -23,6 +23,8 @@ export const BalanceSchema = z.object({
     seasons: z.number().int().positive(),
     daysPerSeason: z.number().int().positive(),
     debugTimeScales: z.array(z.number().positive()).min(1),
+    /** v0.4: days in one round of the moon's phases (new, waxing, full on the middle day, waning). */
+    moonDays: z.number().int().min(1).default(8),
   }),
   player: z.object({
     speed: z.number().positive(),
@@ -143,6 +145,9 @@ export const ObjectDefSchema = z.object({
   waterSource: z.boolean().optional(),
   /** The sprite has a `<sprite>.light.png` glow layer drawn at night. */
   light: z.boolean().optional(),
+  /** v0.4: tiles its light reaches in the simulation (else folklore.json `light.defaultRadius`); blessed light (a troiță). */
+  lightRadius: z.number().positive().optional(),
+  lightBlessed: z.boolean().optional(),
   /** false: the footprint (collision box) marks the tile as occupied but does not block movement. */
   solid: z.boolean().default(true),
   /** The sprite is a sheet of `frames` frames of `size`, left to right (fence connections, gate states, chest lid). */
@@ -196,6 +201,8 @@ export const ItemDefSchema = z.object({
   cures: z.array(z.enum(['poison'])).optional(),
   /** What carrying it lets the farmer do (gear, v0.4): wade = walk through the swamp. */
   lets: z.array(z.enum(['wade'])).optional(),
+  /** v0.4: carried, it lights the farmer (a lantern): tiles reached, brightness at its heart, blessed light. */
+  light: z.object({ radius: z.number().positive(), level: z.number().min(0).max(1), blessed: z.boolean().default(false) }).optional(),
   tool: z
     .object({
       animation: z.string().regex(/^[a-z]+$/),
@@ -984,9 +991,10 @@ export type SpotsDef = z.infer<typeof SpotsSchema>;
 const enemyAttack = z.object({
   /**
    * charge: runs straight at where the player was; strike: lunges from where it is; sting: darts in from
-   * close; swipe: rears up, then strikes everything in front of it within `range`.
+   * close; swipe: rears up, then strikes everything in front of it within `range`; grab (v0.4, the strigoi):
+   * reaches out like a strike and, if it gets the farmer, holds him (see the enemy's `grab`).
    */
-  kind: z.enum(['charge', 'strike', 'sting', 'swipe']),
+  kind: z.enum(['charge', 'strike', 'sting', 'swipe', 'grab']),
   /** Seconds of warning (it flashes), of the attack itself, and of rest after. */
   windup: z.number().positive(),
   active: z.number().positive(),
@@ -1030,7 +1038,7 @@ export const EnemiesSchema = z.object({
       knockbackResist: z.number().min(0).max(1).default(0),
       flies: z.boolean().optional(),
       /** Where and when it appears on its own (weight 0: only from a nest). */
-      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing', 'swamp'])).default([]),
+      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing', 'swamp', 'village', 'cemetery'])).default([]),
       hours: z.array(minutePair).default([]),
       weight: z.number().min(0),
       /** Tiles from the region's way in before it appears (danger grows the deeper you go). */
@@ -1060,8 +1068,55 @@ export const EnemiesSchema = z.object({
           tired: z.number().positive(),
           guard: z.number().min(0).max(1),
           reward: z.array(z.object({ item: itemId, count: z.number().int().positive() })).default([]),
+          /** v0.4 stage 4: money given when beaten; music played through the fight. */
+          money: z.number().int().min(0).default(0),
+          music: soundKey.optional(),
+          /** Only a blow struck while it stands in light of at least this level (lamps, fires; not the farmer's lantern) hurts it. */
+          lightOnly: z.number().min(0).max(1).optional(),
+          /**
+           * Lamps round its arena (`count` of `object`, `radius` tiles from where it waits), set up with it.
+           * Right click lights one (`lit`): free with a lantern, else `cost`. Every `snuff` seconds it puts one out.
+           */
+          lamps: z
+            .object({
+              object: objectId,
+              lit: objectId,
+              count: z.number().int().positive(),
+              radius: z.number().positive(),
+              cost: z.array(z.object({ item: itemId, count: z.number().int().positive() })).default([]),
+              snuff: z.tuple([z.number().positive(), z.number().positive()]),
+            })
+            .optional(),
+          /** After resting it vanishes into mist for `seconds` and comes back elsewhere in the dark of its arena. */
+          mist: z.object({ seconds: z.number().positive() }).optional(),
+          /** Before a series it may (`chance`) call `count` of `enemy` (bats), taking `seconds`; no more than `count` about. */
+          call: z.object({ enemy: id('enemy'), count: z.number().int().positive(), chance: z.number().min(0).max(1), seconds: z.number().positive() }).optional(),
+          /** Beaten, it stays calm this long, then fades away (a ghost); none: it stays (the bear). */
+          fade: z.number().positive().optional(),
         })
         .optional(),
+      /**
+       * v0.4 stage 4: creatures of the night. `light`: it will not step where the light is at least this
+       * bright and backs off (`recoil` s) when caught in it; in blessed light it `burn`s (hp/s, a strigoi) or
+       * flees and never leaps into it (`flee`, the pricolici). `garlic`: keeps off a farmer protected by garlic.
+       * `crumble`: by daylight or when its hours are over it falls to dust. `moon`: only at these phases.
+       */
+      night: z
+        .object({
+          light: z.number().min(0).max(1).optional(),
+          recoil: z.number().positive().default(0.8),
+          burn: z.number().min(0).default(0),
+          flee: z.boolean().default(false),
+          garlic: z.boolean().default(false),
+          crumble: z.boolean().default(false),
+          moon: z.array(z.enum(['new', 'waxing-crescent', 'first-quarter', 'waxing-gibbous', 'full', 'waning-gibbous', 'last-quarter', 'waning-crescent'])).optional(),
+        })
+        .optional(),
+      /**
+       * The strigoi's hold (attack kind `grab`): the farmer cannot move and loses `damage` half-hearts every
+       * `tick` s until he struggles free (`mashes` presses of attack or roll), or `seconds` pass.
+       */
+      grab: z.object({ tick: z.number().positive(), damage: z.number().int().positive(), mashes: z.number().int().positive(), seconds: z.number().positive() }).optional(),
       /**
        * A pack leader (v0.4, wolves): it comes with `size` of `member` around it. Roused, the pack
        * circles the farmer `circle` px away (inner, outer edge) going round at `orbit` rad/s, and every
@@ -1116,6 +1171,12 @@ export const EnemiesSchema = z.object({
         /** Noticing the farmer (a leader's howl), and running away (a fleeing wolf, a thief). */
         alert: z.string().optional(),
         flee: z.string().optional(),
+        /** v0.4 stage 4: backing off from light, holding the farmer, gone into mist, calling, falling to dust. */
+        recoil: z.string().optional(),
+        hold: z.string().optional(),
+        mist: z.string().optional(),
+        call: z.string().optional(),
+        dust: z.string().optional(),
       }),
     }),
   ),
@@ -1160,6 +1221,29 @@ export const StorySchema = z.object({
   pages: z.array(z.object({ id: itemId, sketch: z.string().regex(/^[a-z0-9-]+$/) })).min(1),
 });
 export type StoryDef = z.infer<typeof StorySchema>;
+
+/**
+ * Folklore (folklore.json, v0.4 stage 4): light in the simulation, the troiță's blessing and garlic.
+ */
+export const FolkloreSchema = z.object({
+  light: z
+    .object({
+      /** Tiles reached by an object with `light` and no `lightRadius`. */
+      defaultRadius: z.number().positive().default(3),
+      /** Blessed light counts where it is at least this bright. */
+      blessedMin: z.number().min(0).max(1).default(0.15),
+    })
+    .default({ defaultRadius: 3, blessedMin: 0.15 }),
+  /** Right click on a wayside cross: from `fromMinute` it shields the farmer (`shield` hits) until morning; a lantern carried there is blessed. */
+  blessing: z
+    .object({ fromMinute: minute.default(1080), shield: z.number().int().min(0).default(1), lantern: z.array(z.tuple([itemId, itemId])).default([]) })
+    .default({ fromMinute: 1080, shield: 1, lantern: [] }),
+  /** Eaten, these keep the strigoi off for some game minutes. */
+  garlic: z.array(z.object({ item: itemId, minutes: z.number().int().positive() })).default([]),
+  /** Developer menu: the blessed lantern, candles, garlic. */
+  debugKit: z.array(z.object({ item: itemId, count: z.number().int().positive() })).default([]),
+});
+export type FolkloreDef = z.infer<typeof FolkloreSchema>;
 
 export type EnemyDef = z.infer<typeof EnemiesSchema>['enemies'][number];
 export type NestDef = z.infer<typeof EnemiesSchema>['nests'][number];
@@ -1242,4 +1326,5 @@ export interface Content {
   enemies: { rules: z.infer<typeof EnemiesSchema>['rules']; byId: ReadonlyMap<string, EnemyDef>; nests: readonly NestDef[] };
   story: StoryDef;
   spots: SpotsDef;
+  folklore: FolkloreDef;
 }

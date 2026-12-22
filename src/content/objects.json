@@ -2,6 +2,7 @@
   "objects": [
     {
       "id": "object.house",
+      "lightRadius": 4,
       "sprite": "house",
       "size": [
         96,
@@ -568,6 +569,7 @@
     },
     {
       "id": "object.lantern-small",
+      "lightRadius": 3,
       "sprite": "decor/lantern-small",
       "size": [
         16,
@@ -584,6 +586,7 @@
     },
     {
       "id": "object.lantern-post",
+      "lightRadius": 5,
       "sprite": "decor/lantern-post",
       "size": [
         16,
@@ -604,6 +607,7 @@
     },
     {
       "id": "object.lantern-street",
+      "lightRadius": 6,
       "sprite": "decor/lantern-street",
       "size": [
         16,
@@ -1807,6 +1811,7 @@
     },
     {
       "id": "object.campfire-lit",
+      "lightRadius": 5,
       "sprite": "cooking/campfire-lit",
       "size": [
         32,
@@ -1847,6 +1852,7 @@
     },
     {
       "id": "object.oven-lit",
+      "lightRadius": 3,
       "sprite": "cooking/oven-lit",
       "size": [
         32,
@@ -1910,6 +1916,7 @@
     },
     {
       "id": "object.furnace-lit",
+      "lightRadius": 3,
       "sprite": "cave/furnace-lit",
       "size": [
         32,
@@ -1987,6 +1994,7 @@
     },
     {
       "id": "object.lantern-iron",
+      "lightRadius": 4.5,
       "sprite": "decor/lantern-iron",
       "size": [
         16,
@@ -2083,6 +2091,8 @@
     },
     {
       "id": "object.troita",
+      "lightBlessed": true,
+      "lightRadius": 4,
       "sprite": "places/troita",
       "size": [
         32,
@@ -2213,6 +2223,7 @@
     },
     {
       "id": "object.fairy-ring",
+      "lightRadius": 2.5,
       "sprite": "places/fairy-ring",
       "size": [
         48,
@@ -2404,6 +2415,7 @@
     },
     {
       "id": "object.crystal-1",
+      "lightRadius": 2,
       "sprite": "cave/crystal-1",
       "size": [
         16,
@@ -2419,6 +2431,7 @@
     },
     {
       "id": "object.crystal-2",
+      "lightRadius": 2,
       "sprite": "cave/crystal-2",
       "size": [
         16,
@@ -2490,6 +2503,7 @@
     },
     {
       "id": "object.glow-mushrooms",
+      "lightRadius": 1.5,
       "sprite": "cave/glow-mushrooms",
       "size": [
         16,
@@ -2989,6 +3003,62 @@
         "h": 16
       },
       "solid": false
+    },
+    {
+      "id": "object.belfry-lamp",
+      "sprite": "places/belfry-lamp",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -6,
+        "y": -12,
+        "w": 12,
+        "h": 12
+      },
+      "shadow": [
+        10,
+        4
+      ]
+    },
+    {
+      "id": "object.belfry-lamp-lit",
+      "sprite": "places/belfry-lamp-lit",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -6,
+        "y": -12,
+        "w": 12,
+        "h": 12
+      },
+      "shadow": [
+        10,
+        4
+      ],
+      "light": true,
+      "lightRadius": 4
+    },
+    {
+      "id": "object.church",
+      "sprite": "places/church",
+      "size": [
+        96,
+        128
+      ],
+      "collision": {
+        "x": -44,
+        "y": -56,
+        "w": 88,
+        "h": 56
+      },
+      "shadow": [
+        100,
+        10
+      ]
     }
   ]
 }
