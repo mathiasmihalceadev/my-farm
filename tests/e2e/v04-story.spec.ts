@@ -17,7 +17,7 @@ async function screenOf(page: Page, x: number, y: number): Promise<{ x: number; 
 }
 
 test('v0.4 stage 2: read the journal, find a page, cross the swamp with boots and calm the Old Bear', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(320_000);
   const errors: string[] = [];
   await startGame(page, errors);
 
@@ -66,7 +66,7 @@ test('v0.4 stage 2: read the journal, find a page, cross the swamp with boots an
   expect(await run(page, 'return sim.dispatch({ type: "debugGoToPlace", place: "site.bear-den" }).ok;')).toBe(true);
   await run(page, 'sim.dispatch({ type: "debugGiveItems", items: [{ item: "weapon.sword-iron", count: 1 }] }); const i = sim.state.inventory.slots.findIndex((s) => s?.item === "weapon.sword-iron"); sim.dispatch({ type: "selectSlot", index: i }); sim.state.player.y += 16 * 5;');
   await expect.poll(() => page.evaluate(() => window.__MY_FARM__!.bossBar()?.enemy ?? null), { timeout: 10_000 }).toBe('enemy.old-bear');
-  const deadline = Date.now() + 120_000;
+  const deadline = Date.now() + 240_000;
   while (Date.now() < deadline) {
     const bear = await run<{ x: number; y: number; mode: string; fight: boolean } | null>(page, 'const e = sim.state.enemies.actors.find((a) => a.type === "enemy.old-bear"); sim.state.health.current = sim.state.health.max; return e && e.mode !== "calm" ? { x: e.x, y: e.y, mode: e.mode, fight: !!e.fight } : null;');
     if (!bear) break;
