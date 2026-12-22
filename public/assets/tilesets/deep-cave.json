@@ -1,0 +1,129 @@
+{
+ "type": "tileset",
+ "version": "1.10",
+ "tiledversion": "1.11.0",
+ "name": "deep-cave",
+ "image": "deep-cave.png",
+ "imagewidth": 128,
+ "imageheight": 32,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "margin": 0,
+ "spacing": 0,
+ "columns": 8,
+ "tilecount": 16,
+ "tiles": [
+  {
+   "id": 0,
+   "type": "deep-floor",
+   "properties": []
+  },
+  {
+   "id": 1,
+   "type": "deep-floor-2",
+   "properties": []
+  },
+  {
+   "id": 2,
+   "type": "deep-floor-wet",
+   "properties": []
+  },
+  {
+   "id": 3,
+   "type": "deep-water",
+   "properties": [
+    {
+     "name": "water",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "deep-water@1",
+   "properties": [
+    {
+     "name": "water",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "deep-wall",
+   "properties": [
+    {
+     "name": "collision",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "type": "deep-wall-face",
+   "properties": [
+    {
+     "name": "collision",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "type": "deep-wall-drip",
+   "properties": [
+    {
+     "name": "collision",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "type": "deep-shore-e",
+   "properties": []
+  },
+  {
+   "id": 9,
+   "type": "deep-shore-w",
+   "properties": []
+  },
+  {
+   "id": 10,
+   "type": "deep-shore-n",
+   "properties": []
+  },
+  {
+   "id": 11,
+   "type": "deep-shore-s",
+   "properties": []
+  },
+  {
+   "id": 12,
+   "type": "deep-chasm",
+   "properties": [
+    {
+     "name": "collision",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "type": "deep-bridge",
+   "properties": [
+    {
+     "name": "path",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  }
+ ]
+}
