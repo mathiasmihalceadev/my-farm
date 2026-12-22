@@ -9,6 +9,7 @@
     "prowl-right",
     "lunge-right",
     "hit",
-    "dead"
+    "dead",
+    "change"
   ]
 }

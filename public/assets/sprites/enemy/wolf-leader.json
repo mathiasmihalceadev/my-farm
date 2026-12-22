@@ -3,6 +3,9 @@
     40,
     28
   ],
+  "fps": {
+    "tool": 8
+  },
   "mirrorLeft": true,
   "rows": [
     "idle-down",
@@ -14,6 +17,8 @@
     "crouch-right",
     "leap-right",
     "hit",
-    "dead"
+    "dead",
+    "run-down",
+    "trot-down"
   ]
 }

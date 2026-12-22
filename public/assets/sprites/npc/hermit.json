@@ -13,6 +13,8 @@
     "idle-right",
     "walk-down",
     "walk-up",
-    "walk-right"
+    "walk-right",
+    "sit",
+    "pray"
   ]
 }
