@@ -395,6 +395,17 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   for (const s of species.values()) {
     if (s.drop) needItem('wildlife.json', s.drop);
     for (const [a, b] of s.hours) if (b <= a || b > 1440) throw new ContentError(`wildlife.json: ${s.id} has a bad hour window ${a}-${b}`);
+    for (const l of s.hunt?.loot ?? []) {
+      needItem('wildlife.json', l.item);
+      if (l.max < l.min) throw new ContentError(`wildlife.json: ${s.id} loot ${l.item} has max below min`);
+    }
+  }
+  // Hunting: the forester exists, the debug game is game.
+  const hunting = wildFile.rules.hunting;
+  if (hunting) {
+    if (!npcs.has(hunting.overhunt.npc)) throw new ContentError(`wildlife.json: hunting.overhunt.npc ${hunting.overhunt.npc} is not a person`);
+    if (!species.get(hunting.debug.species)?.hunt) throw new ContentError(`wildlife.json: hunting.debug.species ${hunting.debug.species} cannot be hunted`);
+    for (const i of hunting.debug.items) needItem('wildlife.json', i.item);
   }
   // Weapons and enemies: their items, objects and ammo exist.
   const weaponsFile = parse('weapons.json', WeaponsSchema, raw.weapons);

@@ -11,6 +11,8 @@ export interface GameHook {
   /** Current language. */
   lang: () => string;
   hud: () => { clock: string; day: string; weather: string };
+  /** The HUD wind vane: where the wind blows from (`n`, `ne`, ...), null when it is hidden (no game here). */
+  wind: () => string | null;
   dialogOpen: () => boolean;
   inventoryOpen: () => boolean;
   shopOpen: () => boolean;

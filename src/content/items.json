@@ -1213,6 +1213,49 @@
       "id": "product.wolf-fang",
       "category": "product",
       "sellPrice": 45
+    },
+    {
+      "id": "food.venison",
+      "category": "food",
+      "energy": 12,
+      "health": 1,
+      "sellPrice": 80
+    },
+    {
+      "id": "food.hare-meat",
+      "category": "food",
+      "energy": 8,
+      "health": 1,
+      "sellPrice": 45
+    },
+    {
+      "id": "product.deer-hide",
+      "category": "product",
+      "sellPrice": 160
+    },
+    {
+      "id": "product.hare-pelt",
+      "category": "product",
+      "sellPrice": 70
+    },
+    {
+      "id": "product.antlers",
+      "category": "product",
+      "sellPrice": 200
+    },
+    {
+      "id": "dish.venison-stew",
+      "category": "food",
+      "energy": 120,
+      "health": 12,
+      "sellPrice": 320
+    },
+    {
+      "id": "dish.roast-hare",
+      "category": "food",
+      "energy": 70,
+      "health": 6,
+      "sellPrice": 150
     }
   ]
 }

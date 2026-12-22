@@ -19,6 +19,7 @@
     "runMultiplier": 1.3,
     "runEnergyCost": 1,
     "runEnergyEverySeconds": 2,
+    "sneakMultiplier": 0.5,
     "collider": {
       "w": 10,
       "h": 6

@@ -14,7 +14,53 @@
     "startleRadius": 3,
     "startleRadiusRunning": 6,
     "fleeSeconds": 3,
-    "dropChance": 0.3
+    "dropChance": 0.3,
+    "hunting": {
+      "detect": {
+        "run": 2.0,
+        "walk": 1.0,
+        "sneak": 0.45,
+        "upwind": 1.6,
+        "downwind": 0.6,
+        "across": 1.0,
+        "windCone": 0.5,
+        "night": 0.7,
+        "nightFrom": 1260,
+        "nightTo": 300
+      },
+      "wind": {
+        "shiftChance": 0.5,
+        "shiftMinute": 780
+      },
+      "aimedRange": 6,
+      "aimedMultiplier": 2,
+      "whizRadius": 1.5,
+      "cooldown": {
+        "radius": 24,
+        "days": 3
+      },
+      "overhunt": {
+        "npc": "npc.forester",
+        "kills": 3,
+        "days": 5,
+        "radius": 40,
+        "friendship": 10
+      },
+      "debug": {
+        "items": [
+          {
+            "item": "weapon.bow",
+            "count": 1
+          },
+          {
+            "item": "item.arrow",
+            "count": 30
+          }
+        ],
+        "species": "wild.hare",
+        "distance": 96
+      }
+    }
   },
   "species": [
     {
@@ -41,7 +87,35 @@
         "idle": "idle-down",
         "walk": "walk-right",
         "run": "run-right",
-        "eat": "eat-right"
+        "eat": "eat-right",
+        "hit": "hit",
+        "ko": "ko"
+      },
+      "notice": 5,
+      "hunt": {
+        "hp": 6,
+        "loot": [
+          {
+            "item": "food.venison",
+            "chance": 1,
+            "min": 2,
+            "max": 3
+          },
+          {
+            "item": "product.deer-hide",
+            "chance": 1,
+            "min": 1,
+            "max": 1
+          },
+          {
+            "item": "product.antlers",
+            "chance": 0.5,
+            "min": 1,
+            "max": 1
+          }
+        ],
+        "koSeconds": 3,
+        "radius": 10
       }
     },
     {
@@ -91,7 +165,29 @@
         "idle": "idle-down",
         "walk": "hop-right",
         "run": "run-right",
-        "eat": "eat-right"
+        "eat": "eat-right",
+        "hit": "hit",
+        "ko": "ko"
+      },
+      "notice": 3.5,
+      "hunt": {
+        "hp": 3,
+        "loot": [
+          {
+            "item": "food.hare-meat",
+            "chance": 1,
+            "min": 1,
+            "max": 1
+          },
+          {
+            "item": "product.hare-pelt",
+            "chance": 1,
+            "min": 1,
+            "max": 1
+          }
+        ],
+        "koSeconds": 3,
+        "radius": 6
       }
     },
     {
