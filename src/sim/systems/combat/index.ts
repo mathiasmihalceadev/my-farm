@@ -98,7 +98,7 @@ export function createCombatSystem(): System {
     if (ctx.state.tools?.action || ctx.state.fishing?.action) return 'busy';
     if (ctx.state.health && ctx.state.health.current <= 0) return 'fainted';
     // held by a strigoi: presses go to `struggle`
-    if (ctx.state.enemies?.hold) return 'held';
+    if (ctx.state.enemies?.hold || ctx.state.heart?.dance) return 'held';
     return null;
   }
 

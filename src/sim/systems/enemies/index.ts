@@ -1,4 +1,4 @@
-import type { EnemyDef, NestDef } from '../../../content';
+import type { Content, EnemyDef, NestDef } from '../../../content';
 import type { SimContext, System } from '../../core/system';
 import { OK, reject, type Vec2 } from '../../core/types';
 import { changeMoney } from '../economy';
@@ -33,7 +33,9 @@ export type EnemyMode =
   | 'recoil'
   | 'hold'
   | 'mist'
-  | 'call';
+  | 'call'
+  // v0.4 stage 6: a boss changing into its next phase (nothing touches it)
+  | 'phase';
 
 type AttackDef = EnemyDef['attack'];
 type PackDef = NonNullable<EnemyDef['pack']>;
@@ -93,6 +95,10 @@ export interface Enemy {
   burnShown?: number;
   /** Seconds until the next "only in light" notice may come. */
   wardShown?: number;
+  /** v0.4 stage 6. A boss's phase (0: the first; its `boss.phases` in order after it). */
+  phase?: number;
+  /** Roots: where they will burst (px), shown while it winds up. */
+  marks?: Vec2[] | undefined;
 }
 
 /** The farmer held by a strigoi: by whom, presses still needed to break free, seconds to the next drain. */
@@ -168,6 +174,8 @@ declare module '../../core/types' {
     lampLit: { mapId: string; objectId: number; x: number; y: number };
     lampSnuffed: { mapId: string; objectId: number; x: number; y: number };
     lampNeedsLight: { mapId: string; objectId: number };
+    /** v0.4 stage 6: a boss changed into its next phase (1 = the first of `boss.phases`). */
+    bossPhase: { id: number; enemy: string; phase: number; x: number; y: number };
   }
 }
 
@@ -180,6 +188,67 @@ declare module '../world' {
 }
 
 const TILE = 16;
+
+/** An enemy's entry as it fights now: a boss in a later phase takes what that phase changes (made once per phase). */
+const phased = new WeakMap<EnemyDef, EnemyDef[]>();
+export function enemyDefOf(content: Content, e: Pick<Enemy, 'type' | 'phase'>): EnemyDef | undefined {
+  const base = content.enemies.byId.get(e.type);
+  const k = e.phase ?? 0;
+  const phases = base?.boss?.phases;
+  if (!base || !k || !phases?.length) return base;
+  let list = phased.get(base);
+  if (!list) phased.set(base, (list = []));
+  const ph = phases[Math.min(k, phases.length) - 1]!;
+  return (list[k] ??= {
+    ...base,
+    sprite: ph.sprite ?? base.sprite,
+    radius: ph.radius ?? base.radius,
+    speed: ph.speed ?? base.speed,
+    attack: ph.attack ?? base.attack,
+    attacks: ph.attacks ?? base.attacks,
+    rows: { ...base.rows, ...(ph.rows ?? {}) } as EnemyDef['rows'],
+    boss: { ...base.boss!, series: ph.series ?? base.boss!.series, tired: ph.tired ?? base.boss!.tired, call: ph.call ?? base.boss!.call },
+  });
+}
+
+/**
+ * How an enemy looks now (the view draws this): a boss in a later phase its phase's sheet; one at peace its
+ * `peace` sheet, kneeling, then walking away.
+ */
+export function enemyLook(content: Content, e: Enemy): { sprite: string; rows: EnemyDef['rows'] } | null {
+  const def = enemyDefOf(content, e);
+  if (!def) return null;
+  const pz = def.boss?.peace;
+  if (pz && e.mode === 'calm') {
+    const leaving = !!def.boss?.fade && e.timer < def.boss.fade - pz.kneel;
+    const row = leaving ? 'leave' : 'kneel';
+    return { sprite: pz.sprite, rows: { ...def.rows, idle: row, calm: row, dead: 'leave' } };
+  }
+  return { sprite: def.sprite, rows: def.rows };
+}
+
+/** Where roots will burst (px): a line through the farmer's feet from the boss, or a ring round them. */
+export function rootMarks(atk: EnemyDef['attack'], from: Vec2, feet: Vec2): Vec2[] {
+  const n = atk.count ?? 5;
+  const sp = atk.spacing ?? 16;
+  const out: Vec2[] = [];
+  if (atk.pattern === 'ring') {
+    out.push({ ...feet });
+    for (let i = 0; i < n - 1; i++) {
+      const a = (i / (n - 1)) * Math.PI * 2 + 0.3;
+      out.push({ x: feet.x + Math.cos(a) * sp, y: feet.y + Math.sin(a) * sp * 0.8 });
+    }
+    return out;
+  }
+  const dx = feet.x - from.x;
+  const dy = feet.y - from.y;
+  const d = Math.hypot(dx, dy) || 1;
+  for (let i = 0; i < n; i++) {
+    const t = d + (i - (n - 1) / 2) * sp;
+    if (t >= 14) out.push({ x: from.x + (dx / d) * t, y: from.y + (dy / d) * t });
+  }
+  return out;
+}
 
 export function enemyAbout(def: EnemyDef, minute: number): boolean {
   const m = ((minute % 1440) + 1440) % 1440;
@@ -528,7 +597,7 @@ export function createEnemiesSystem(): System {
 
   /** Back to its den with full strength, the fight off. */
   function resetBoss(e: Enemy, def: EnemyDef): void {
-    Object.assign(e, { x: e.homeX, y: e.homeY, hp: def.hp, mode: 'idle', timer: 1, angry: false, fight: false, knock: null, chase: 0, series: seriesOf(def), retryAt: undefined, lampTarget: undefined });
+    Object.assign(e, { x: e.homeX, y: e.homeY, hp: def.hp, mode: 'idle', timer: 1, angry: false, fight: false, knock: null, chase: 0, series: seriesOf(def), retryAt: undefined, lampTarget: undefined, phase: 0, marks: undefined });
     // its bats go, its lamps go out
     dismissCalled(e);
     putOutLamps(e, def);
@@ -590,8 +659,7 @@ export function createEnemiesSystem(): System {
     ctx.events.emit('bossAppeared', { id: e.id, enemy: e.type, x: e.x, y: e.y });
     // before its next series it may call its bats
     const c = b.call;
-    const about = ctx.state.enemies.actors.filter((a) => a.summoner === e.id && a.mode !== 'dead').length;
-    if (c && about < c.count && ctx.rng.chance(c.chance)) {
+    if (c && callRoom(e, c).some((k) => k.n > 0) && ctx.rng.chance(c.chance)) {
       e.mode = 'call';
       e.timer = c.seconds;
       return;
@@ -602,17 +670,41 @@ export function createEnemiesSystem(): System {
 
   function callBats(e: Enemy, def: EnemyDef): void {
     const c = def.boss?.call;
-    const bat = c && ctx.content.enemies.byId.get(c.enemy);
-    if (!c || !bat) return;
-    const about = ctx.state.enemies.actors.filter((a) => a.summoner === e.id && a.mode !== 'dead').length;
-    const n = Math.max(0, c.count - about);
-    for (let i = 0; i < n; i++) {
-      const a = (i / Math.max(1, n)) * Math.PI * 2;
-      const b = spawn(bat, e.mapId, e.x + Math.cos(a) * 14, e.y - 10 + Math.sin(a) * 8, { summoner: e.id, angry: true });
-      b.mode = 'alert';
-      b.timer = 0.3 + i * 0.15;
+    if (!c) return;
+    let total = 0;
+    for (const { enemy, n } of callRoom(e, c)) {
+      const kind = ctx.content.enemies.byId.get(enemy);
+      if (!kind) continue;
+      for (let i = 0; i < n; i++) {
+        const a = ((total + i) / Math.max(1, n + total + 1)) * Math.PI * 2;
+        const b = spawn(kind, e.mapId, e.x + Math.cos(a) * 14, e.y - (kind.flies ? 10 : 0) + Math.sin(a) * 8, { summoner: e.id, angry: true });
+        // a thief sneaks up on its own; the rest come at once
+        b.mode = kind.thief ? 'idle' : 'alert';
+        b.timer = 0.3 + i * 0.15;
+      }
+      total += n;
     }
-    ctx.events.emit('bossCalled', { id: e.id, enemy: e.type, count: n });
+    ctx.events.emit('bossCalled', { id: e.id, enemy: e.type, count: total });
+  }
+
+  /** A boss whose health fell past its next phase's share stops to change (v0.4 stage 6). */
+  function nextPhase(e: Enemy): void {
+    const base = ctx.content.enemies.byId.get(e.type);
+    const phases = base?.boss?.phases ?? [];
+    if (!base || !phases.length || e.hp <= 0) return;
+    let k = e.phase ?? 0;
+    while (k < phases.length && e.hp / base.hp <= phases[k]!.below) k++;
+    if (k === (e.phase ?? 0)) return;
+    e.phase = k;
+    const def = enemyDefOf(ctx.content, e)!;
+    Object.assign(e, { mode: 'phase', timer: phases[k - 1]!.transition, marks: undefined, knock: null, series: seriesOf(def), attackIx: -1 });
+    ctx.events.emit('bossPhase', { id: e.id, enemy: e.type, phase: k, x: e.x, y: e.y });
+  }
+
+  /** How many more a boss may call now: what its call allows of each kind, less those still about. */
+  function callRoom(boss: Enemy, c: NonNullable<BossDef['call']>): { enemy: string; n: number }[] {
+    const about = (type: string) => ctx.state.enemies.actors.filter((a) => a.summoner === boss.id && a.type === type && a.mode !== 'dead').length;
+    return [{ enemy: c.enemy, count: c.count }, ...c.also].map((k) => ({ enemy: k.enemy, n: Math.max(0, k.count - about(k.enemy)) }));
   }
 
   function endFight(e: Enemy, def: EnemyDef, retry: boolean): void {
@@ -861,7 +953,7 @@ export function createEnemiesSystem(): System {
   // ------------------------------------------------------------------ damage
 
   function damage(e: Enemy, amount: number, from: Vec2, knockback: number): void {
-    const def = ctx.content.enemies.byId.get(e.type);
+    const def = enemyDefOf(ctx.content, e);
     if (!def || e.mode === 'dead' || e.mode === 'calm') return;
     // a thief is caught by any blow
     if (def.thief) {
@@ -869,8 +961,8 @@ export function createEnemiesSystem(): System {
       catchThief(e, def.thief);
       return;
     }
-    // in mist nothing touches it; a boss that only light can hurt shrugs off a blow struck in the dark
-    if (e.mode === 'mist') return;
+    // in mist (or changing into its next phase) nothing touches it; a boss that only light can hurt shrugs off a blow struck in the dark
+    if (e.mode === 'mist' || e.mode === 'phase') return;
     if (def.boss?.lightOnly !== undefined && lightAt(ctx, e.mapId, e.x, e.y - def.radius, { carried: false }).level < def.boss.lightOnly) {
       if ((e.wardShown ?? 0) <= 0) {
         e.wardShown = 3;
@@ -894,7 +986,10 @@ export function createEnemiesSystem(): System {
       calmBoss(e, def);
       return;
     }
-    if (def.boss) return; // a boss never flinches
+    if (def.boss) {
+      nextPhase(e);
+      return; // a boss never flinches
+    }
     if (e.hp <= 0) {
       kill(e, def);
       return;
@@ -1001,14 +1096,46 @@ export function createEnemiesSystem(): System {
     switch (e.mode) {
       case 'dead':
         return e.timer > 0;
-      case 'calm':
+      case 'calm': {
+        // at peace (v0.4 stage 6): it kneels a while, then walks off, away from the farmer, as it fades
+        const pz = def.boss?.peace;
+        if (pz && def.boss?.fade && e.timer < def.boss.fade - pz.kneel) {
+          const ax = e.x - p.x;
+          const ay = e.y - p.y - 30;
+          const al = Math.hypot(ax, ay) || 1;
+          e.x += (ax / al) * pz.walk * dt;
+          e.y += (ay / al) * pz.walk * dt;
+          face(e, ax);
+        }
         // a ghost fades once its time is up; the bear stays
         return !(def.boss?.fade && e.timer <= 0);
+      }
       case 'tired':
         // panting: the moment to strike (after it, one that can goes into the mist)
         if (e.timer <= 0) {
           if (def.boss?.mist) {
             intoMist(e, def);
+            break;
+          }
+          // v0.4 stage 6: one that calls help (and has no mist) may call it before its next series
+          const c = def.boss?.call;
+          if (c && callRoom(e, c).some((k) => k.n > 0) && ctx.rng.chance(c.chance)) {
+            e.mode = 'call';
+            e.timer = c.seconds;
+            break;
+          }
+          e.mode = 'approach';
+          chooseAttack(e, def);
+        }
+        break;
+      case 'phase':
+        // changing: when done, the phase that calls help calls it at once
+        face(e, dx);
+        if (e.timer <= 0) {
+          const c = def.boss?.call;
+          if (c && callRoom(e, c).some((k) => k.n > 0)) {
+            e.mode = 'call';
+            e.timer = c.seconds;
             break;
           }
           e.mode = 'approach';
@@ -1126,6 +1253,8 @@ export function createEnemiesSystem(): System {
           e.mode = 'windup';
           e.timer = atk.windup;
           e.dir = toPlayer;
+          // roots: the marks show where they will come up (v0.4 stage 6)
+          if (atk.kind === 'roots') e.marks = rootMarks(atk, { x: e.x, y: e.y }, { x: p.x, y: p.y - 3 });
           ctx.events.emit('enemyWindup', { id: e.id, enemy: e.type });
           break;
         }
@@ -1168,6 +1297,21 @@ export function createEnemiesSystem(): System {
       case 'attack': {
         const k = atk.kind;
         const hit = atk.damage ?? def.damage;
+        // v0.4 stage 6: roots burst where the marks were; a slam hits all round
+        if (k === 'roots') {
+          const feet = { x: p.x, y: p.y - 3 };
+          if ((e.marks ?? []).some((m) => Math.hypot(feet.x - m.x, feet.y - m.y) < (atk.burst ?? 10))) hurtPlayer(ctx, hit, e.type, me);
+          if (e.timer <= 0) {
+            e.marks = undefined;
+            afterAttack(e, def, atk);
+          }
+          break;
+        }
+        if (k === 'slam') {
+          if (dist < atk.range + 7) hurtPlayer(ctx, hit, e.type, me);
+          if (e.timer <= 0) afterAttack(e, def, atk);
+          break;
+        }
         if (k === 'swipe') {
           // everything in front of it within reach, while the paw comes down
           if (dist < atk.range + 7 && toPlayer.x * e.dir.x + toPlayer.y * e.dir.y > 0.25) hurtPlayer(ctx, hit, e.type, me, def.poison ?? 0);
@@ -1313,7 +1457,7 @@ export function createEnemiesSystem(): System {
         };
         for (const e of ctx.state.enemies.actors) {
           if (e.mapId !== p.mapId || e.mode === 'dead' || e.hitBy.includes(s.swing)) continue;
-          const def = ctx.content.enemies.byId.get(e.type);
+          const def = enemyDefOf(ctx.content, e);
           if (!def) continue;
           const c2 = centre(e, def);
           if (!inArc(c2.x, c2.y, def.radius)) continue;
@@ -1334,7 +1478,7 @@ export function createEnemiesSystem(): System {
         if (pr.outcome.hit) return;
         for (const e of ctx.state.enemies.actors) {
           if (e.mapId !== pr.mapId || e.mode === 'dead') continue;
-          const def = ctx.content.enemies.byId.get(e.type);
+          const def = enemyDefOf(ctx.content, e);
           if (!def) continue;
           const c2 = centre(e, def);
           if (Math.hypot(c2.x - pr.x, c2.y - pr.y) > def.radius + 4) continue;
@@ -1428,7 +1572,7 @@ export function createEnemiesSystem(): System {
       for (const e of list) {
         // the player fainted during this step: the day ended and the forest emptied
         if (st.actors !== list) return;
-        const def = c.content.enemies.byId.get(e.type);
+        const def = enemyDefOf(c.content, e);
         if (!def || e.mapId !== p.mapId) continue;
         if (def.pack && e.mode !== 'dead') drivePack(e, def.pack, dt);
         const alive = stepEnemy(e, def, map, dt);

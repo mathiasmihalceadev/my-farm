@@ -45,6 +45,7 @@ import { createRequestsSystem } from './systems/requests';
 import { createPerksSystem } from './systems/perks';
 import { createLightSystem } from './systems/light';
 import { createFolkloreSystem } from './systems/folklore';
+import { createHeartSystem } from './systems/heart';
 
 export { Simulation, SAVE_VERSION, STEP_MS } from './core/simulation';
 export type { SimContext, System } from './core/system';
@@ -122,7 +123,8 @@ export { heldWeapon, isFighting, type CombatState, type Projectile, type Swing }
 export { hasPage, bossBeaten, currentChapter, recordBoss, type StoryState } from './systems/story';
 export { canWade } from './systems/player';
 export { spotOf, type SpotsState } from './systems/spots';
-export { enemyAbout, type Enemy, type EnemyMode, type EnemiesState } from './systems/enemies';
+export { enemyAbout, enemyDefOf, enemyLook, rootMarks, type Enemy, type EnemyMode, type EnemiesState } from './systems/enemies';
+export { ieleNight, ieleRing, type HeartDebug, type HeartState, type Iele } from './systems/heart';
 export {
   isRequestOfferable,
   isRequestReady,
@@ -233,6 +235,8 @@ export function defaultSystems(): System[] {
     createEnemiesSystem(),
     // Hunting: arrows that missed the enemies may strike game.
     createHuntingSystem(),
+    // The heart of the Codru (v0.4 stage 6): the mist, the iele, the ending.
+    createHeartSystem(),
     createExplorationSystem(),
     createFishingSystem(),
     createFarmingSystem(),
