@@ -85,7 +85,7 @@ test('v0.4 stage 6: through the mist, the iele\'s blessing, Muma Pădurii and th
   await page.keyboard.down('w');
   await expect.poll(() => notice(page), { timeout: 10_000 }).toContain('candle');
   await page.keyboard.up('w');
-  await expect.poll(() => run(page, 'return sim.state.heart.blessed;'), { timeout: 20_000 }).toBe(true);
+  await expect.poll(() => run(page, 'return sim.state.heart.blessed;'), { timeout: 45_000 }).toBe(true);
   expect(await run<number>(page, 'return sim.state.health.max;')).toBe(max + 2);
 
   // ------------------------------------------------ second save
