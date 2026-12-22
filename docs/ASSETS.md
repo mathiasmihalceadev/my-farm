@@ -245,3 +245,48 @@ PLACEHOLDER until Gemini sheets 26–28 (`tools/art/make_v04_stage4_folklore.py`
   `product.bone-dust`, `product.black-pelt`, `item.belltower-key`.
 - The HUD uses `ui/status.png` frames 1 (blessed: the troiță's shield) and 4 (garlic); the moon is drawn in code.
 - Audio: `sfx_strigoi_hiss`, `sfx_mist`, `sfx_bell`, `music_boss_strigoi` (`tools/art/make_audio_v04_folklore.py`).
+
+## The heart of the Codru (v0.4 stage 6)
+
+Real art from Gemini sheets 31 and 32 (`tools/art/gemini/import_v04_old_forest.py`, sources in
+`tools/art/gemini/source/v04_31_*.jpg`, `v04_32_muma_padurii.jpg`; previews `preview/v04h_*.png`):
+
+- `sprites/oldforest/`: `oak-giant`, `beech-giant` (96×128), `dead-giant` (64×112) (one scale for the three:
+  a head taller than the Codru's 80×96 old beeches); `mossy-roots` (32×16), `fallen-trunk` (96×32),
+  `glow-mushrooms` (16×16) and `glow-mushrooms-big` (32×16) with `.light` layers (in the old forest the glow
+  shows by day too), `fern` (16×16), `idol` (16×32); `muma-hut` (96×96, the fix sheet's hut with its dirt strip
+  cut, `.light` = the green window); `cauldron` (32×32, `.light` = the fire); `stone-ring` (64×48, the fix sheet:
+  one object, one collision box over the ring).
+- Ground tiles `oldforest-moss`, `oldforest-moss-2` and `oldforest-leaves` (the path and the glades) at ids
+  197–199 of `tilesets/ground.png` (the last free slots, so a branch adding tiles from 193 does not collide).
+  They are laid out anew from the sheet's colours (its squares repeat a blob on every tile).
+- The band of mist round the old forest is drawn by the game (`src/game/heartView.ts`): a soft puff per tile
+  of the band, drifting; no sprite.
+- `sprites/people/villagers-mist.png` (64×32, the people coming out of the mist) and `people/grandfather.png`
+  + `.json` (32×32, 2 frames, row `idle-down`): the ending.
+- `sprites/enemy/muma-padurii.png` + `.json` (48×64, mirrored for the left): `idle-down` (2), `idle-up`,
+  `idle-right`, `walk-right` (4), `walk-down` (4), `roots` (4: hands to the ground, roots rising, full,
+  sinking; her warning and her attack), `call` (2, arms up, green wisps), `tired` (2, leaning on her staff),
+  `hit`. About 45 px tall (the farmer 31).
+- `sprites/enemy/muma-giant.png` + `.json` (80×96): `idle` (2), `step` (2), `sweep` (2: the raised arm is the
+  warning), `slam` (2), `hit`, `shrink` (3, back into the old woman; the scale eases down to hers). About 92 px
+  (the Old Bear 40).
+- `sprites/enemy/muma-peace.png` + `.json` (48×64): `kneel` (2, green light from her hands), `leave` (2, walking
+  away; the second drawn half see-through on magenta: de-pinked, kept see-through by its alpha).
+- `sprites/enemy/muma-root.png` (16×32 × 4: the root rising) and `muma-wisp.png` (8×8 × 2).
+- Journal sketches `mist`, `hut`, `people` (inked from the same art); item icons `page.heart-mist`,
+  `page.heart-bargain`, `page.muma` (the torn page).
+
+PLACEHOLDER (`placeholders.json`):
+
+- `sprites/enemy/iele.png` + `.json` (24×32; rows `dance` 4, `beckon` 2, `vanish` 4 fading) and
+  `sprites/places/iele-ring.png`, `iele-ring-glow.png` (48×32, flat; the glow is drawn over the ring, above the
+  night's tint, while the iele dance): an interim import of sheet 27 with the magenta marker; the art branch's
+  import of the same names wins.
+- Item icons `item.candle-blessed` (the candle with a golden halo) and `item.moonstone` (drawn; stage 5's icon
+  wins) (`tools/art/make_v04_stage6_placeholders.py`).
+
+Audio (`tools/art/make_audio_v04_heart.py`): `music_old_forest` (eerie: a deep drone, drifting minor pads, a far
+caval), `music_boss_muma` (a stamping 6/8 over low strings) and `music_boss_muma_giant` (the forest giant: faster,
+a drum on every beat, a wailing line), `music_ending` (warm: a major tune on the caval over plucked chords),
+`sfx_roots`, `sfx_iele`, `sfx_green_light`.

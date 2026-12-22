@@ -271,3 +271,36 @@ and the last boss frees everyone, grandfather included. Six stages.
   Gemini sheets 26–28.
 - Accepted when: unit tests for the village, light, strigoi, moon, the pricolici and the Mayor; a browser test
   that blesses the lantern, opens the gate at night, enters the village and lays the Mayor to rest.
+
+## Stage 6 — Inima Codrului, the heart of the Codru (on `v0.4-stage6`)
+- The old Codru (world generator 9, old worlds keep their forest): an oval of ancient forest in the north-west,
+  west of the village, ringed by a band of mist. Giant oaks, beeches and a lightning-split giant, mossy roots,
+  fallen trunks, ferns, glowing mushrooms (lights, by day too), a leafy path from the carved idol outside the
+  mist (`page.heart-mist`) past the iele's clearing and Muma Pădurii's hut (the iron sword, `page.heart-bargain`)
+  to the ring of standing stones, her arena. Its own music, shade and mist.
+- The mist turns back whoever walks into it without the moonstone (`item.moonstone`, stage 5's reward).
+- A troiță blesses a candle (one at a time). The iele dance round their ring at night and beckon; stepping into
+  it catches the farmer in their dance (no control, energy draining) until he breaks free or the night ends.
+  With the blessed candle they cannot touch him: standing in their ring passes their trial, and their blessing
+  gives one heart more for good.
+- Muma Pădurii (chapter 5, `chapter.heart`): roots burst where marks warned (a line through the farmer or a
+  ring round him); below two thirds she calls wolves and a spiriduș; below a third she grows into a forest giant
+  (warned sweeps and slams, its own music); she leans on her staff after each series. Calmed, she kneels, a
+  green light rises, and she walks off into the trees; `page.muma`.
+- The ending: the camera goes to the stones, the people of the village come out of the mist, grandfather is
+  seen far off and goes on; five lines of text over film bars and its own music. Seen once (saved), free play
+  goes on with a notice that v0.4's story is complete.
+- F3: Old Codru, The iele, Muma Pădurii, Ending.
+- Balance with a simulated player (`tests/unit/bossBot.ts`): dodging on warnings with a 0.3 s reaction and
+  30 % of warnings missed, striking when tired. Old Bear (copper sword, 5 hearts; its health raised from 40 to
+  60): won in 25 s, 4 half-hearts lost; Mayor Strigoi (copper sword, lantern, 5 hearts): won in 52 s, 6 lost;
+  Muma Pădurii (iron sword, 6 hearts): won in 90 s, 6 lost. A player who never steps aside faints in all three
+  (17, 11 and 11 times in 2.5–4 minutes).
+- Accepted when: unit tests for the old forest, the mist, the iele, Muma Pădurii's phases, the ending and saves;
+  the balance test; a browser test through the mist, the iele's blessing, Muma Pădurii and the ending, saving
+  and reloading three times.
+
+## v0.4 complete
+With stage 6 the story of v0.4 is told from the first page to the people coming home: the bear, the Mayor, the
+Vâlva (stage 5) and Muma Pădurii are at peace, the vanished villagers are free, and grandfather's trail leads on
+to the next land (v0.5: the village comes alive again; the last boss of the game frees grandfather).
