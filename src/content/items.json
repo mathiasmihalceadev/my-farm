@@ -1203,6 +1203,16 @@
       "id": "product.bear-fur",
       "category": "product",
       "sellPrice": 160
+    },
+    {
+      "id": "product.wolf-pelt",
+      "category": "product",
+      "sellPrice": 140
+    },
+    {
+      "id": "product.wolf-fang",
+      "category": "product",
+      "sellPrice": 45
     }
   ]
 }

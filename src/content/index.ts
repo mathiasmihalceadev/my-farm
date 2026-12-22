@@ -411,6 +411,11 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   const enemies = byKey('enemies.json', enemiesFile.enemies, (e) => e.id);
   for (const r of enemiesFile.rules.regions) if (!regions.has(r)) throw new ContentError(`enemies.json: ${r} is not a generated region`);
   for (const e of enemies.values()) for (const d of e.drops) needItem('enemies.json', d.item);
+  for (const e of enemies.values()) {
+    if (e.pack && !enemies.has(e.pack.member)) throw new ContentError(`enemies.json: ${e.id} leads a pack of unknown ${e.pack.member}`);
+    if (e.pack && e.pack.circle[0] > e.pack.circle[1]) throw new ContentError(`enemies.json: ${e.id} circles inside out`);
+    for (const d of e.thief?.bonus.items ?? []) needItem('enemies.json', d.item);
+  }
   for (const n of enemiesFile.nests) {
     needObject('enemies.json', n.object);
     if (!enemies.has(n.enemy)) throw new ContentError(`enemies.json: nest of unknown enemy ${n.enemy}`);

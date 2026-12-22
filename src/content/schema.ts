@@ -925,6 +925,44 @@ export const EnemiesSchema = z.object({
           reward: z.array(z.object({ item: itemId, count: z.number().int().positive() })).default([]),
         })
         .optional(),
+      /**
+       * A pack leader (v0.4, wolves): it comes with `size` of `member` around it. Roused, the pack
+       * circles the farmer `circle` px away (inner, outer edge) going round at `orbit` rad/s, and every
+       * `lungeEvery` seconds one of them (only one at a time) leaves the ring to attack. The leader
+       * howls when the pack forms and when one is hurt (no more than once per `howlCooldown` s); when
+       * it falls, the rest flee.
+       */
+      pack: z
+        .object({
+          member: id('enemy'),
+          size: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
+          circle: z.tuple([z.number().positive(), z.number().positive()]),
+          orbit: z.number().positive(),
+          lungeEvery: z.tuple([z.number().positive(), z.number().positive()]),
+          howlCooldown: z.number().positive(),
+        })
+        .optional(),
+      /**
+       * A thief (v0.4, the spiriduș): it sneaks up, and its attack takes one stack from the farmer's
+       * inventory instead of hurting (never an item of a category in `never`; the cheapest kinds
+       * first), then it runs at `fleeSpeed`. Hit once, or cornered (the farmer within `corner` px of it
+       * for `cornerSeconds` while it runs), it gives the stack back with a `bonus` and vanishes. Farther than
+       * `escapeRange` tiles for `escapeSeconds`, it is gone with the stack.
+       */
+      thief: z
+        .object({
+          never: z.array(z.string()).default(['tool', 'weapon', 'gear', 'page', 'pickup', 'relic']),
+          fleeSpeed: z.number().positive(),
+          escapeRange: z.number().positive(),
+          escapeSeconds: z.number().positive(),
+          corner: z.number().positive(),
+          cornerSeconds: z.number().positive(),
+          bonus: z.object({
+            money: z.tuple([z.number().int().min(0), z.number().int().min(0)]).default([0, 0]),
+            items: z.array(z.object({ item: itemId, chance: z.number().min(0).max(1), min: z.number().int().min(1).default(1), max: z.number().int().min(1).default(1) })).default([]),
+          }),
+        })
+        .optional(),
       drops: z.array(z.object({ item: itemId, chance: z.number().min(0).max(1), min: z.number().int().min(1).default(1), max: z.number().int().min(1).default(1) })),
       /** Sheet rows for each pose. */
       rows: z.object({
@@ -938,6 +976,9 @@ export const EnemiesSchema = z.object({
         /** A boss: tired (the moment to strike) and calmed (beaten). */
         tired: z.string().optional(),
         calm: z.string().optional(),
+        /** Noticing the farmer (a leader's howl), and running away (a fleeing wolf, a thief). */
+        alert: z.string().optional(),
+        flee: z.string().optional(),
       }),
     }),
   ),
