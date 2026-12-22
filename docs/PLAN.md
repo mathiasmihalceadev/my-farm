@@ -253,3 +253,21 @@ and the last boss frees everyone, grandfather included. Six stages.
   Gemini sheets 24 and 25.
 - Accepted when: unit tests for routines, requests, perks, hunting and wolves; a browser test accepting and
   handing in a request and hunting a hare with the bow.
+
+## Stage 4 — The abandoned village (on `v0.4-stage4`)
+- The village north of the Codru (generator 8, old worlds keep their forest): a wattle fence with one gate locked
+  until the key from the swamp turns in it, a bending street with nine houses to search (seven letters of the
+  vanished people, kept in the journal for v0.5), the mayor's house, the wooden church with its bell tower
+  (`site.belfry`) and a fenced cemetery; its own music and night sounds.
+- Chapter 3 (`chapter.village`): the swamp key page, the night of the disappearance, the Mayor's page.
+- Light is a rule of the simulation (`lightAt`): daylight, lamps and fires, and the farmer's lantern. The troiță
+  blesses the lantern and shields the farmer until morning; garlic keeps strigoi off for some hours.
+- Strigoi walk the village and cemetery at night, grab and hold the farmer, shun light and burn in blessed light,
+  and crumble at dawn. Moon phases (8 days); the pricolici hunts the deep Codru at full moon and flees blessed light.
+- The Mayor Strigoi in the churchyard at night: hurt only in light, four lamps lit one at a time with candles,
+  which he snuffs; mist, a lunge, bats; kneels spent after each series; at peace he leaves the belfry key and
+  the last page of the chapter.
+- Art for the village, the strigoi, the pricolici, the bat, the Mayor and the new icons is placeholder until
+  Gemini sheets 26–28.
+- Accepted when: unit tests for the village, light, strigoi, moon, the pricolici and the Mayor; a browser test
+  that blesses the lantern, opens the gate at night, enters the village and lays the Mayor to rest.

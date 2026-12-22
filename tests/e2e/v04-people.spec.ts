@@ -11,6 +11,19 @@ async function startGame(page: Page, errors: string[]): Promise<void> {
 
 const run = <T>(page: Page, body: string, arg?: unknown) => page.evaluate(new Function('arg', `const sim = window.__MY_FARM__.sim; ${body}`) as (a: unknown) => T, arg);
 
+/** Does something until it shows: the check is given a while each time before the action is tried again. */
+async function retry(action: () => Promise<void>, check: () => Promise<boolean>, tries = 4): Promise<boolean> {
+  for (let i = 0; i < tries; i++) {
+    await action();
+    const until = Date.now() + 3000;
+    while (Date.now() < until) {
+      if (await check()) return true;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  }
+  return check();
+}
+
 const hook = <T>(page: Page, name: string) => page.evaluate((n) => (window.__MY_FARM__ as unknown as Record<string, () => T>)[n]!(), name);
 
 async function clickUi(page: Page, name: string): Promise<void> {
@@ -35,9 +48,14 @@ async function talkTo(page: Page, npc: string): Promise<void> {
     npc,
   );
   const at = await tileToPage(page, tile.x, tile.y);
-  await page.mouse.move(at.x, at.y);
-  await page.mouse.click(at.x, at.y, { button: 'right' });
-  await expect.poll(() => hook<boolean>(page, 'talkOpen')).toBe(true);
+  const opened = await retry(
+    async () => {
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.click(at.x, at.y, { button: 'right' });
+    },
+    () => hook<boolean>(page, 'talkOpen'),
+  );
+  expect(opened).toBe(true);
 }
 
 /** Clicks the conversation option with this label, clicking through the lines before it. */
@@ -45,12 +63,13 @@ async function choose(page: Page, label: string): Promise<void> {
   await expect.poll(() => run<number>(page, 'return (sim.state.npcs.talking?.options ?? []).findIndex((o) => o.label === arg);', label)).toBeGreaterThanOrEqual(0);
   const n = await run<number>(page, 'return sim.state.npcs.talking.options.findIndex((o) => o.label === arg);', label);
   const target = `dialog.option.${n}`;
-  for (let i = 0; i < 12; i++) {
-    if (await page.evaluate((t) => window.__MY_FARM__!.uiTarget(t), target)) break;
-    // the lines still typing or waiting for a click
-    if (await page.evaluate(() => window.__MY_FARM__!.uiTarget('dialog.text'))) await clickUi(page, 'dialog.text');
-    await page.waitForTimeout(250);
-  }
+  const shown = () => page.evaluate((t) => !!window.__MY_FARM__!.uiTarget(t), target);
+  // the options show once the line has finished typing; a click on the text finishes it, but a second
+  // click on a finished line would close the conversation, so wait a good while before each click
+  const ready = await retry(async () => {
+    if (!(await shown()) && (await page.evaluate(() => !!window.__MY_FARM__!.uiTarget('dialog.text')))) await clickUi(page, 'dialog.text');
+  }, shown);
+  expect(ready).toBe(true);
   await clickUi(page, target);
 }
 
@@ -132,19 +151,18 @@ test('v0.4 stage 3: the fisherman asks for bait by a deadline, the request is ac
   await talkTo(page, 'npc.fisherman');
   await choose(page, 'dialog.request.accept');
   await expect.poll(() => run<string>(page, 'return sim.state.requests.byNpc["npc.fisherman"].status;')).toBe('active');
-  await page.keyboard.press('Escape');
+  // accepting may already have closed the conversation; Escape then would open the pause menu
+  if (await hook<boolean>(page, 'talkOpen')) await page.keyboard.press('Escape');
   await expect.poll(() => hook<boolean>(page, 'talkOpen')).toBe(false);
 
   // the Requests panel (T) shows it with the days left
-  await expect
-    .poll(async () => {
-      // a key pressed while the conversation closes can be lost: press again until the panel is open
-      if (await page.evaluate(() => window.__MY_FARM__!.tasksOpen())) return true;
-      await page.keyboard.press('t');
-      await page.waitForTimeout(400);
-      return page.evaluate(() => window.__MY_FARM__!.tasksOpen());
-    })
-    .toBe(true);
+  // a key pressed while the conversation closes can be lost: press again until the panel is open
+  expect(
+    await retry(
+      () => page.keyboard.press('t'),
+      () => page.evaluate(() => window.__MY_FARM__!.tasksOpen()),
+    ),
+  ).toBe(true);
   const row = (await page.evaluate(() => window.__MY_FARM__!.requestRows())).find((r) => r.npc === 'npc.fisherman');
   expect(row).toMatchObject({ request: 'request.fisherman-bait', status: 'active', daysLeft: 5 });
   await page.keyboard.press('t');
