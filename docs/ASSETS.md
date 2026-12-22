@@ -245,3 +245,40 @@ PLACEHOLDER until Gemini sheets 26–28 (`tools/art/make_v04_stage4_folklore.py`
   `product.bone-dust`, `product.black-pelt`, `item.belltower-key`.
 - The HUD uses `ui/status.png` frames 1 (blessed: the troiță's shield) and 4 (garlic); the moon is drawn in code.
 - Audio: `sfx_strigoi_hiss`, `sfx_mist`, `sfx_bell`, `music_boss_strigoi` (`tools/art/make_audio_v04_folklore.py`).
+## The deep cave and Vâlva Băilor (v0.4 stage 5)
+
+Real art from Gemini sheets 29 and 30 (`tools/art/gemini/import_v04_deep_cave.py`; sources
+`source/v04_29_deep_cave.jpg`, `source/v04_30_valva.jpg`, previews `preview/v04d_*.png`, manifest
+`manifests/v04_deep_cave.json`):
+
+- `tilesets/deep-cave.png` + `deep-cave.json`: the deep cave's own tileset (16×16, 8 columns): `deep-floor`,
+  `deep-floor-2`, `deep-floor-wet`, `deep-water` and `deep-water@1` (the lake, two frames, `water`), `deep-wall`,
+  `deep-wall-face`, `deep-wall-drip` (`collision`), `deep-shore-e/-w/-n/-s` (one painted shore turned four ways),
+  `deep-chasm` (`collision`), `deep-bridge` and `deep-bridge-v` (planks, `path`). Floors are the middle of the painted
+  squares, sharpened and made seamless, a touch darker than the sheet.
+- `sprites/deepcave/`: `crystal-big` (32×32) and `crystal-small` (16×16) with `.light.png` glows, `stalactites` (16×32),
+  `column` (16×48), `mine-support` (32×48), `mine-cart` (32×24), `rock-fall` (32×32, the whole tunnel mouth),
+  `web-tunnel` and `web-floor` (32×32: only the white threads, keyed off the dark stone they came on), `cocoon`
+  (16×24), `web-glob` (8×8, the spit in flight), `valva-lantern` (16×16 + `.light.png`, her lantern on the shore,
+  pink glass recoloured warm).
+- `sprites/enemy/bat.png` + `.json` (16×16, 6 frames a row): `sleep`, `fly`, `dive`, `hit`, `dead` (replaces the
+  stage 4 placeholder; same rows).
+- `sprites/enemy/spider.png` + `.json` (32×32 frames: the rearing pose needs the height): `idle-right`, `walk-right`,
+  `rear-right`, `lunge-right`, `spit-right`, `hit`, `dead`.
+- `sprites/enemy/valva.png` + `.json` (64×64; she stands 56 px, twice the farmer): `idle-down`, `idle-up`, `idle-right`,
+  `walk-right`, `walk-down`, `dust-right` (gold dust, its pink cast turned gold), `rocks`, `change` (woman, half
+  stone, toad), `tired` (kneeling, lantern recoloured), `hit`, `calm`, `fade`.
+- `sprites/enemy/valva-toad.png` + `.json` (64×48): `idle-right`, `hop-right`, `slam-right` (the purple cracks
+  recoloured grey-brown), `hit`.
+- Item icons: `item.gold-nugget`, `product.stone-heart` (sheet 30 row 9), `product.spider-silk` (the web glob),
+  `product.bat-wing` (one wing of a gliding bat); `page.deep-cave`, `page.miners`, `page.valva` (copies of the torn
+  page). Journal sketches `valva` and `mine` (ink from the sheets); `page.deep-cave` uses `cave`.
+- `object.deep-hole` uses `cave/ladder-down`; the miner's bundle by the rock fall uses `places/bundle`.
+
+PLACEHOLDER (`tools/art/make_v04_stage5_deep_cave.py`, listed in `placeholders.json`): `items/item.moonstone.png`
+(a drawn pale stone with a crescent sheen) and `items/item.rope.png` (a drawn coil). Wanted: a moonstone icon
+(stage 6 shows it again) and a silk rope.
+
+Audio (`tools/art/make_audio_v04_deep_cave.py`): `amb_deep_cave` (low rumble, ringing drips, far water), `sfx_bats`,
+`sfx_rock_fall`, `sfx_slam`, `sfx_gold_dust`, `music_boss_valva` (a drone, picks knocking in the rock, a
+phrygian motif). The deep cave keeps `music_cave`.

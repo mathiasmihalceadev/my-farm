@@ -271,3 +271,28 @@ and the last boss frees everyone, grandfather included. Six stages.
   Gemini sheets 26–28.
 - Accepted when: unit tests for the village, light, strigoi, moon, the pricolici and the Mayor; a browser test
   that blesses the lantern, opens the gate at night, enters the village and lays the Mayor to rest.
+
+## Stage 5 — The deep cave (on `v0.4-stage5`)
+- Chapter 4 (`chapter.deep-cave`): the miner's bundle by a rock fall in the cave (`page.deep-cave`), the miners'
+  cart in the deep (`page.miners`), Vâlva's page (`page.valva`: the old heart of the Codru, Muma Pădurii, and the
+  moonstone that shows the way through the mist).
+- In the cave a rock fall chokes a tunnel in the west hall: only the iron pickaxe breaks it; behind it a hole with
+  a ladder leads down to `map.cave-deep` (64×64, its own tileset): an old mine gallery with supports, the hub, the
+  spider tunnels, the bat roost with its crystals and columns, a chasm crossed on planks, the miners' chamber and
+  the underground lake.
+- Pitch dark: the deep cave is black outside light (the farmer's lantern, the crystals, her lantern); without a light
+  of his own the farmer feels his way at half pace, and a notice says so when he comes down.
+- Bats: flocks of 3–6 hang asleep in their roost (also in the cave's crystal chamber) and all wake when the farmer
+  comes near (half as near sneaking) or one is hit; they fly with a wobble, and the lantern's light scatters them
+  for a moment. Wings drop for remedies. The Mayor still calls his bats, flying at once.
+- Spiders: in their tunnels and den; they lunge, and spit a web that slows the farmer; strong light (the blessed
+  lantern, crystals) makes them back off. Webs on the floor slow; a web across a tunnel blocks it until cut with a
+  sword or scythe (silk) or burned with a lantern (right click). Silk makes rope.
+- The boss Vâlva Băilor on the lake shore: gold dust that blinds (the light shrinks), rocks brought down from the
+  ceiling (their shadows warn), sinking into the lake when tired and rising on its shore (a blow lands in full);
+  at half strength she becomes a huge stone toad that hops and slams; tired, she kneels as a woman again. Calmed,
+  she lets the miners go and fades: the moonstone (`item.moonstone`), five gold nuggets, the chapter's last page,
+  her stone heart.
+- Accepted when: unit tests for bats, webs, spiders, the rock fall, the darkness, the lake arena, Vâlva's phases and
+  saves (`tests/unit/deep-cave.test.ts`); a browser test that breaks the rock fall, goes down and calms Vâlva
+  (`tests/e2e/v04-deep-cave.spec.ts`).
