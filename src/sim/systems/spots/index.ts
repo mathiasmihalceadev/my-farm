@@ -55,9 +55,16 @@ export function createSpotsSystem(): System {
   const def = () => ctx.content.spots;
   const kindOf = (id: string) => def().kinds.find((k) => k.id === id);
 
-  /** Where each kind fits on a tile (the swamp's east bank and beyond count as their own ground). */
-  function fits(shape: RegionShape, k: SpotKindDef, x: number, y: number): boolean {
-    return k.where.some((w) => spotFits(shape, w, x, y));
+  type Ground = SpotKindDef['where'][number];
+
+  /** What a tile counts as for spots: its zone, and the swamp's east bank or beyond (their own ground). */
+  function groundOf(shape: RegionShape, x: number, y: number): Set<Ground> {
+    const out = new Set<Ground>();
+    const zone = shape.zone(x, y);
+    if (zone && zone !== 'swamp') out.add(zone);
+    // (a zone is only found on plain ground, so east-bank and beyond-swamp checks are needed only there)
+    if (zone && shape.eastOfStream(x, y)) for (const g of ['eastBank', 'beyondSwamp'] as const) if (spotFits(shape, g, x, y)) out.add(g);
+    return out;
   }
 
   function free(map: GameMap, o: { x: number; y: number }, typeDef: NonNullable<ReturnType<typeof ctx.content.objects.get>>): boolean {
@@ -92,6 +99,7 @@ export function createSpotsSystem(): System {
     const cols = Math.ceil(map.width / sq);
     const rows = Math.ceil(map.height / sq);
     const placedKinds: { square: string; kind: string }[] = [];
+    const gone = new Set<number>();
     for (let cy = 0; cy < rows; cy++)
       for (let cx = 0; cx < cols; cx++) {
         // kinds that fit somewhere in this square, by weight; then free tiles for the one picked
@@ -103,7 +111,10 @@ export function createSpotsSystem(): System {
             Math.hypot(p.x - entry.x, p.y - entry.y) >= d.awayFromEntry &&
             places.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= d.awayFromPlaces),
         );
-        const kinds = d.kinds.filter((k) => ok.some((p) => fits(shape, k, p.x, p.y)));
+        // the ground of each try, worked out once (zones cost noise lookups)
+        const grounds = ok.map((p) => groundOf(shape, p.x, p.y));
+        const fitsAt = (k: SpotKindDef, i: number) => k.where.some((w) => grounds[i]!.has(w));
+        const kinds = d.kinds.filter((k) => ok.some((_, i) => fitsAt(k, i)));
         if (!kinds.length) continue;
         let roll = rand3(seed + 501, cx, cy) * kinds.reduce((n, k) => n + k.weight, 0);
         const order = [...kinds].sort((a, b) => a.id.localeCompare(b.id));
@@ -115,9 +126,9 @@ export function createSpotsSystem(): System {
         // the picked kind first; any other that fits if it finds no room
         for (const kind of [k, ...order.filter((o) => o !== k)]) {
           const typeDef = ctx.content.objects.get(kind.object)!;
-          const spot = ok.find((p) => fits(shape, kind, p.x, p.y) && free(map, anchorForTile(p, TILE, typeDef), typeDef));
+          const spot = ok.find((p, i) => fitsAt(kind, i) && free(map, anchorForTile(p, TILE, typeDef), typeDef));
           if (!spot) continue;
-          clearAround(map, typeDef, spot);
+          clearAround(map, typeDef, spot, gone);
           const o = addObject(ctx, mapId, kind.object, spot);
           if (!o) continue;
           o.spot = kind.id;
@@ -127,6 +138,7 @@ export function createSpotsSystem(): System {
           break;
         }
       }
+    removeObjects(ctx, mapId, gone);
     // journal pages hide in a spot of their kind, picked by the seed
     d.pages.forEach((pg, i) => {
       const of = placedKinds.filter((p) => p.kind === pg.kind);
@@ -136,16 +148,19 @@ export function createSpotsSystem(): System {
     ctx.state.spots.placed.push(mapId);
   }
 
-  /** Grass and flowers under a spot's picture make room for it. */
-  function clearAround(map: GameMap, typeDef: NonNullable<ReturnType<typeof ctx.content.objects.get>>, tile: TilePos): void {
+  /** Grass and flowers under a spot's picture make room for it (collected, removed all at once). */
+  function clearAround(map: GameMap, typeDef: NonNullable<ReturnType<typeof ctx.content.objects.get>>, tile: TilePos, gone: Set<number>): void {
     const at = anchorForTile(tile, TILE, typeDef);
-    const box = { left: at.x - typeDef.size[0] / 2, right: at.x + typeDef.size[0] / 2, top: at.y - typeDef.size[1], bottom: at.y + 4 };
-    const gone = new Set<number>();
-    for (const o of objectsOf(ctx, map.id)) {
-      if (o.x < box.left || o.x > box.right || o.y < box.top || o.y > box.bottom || o.spot) continue;
-      if ((ctx.content.objects.get(o.type)?.collision.w ?? 0) === 0) gone.add(o.id);
-    }
-    removeObjects(ctx, map.id, gone);
+    // the tiles under its picture (looked up through the map's occupants, not by going through every object)
+    const x0 = Math.floor((at.x - typeDef.size[0] / 2) / TILE);
+    const x1 = Math.floor((at.x + typeDef.size[0] / 2 - 1) / TILE);
+    const y0 = Math.floor((at.y - typeDef.size[1]) / TILE);
+    const y1 = Math.floor((at.y - 1) / TILE);
+    for (let y = Math.max(0, y0); y <= Math.min(map.height - 1, y1); y++)
+      for (let x = Math.max(0, x0); x <= Math.min(map.width - 1, x1); x++) {
+        const o = objectAt(ctx, map.id, { x, y });
+        if (o && !o.spot && (ctx.content.objects.get(o.type)?.collision.w ?? 0) === 0) gone.add(o.id);
+      }
   }
 
   /** Squares that hold a journal page, per map (from the seed: the same after loading). */

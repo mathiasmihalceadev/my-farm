@@ -7,13 +7,22 @@
   "rows": [
     "idle-down",
     "idle-up",
+    "idle-right",
     "walk-right",
+    "walk-down",
+    "walk-up",
     "charge-right",
-    "angry-right",
+    "charge-down",
     "rear-right",
     "swipe-right",
+    "rear-down",
+    "swipe-down",
+    "roar-down",
+    "roar-right",
+    "tired-down",
     "tired-right",
-    "hit",
+    "hit-down",
+    "hit-right",
     "calm"
   ]
 }

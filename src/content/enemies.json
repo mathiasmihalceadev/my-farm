@@ -229,11 +229,11 @@
         }
       ],
       "rows": {
-        "idle": "idle-down",
+        "idle": "idle-right",
         "walk": "walk-right",
-        "windup": "angry-right",
+        "windup": "roar-right",
         "attack": "charge-right",
-        "hit": "hit",
+        "hit": "hit-right",
         "dead": "calm",
         "tired": "tired-right",
         "calm": "calm"

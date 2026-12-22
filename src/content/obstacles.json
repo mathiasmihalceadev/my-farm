@@ -1315,6 +1315,40 @@
       "leaves": "object.thorn-cut",
       "particle": "#5a7a2c",
       "hint": "notice.thornsNeedCopper"
+    },
+    {
+      "object": "object.willow-dead",
+      "tools": [
+        "tool.axe"
+      ],
+      "hits": 6,
+      "drops": [
+        {
+          "item": "item.wood",
+          "min": 6,
+          "max": 6
+        }
+      ],
+      "particle": "#8a8070",
+      "leaves": "object.stump",
+      "fallSound": "sfx_tree_fall"
+    },
+    {
+      "object": "object.alder-black",
+      "tools": [
+        "tool.axe"
+      ],
+      "hits": 10,
+      "drops": [
+        {
+          "item": "item.wood",
+          "min": 10,
+          "max": 10
+        }
+      ],
+      "particle": "#5a7048",
+      "leaves": "object.stump",
+      "fallSound": "sfx_tree_fall"
     }
   ]
 }

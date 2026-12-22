@@ -12,6 +12,9 @@ interface EnemyView {
   alert: Phaser.GameObjects.Image | null;
   flashUntil: number;
   sheet: string;
+  /** Last position and smoothed movement, for which way it faces. */
+  last?: { x: number; y: number };
+  move: { x: number; y: number };
 }
 
 /**
@@ -72,6 +75,7 @@ export class EnemiesView {
           alert: null,
           flashUntil: 0,
           sheet: def.sprite,
+          move: { x: 0, y: 0 },
         };
         this.views.set(e.id, v);
       }
@@ -115,12 +119,40 @@ export class EnemiesView {
       : moving ? (rows.walk ?? rows.idle)
       : e.mode === 'idle' && rows.eat && (e.id + Math.floor(time / 3000)) % 3 === 0 ? rows.eat
       : rows.idle;
-    const key = `${v.sheet}.${row}`;
+    // a sheet that has them (the bear) turns its side rows towards the viewer or away when it goes
+    // mostly up or down: <row>-down / <row>-up in place of <row>-right
+    let key = `${v.sheet}.${row}`;
+    let side = true;
+    if (row.endsWith('-right')) {
+      const h = this.heading(v, e);
+      if (Math.abs(h.y) > Math.abs(h.x) * 1.15) {
+        const turned = `${v.sheet}.${row.slice(0, -'-right'.length)}-${h.y > 0 ? 'down' : 'up'}`;
+        if (this.scene.anims.exists(turned)) {
+          key = turned;
+          side = false;
+        }
+      }
+    }
     const s = v.sprite;
-    // side rows face right; everything else (idle-down, a hit, a body) is mirrored by the facing too
-    s.setFlipX(e.facing === 'left');
+    // side rows face right and are mirrored for the left; turned rows are not
+    s.setFlipX(side && e.facing === 'left');
     const once = e.mode === 'dead' || e.mode === 'hurt' || e.mode === 'calm';
     if (s.anims.currentAnim?.key !== key && this.scene.anims.exists(key)) s.play({ key, repeat: once ? 0 : -1 }, true);
+  }
+
+  /** Which way it goes: its attack's line while it attacks, else its own movement, else towards the farmer. */
+  private heading(v: EnemyView, e: Enemy): { x: number; y: number } {
+    const last = v.last ?? { x: e.x, y: e.y };
+    v.last = { x: e.x, y: e.y };
+    if (e.mode === 'windup' || e.mode === 'attack') return e.dir;
+    const mx = e.x - last.x;
+    const my = e.y - last.y;
+    if (Math.hypot(mx, my) > 0.05) {
+      v.move = { x: v.move.x * 0.7 + mx * 0.3, y: v.move.y * 0.7 + my * 0.3 };
+      return v.move;
+    }
+    const p = this.sim.state.player;
+    return { x: p.x - e.x, y: p.y - e.y };
   }
 
   private syncShots(): void {

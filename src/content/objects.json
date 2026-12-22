@@ -2875,6 +2875,102 @@
         "w": 20,
         "h": 10
       }
+    },
+    {
+      "id": "object.willow-dead",
+      "sprite": "swamp/willow-dead",
+      "size": [
+        64,
+        80
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        30,
+        7
+      ]
+    },
+    {
+      "id": "object.alder-black",
+      "sprite": "swamp/alder-black",
+      "size": [
+        64,
+        80
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        34,
+        8
+      ]
+    },
+    {
+      "id": "object.cattail-clump",
+      "sprite": "swamp/cattail-clump",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.tussock",
+      "sprite": "swamp/tussock",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.duckweed",
+      "sprite": "swamp/duckweed",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.log-rotten",
+      "sprite": "swamp/log-rotten",
+      "size": [
+        32,
+        16
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "solid": false
     }
   ]
 }

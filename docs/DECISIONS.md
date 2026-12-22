@@ -4,6 +4,9 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-22 | World generator version 7: the swamp's trees and plants from sheet 20 (dead willows, black alders, cattail clumps, tussocks, duckweed, rotten logs) | The scatter changed, so the generated Codru changes: old saves get it built anew as with any generator change |
+| 2026-12-22 | Adding an object marks its tiles instead of rebuilding the whole map's collision; removals are batched where many happen at once (spots, thorn rings) | The first step of a new game went from about 1.4 s to 0.65 s; a rebuild walks some 30 000 objects |
+| 2026-12-22 | Enemy side rows turn to down/up variants when a sheet has them (the Old Bear) | A big animal seen only from the side looks wrong when it charges straight at the farmer |
 | 2026-12-20 | The swamp is a strip across the whole east bank (36–44 % of the height, wobbling edges) plus patches north of it, thinning near the stream; its tiles carry a `swamp` property and only gear that `lets: ["wade"]` (swamp boots) gets the farmer through. People never enter it; enemies may | A barrier made of ground, not objects: it cannot be cut or walked round, and the same mechanism serves any later wading gear |
 | 2026-12-20 | World generator version 6 (the swamp). Old saves get the Codru built anew; places keep their state (a repaired bridge comes back repaired), spots are placed again and squares already searched stay searched | The save already drops generated-map differences on a generator change; keying spots by square keeps progress |
 | 2026-12-20 | The bridge must stand south of the swamp strip (`southOfSwamp`), the hunter's house on the east bank south of it, the bear's den beyond it | The chapter reads in order on the map: bridge, house with the boots, swamp, den |

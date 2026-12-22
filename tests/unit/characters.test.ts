@@ -14,8 +14,8 @@ describe('farmer walk rows', () => {
     expect(sheet.rows.slice(0, 3)).toEqual(['walk-down', 'walk-up', 'walk-right']);
     expect(sheet.rows.indexOf('sleep')).toBe(20); // earlier rows keep their places
     expect(sheet.rows.slice(21, 23)).toEqual(['walk-downright', 'walk-upright']);
-    // v0.4: the fighting rows come after them, so no earlier row moves
-    expect(sheet.rows.slice(23)).toEqual(['sword-down', 'sword-up', 'sword-right', 'club-down', 'club-up', 'club-right', 'roll-down', 'roll-up', 'roll-right', 'sling-down', 'sling-up', 'sling-right', 'hurt', 'swordc-down', 'swordc-up', 'swordc-right']);
+    // v0.4: the fighting rows, then the bow and sneaking rows, come after them, so no earlier row moves
+    expect(sheet.rows.slice(23)).toEqual(['sword-down', 'sword-up', 'sword-right', 'club-down', 'club-up', 'club-right', 'roll-down', 'roll-up', 'roll-right', 'sling-down', 'sling-up', 'sling-right', 'hurt', 'swordc-down', 'swordc-up', 'swordc-right', 'bow-down', 'bow-up', 'bow-right', 'sneak-down', 'sneak-up', 'sneak-right']);
     expect(pngHeight('public/assets/sprites/farmer.png')).toBe(sheet.rows.length * sheet.frame[1]);
     expect(CharacterSheetSchema.safeParse(sheet).success).toBe(true); // the game validates it at boot
   });

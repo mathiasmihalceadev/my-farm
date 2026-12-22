@@ -4,7 +4,8 @@ Each image is built from art the game already has (recoloured, scaled, recombine
 pixel map, carries the project's 1 px magenta marker in its top-left corner and is listed in
 public/assets/placeholders.json, so it is easy to find and replace 1:1.
 
-Usage: python3 tools/art/make_v04_stage2_placeholders.py
+Usage: python3 tools/art/make_v04_stage2_placeholders.py [--force]
+Files that exist and are not listed in placeholders.json (real art) are left alone unless --force.
 """
 import json
 import os
@@ -24,7 +25,17 @@ def load(rel):
     return Image.open(os.path.join(SPR, rel)).convert("RGBA")
 
 
+LISTING = os.path.join(ASSETS, "placeholders.json")
+LISTED = set(json.load(open(LISTING))) if os.path.exists(LISTING) else set()
+FORCE = "--force" in __import__("sys").argv
+
+
 def save(img, rel, folder=SPR):
+    path = os.path.join(folder, rel)
+    key_ = os.path.relpath(path, ASSETS).replace(os.sep, "/")
+    # never over real art: a file that exists and is not listed as a placeholder stays (--force to redo)
+    if os.path.exists(path) and key_ not in LISTED and not FORCE:
+        return
     img = img.copy()
     img.putpixel((0, 0), MARK)
     path = os.path.join(folder, rel)
@@ -237,7 +248,8 @@ def old_bear():
     a[fur, 1] = g[fur] * 0.95 + 4
     a[fur, 2] = g[fur] * 0.7
     save(img(a), "enemy/old-bear.png")
-    json.dump({"frame": [fw * 2, fh * 2], "mirrorLeft": True, "rows": out_rows}, open(os.path.join(SPR, "enemy/old-bear.json"), "w"), indent=2)
+    if "sprites/enemy/old-bear.png" in made:
+        json.dump({"frame": [fw * 2, fh * 2], "mirrorLeft": True, "rows": out_rows}, open(os.path.join(SPR, "enemy/old-bear.json"), "w"), indent=2)
 
 
 # ---------------------------------------------------------------- icons
@@ -373,7 +385,6 @@ if __name__ == "__main__":
     old_bear()
     icons()
     sketches()
-    listing = os.path.join(ASSETS, "placeholders.json")
-    old = json.load(open(listing)) if os.path.exists(listing) else []
-    json.dump(sorted(set(old) | set(made)), open(listing, "w"), indent=2)
+    if made:
+        json.dump(sorted(LISTED | set(made)), open(LISTING, "w"), indent=2)
     print(len(made), "placeholders")

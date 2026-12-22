@@ -101,7 +101,13 @@ export function addObject(ctx: SimContext, mapId: string, type: string, tile: Ti
   if (tiles.length === 0 || tiles.some((i) => map.occupant[i] || (map.baseBlocked[i] && !(opts.overWater && map.water[i])))) return null;
   const object: WorldObject = { id: ctx.state.world.nextObjectId++, type, x: at.x, y: at.y };
   slot(ctx, mapId).objects.push(object);
-  changed(ctx, mapId);
+  // its tiles were free, so marking them is all a rebuild would do (and costs nothing on a big map)
+  for (const i of tiles) {
+    map.occupant[i] = object.id;
+    if (def.solid) map.blocked[i] = 1;
+  }
+  if (def.walkable) for (const i of tiles) map.blocked[i] = 0;
+  ctx.state.world.rev++;
   ctx.events.emit('objectAdded', { mapId, object });
   return object;
 }

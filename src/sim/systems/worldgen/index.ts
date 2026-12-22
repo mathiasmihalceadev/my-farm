@@ -10,7 +10,7 @@ import type { MapSource } from '../map/map';
  *
  * Bump GENERATOR_VERSION when the output for the same seed changes (saves record it).
  */
-export const GENERATOR_VERSION = 6;
+export const GENERATOR_VERSION = 7;
 export const CHUNK = 32;
 /** Object IDs: chunk index × this + a counter within the chunk (stable per chunk). */
 const IDS_PER_CHUNK = 4096;
@@ -170,10 +170,21 @@ export class RegionShape {
     return { top, bottom };
   }
 
+  /** Swamp per tile, worked out once (0 unknown, 1 no, 2 yes): base(), mud and autotiles ask often. */
+  private swampMemo: Uint8Array | null = null;
+
   /** Shallow swamp water (wading needs swamp boots): the unbroken strip, and patches north of it. */
   isSwamp(x: number, y: number): boolean {
-    const sw = this.biome.swamp;
-    if (!sw || x < 1 || y < 1 || x >= this.width - 1 || y >= this.height - 1 || !this.eastOfStream(x, y)) return false;
+    if (!this.biome.swamp || x < 1 || y < 1 || x >= this.width - 1 || y >= this.height - 1) return false;
+    const memo = (this.swampMemo ??= new Uint8Array(this.width * this.height));
+    const i = y * this.width + x;
+    if (memo[i] === 0) memo[i] = this.swampAt(x, y) ? 2 : 1;
+    return memo[i] === 2;
+  }
+
+  private swampAt(x: number, y: number): boolean {
+    const sw = this.biome.swamp!;
+    if (!this.eastOfStream(x, y)) return false;
     const band = this.swampBand(x)!;
     if (y >= band.top && y <= band.bottom) return true;
     if (y > band.top || y < this.height * sw.north) return false;
