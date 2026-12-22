@@ -26,6 +26,7 @@ import enemiesJson from './enemies.json';
 import storyJson from './story.json';
 import spotsJson from './spots.json';
 import folkloreJson from './folklore.json';
+import heartJson from './heart.json';
 import {
   AnimalsSchema,
   CookingSchema,
@@ -44,6 +45,8 @@ import {
   StorySchema,
   SpotsSchema,
   FolkloreSchema,
+  HeartSchema,
+  OLD_FOREST_LOTS,
   BuildingSchema,
   CropsSchema,
   ItemsSchema,
@@ -91,6 +94,7 @@ export interface RawContent {
   spots: unknown;
   /** v0.4 stage 4 (optional: older test fixtures leave it out and get the defaults). */
   folklore?: unknown;
+  heart?: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -121,6 +125,7 @@ export const bundledContent: RawContent = {
   story: storyJson,
   spots: spotsJson,
   folklore: folkloreJson,
+  heart: heartJson,
 };
 
 export class ContentError extends Error {}
@@ -313,6 +318,11 @@ export function loadContent(raw: RawContent = bundledContent): Content {
       needObject('regions.json', f.object);
       if (!items.has(f.item)) throw new ContentError(`regions.json: forage ${f.object} gives unknown item ${f.item}`);
     }
+    // the old Codru's own objects (v0.4 stage 6)
+    const of = b.oldForest?.objects;
+    if (of) {
+      for (const o of [of.mist, of.cauldron, ...of.giants.map(([g]) => g), ...of.trees.map(([t]) => t), ...of.scatter.map((x) => x.object)]) needObject('regions.json', o);
+    }
     // the village's own objects (v0.4 stage 4)
     for (const v of Object.values(b.village?.objects ?? {})) {
       if (typeof v === 'string') needObject('regions.json', v);
@@ -382,7 +392,11 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     if (p.kind === 'repair' && (!p.becomes || !p.cost)) throw new ContentError(`places.json: repair ${p.id} needs "becomes" and "cost"`);
     if (p.kind === 'chest' && (!p.key || !p.becomes)) throw new ContentError(`places.json: chest ${p.id} needs "key" and "becomes"`);
     if (p.kind === 'gate' && (!p.key || !p.becomes)) throw new ContentError(`places.json: gate ${p.id} needs "key" and "becomes"`);
-    if ((p.spot?.where === 'village') !== !!p.spot?.lot) throw new ContentError(`places.json: ${p.id} needs a lot exactly when it stands in the village`);
+    const onLot = p.spot?.where === 'village' || p.spot?.where === 'oldForest';
+    if (onLot !== !!p.spot?.lot) throw new ContentError(`places.json: ${p.id} needs a lot exactly when it stands in the village or the old Codru`);
+    if (p.spot?.where === 'oldForest' && (!biomes.get(regions.get(p.map)!.biome)!.oldForest || !(OLD_FOREST_LOTS as readonly string[]).includes(p.spot.lot!)))
+      throw new ContentError(`places.json: ${p.id} stands on ${p.spot.lot}, which the old Codru of ${p.map} does not have`);
+    if (p.spot?.where === 'village' && (OLD_FOREST_LOTS as readonly string[]).includes(p.spot.lot!)) throw new ContentError(`places.json: ${p.id}: ${p.spot.lot} is not a village lot`);
     if (p.spot?.where === 'village' && !biomes.get(regions.get(p.map)!.biome)!.village) throw new ContentError(`places.json: ${p.id} stands in the village, but ${p.map} has none`);
   }
   const lots = new Set<string>();
@@ -454,7 +468,15 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     if (e.boss && !places.has(e.boss.place)) throw new ContentError(`enemies.json: boss ${e.id} lives at unknown place ${e.boss.place}`);
     if (e.boss?.lamps) for (const o of [e.boss.lamps.object, e.boss.lamps.lit]) needObject('enemies.json', o);
     for (const c of e.boss?.lamps?.cost ?? []) needItem('enemies.json', c.item);
-    if (e.boss?.call && !enemies.has(e.boss.call.enemy)) throw new ContentError(`enemies.json: ${e.id} calls unknown ${e.boss.call.enemy}`);
+    for (const call of [e.boss?.call, ...(e.boss?.phases ?? []).map((ph) => ph.call)])
+      for (const who of call ? [call.enemy, ...call.also.map((a) => a.enemy)] : [])
+        if (!enemies.has(who)) throw new ContentError(`enemies.json: ${e.id} calls unknown ${who}`);
+    // phases go down in health; roots attacks say where they burst
+    const phases = e.boss?.phases ?? [];
+    for (let i = 1; i < phases.length; i++)
+      if (phases[i]!.below >= phases[i - 1]!.below) throw new ContentError(`enemies.json: ${e.id}'s phases must come at lower health one after another`);
+    for (const a of [e.attack, ...e.attacks, ...phases.flatMap((ph) => [ph.attack, ...(ph.attacks ?? [])])])
+      if (a?.kind === 'roots' && (!a.pattern || !a.count || !a.spacing || !a.burst)) throw new ContentError(`enemies.json: ${e.id} has a roots attack without pattern, count, spacing and burst`);
     const grabs = e.attack.kind === 'grab' || e.attacks.some((a) => a.kind === 'grab');
     if (grabs !== !!e.grab) throw new ContentError(`enemies.json: ${e.id} needs "grab" exactly when it has a grab attack`);
   }
@@ -577,7 +599,16 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   for (const g of folklore.garlic) needItem('folklore.json', g.item);
   for (const k of folklore.debugKit) needItem('folklore.json', k.item);
   for (const pair of folklore.blessing.lantern) for (const i of pair) needItem('folklore.json', i);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, requests, requestRules: questsFile.requestRules, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests }, story, spots, folklore };
+  // the heart of the Codru (v0.4 stage 6)
+  const heart = raw.heart ? parse('heart.json', HeartSchema, raw.heart) : null;
+  if (heart) {
+    if (!regions.has(heart.map) || !biomes.get(regions.get(heart.map)!.biome)!.oldForest) throw new ContentError(`heart.json: ${heart.map} has no old forest`);
+    for (const i of [heart.mist.key, heart.iele.ward, ...heart.candle]) needItem('heart.json', i);
+    for (const k of [...heart.debug.mistKit, ...heart.debug.ieleKit, ...heart.debug.bossKit]) needItem('heart.json', k.item);
+    if (!places.has(heart.iele.place)) throw new ContentError(`heart.json: unknown place ${heart.iele.place}`);
+    if (!enemies.get(heart.ending.boss)?.boss) throw new ContentError(`heart.json: ${heart.ending.boss} is not a boss`);
+  }
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, requests, requestRules: questsFile.requestRules, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests }, story, spots, folklore, heart };
 }
 
 /** Stack limit of an item: tools never stack. */
@@ -597,4 +628,4 @@ export function isEdible(content: Content, itemId: string): boolean {
 export function moodOf(content: Content, mapId: string): MapMood {
   return content.world.maps.find((m) => m.id === mapId)?.mood ?? content.regions.get(mapId)?.mood ?? {};
 }
-export { VILLAGE_LOTS } from './schema';
+export { VILLAGE_LOTS, OLD_FOREST_LOTS } from './schema';

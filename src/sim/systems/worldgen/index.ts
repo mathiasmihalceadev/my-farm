@@ -1,9 +1,11 @@
 import type { BiomeDef, Content, RegionDef } from '../../../content';
 import { fbm, hash3, rand3, wave } from '../../core/noise';
 import type { MapSource } from '../map/map';
+import { OldForestLayout } from './oldForest';
 import { VillageLayout } from './village';
 
 export { VillageLayout, type VillageLot, type VillagePiece, type TileRect } from './village';
+export { OldForestLayout, type OldForestLot } from './oldForest';
 
 /**
  * World generator: builds a region's map (Tiled JSON in memory, read by the same map parser as drawn
@@ -13,10 +15,10 @@ export { VillageLayout, type VillageLot, type VillagePiece, type TileRect } from
  *
  * Bump GENERATOR_VERSION when the output for the same seed changes (saves record it).
  */
-export const GENERATOR_VERSION = 8;
+export const GENERATOR_VERSION = 9;
 /**
- * The generator version the noise is seeded with. Generator 8 (the village) kept generator 7's seeding,
- * so a world's forest, stream and places stay where they were; only the north around the village changed.
+ * The generator version the noise is seeded with. Generator 8 (the village) and 9 (the old Codru, v0.4 stage 6)
+ * kept generator 7's seeding, so a world's forest, stream and places stay where they were; only the north changed.
  */
 const NOISE_VERSION = 7;
 export const CHUNK = 32;
@@ -35,7 +37,7 @@ export interface TilesetJson {
 type Base = 'grass' | 'water' | 'path' | 'shore' | 'swamp';
 
 /** What a grass tile is like: decides which trees, plants and finds it gets. */
-export type Zone = 'waterside' | 'rocky' | 'thicket' | 'deep' | 'forest' | 'clearing' | 'swamp' | 'village' | 'cemetery';
+export type Zone = 'waterside' | 'rocky' | 'thicket' | 'deep' | 'forest' | 'clearing' | 'swamp' | 'village' | 'cemetery' | 'old';
 
 interface TiledObject {
   id: number;
@@ -80,6 +82,8 @@ export class RegionShape {
   readonly entryAt: number;
   /** The abandoned village where the trail ends (v0.4 stage 4), if the biome has one. */
   readonly village: VillageLayout | null;
+  /** The old Codru in the north-west, ringed by mist (v0.4 stage 6), if the biome has one. */
+  readonly oldForest: OldForestLayout | null;
 
   constructor(
     readonly region: RegionDef,
@@ -102,6 +106,7 @@ export class RegionShape {
       this.lake = { cx, cy, r };
     } else this.lake = null;
     this.entryAt = this.trailX(this.height - 1);
+    this.oldForest = biome.oldForest ? new OldForestLayout(biome.oldForest, this.seed, this.village?.x0 ?? null, this.width) : null;
   }
 
   /** Trail column for row y: winds from the south edge towards the middle of the region. */
@@ -250,6 +255,7 @@ export class RegionShape {
    * rocky ground, thicket (only in or at the edge of forest), deep forest, forest, clearing.
    */
   zone(x: number, y: number): Zone | null {
+    if (this.oldForest && (this.oldForest.inside(x, y) || this.oldForest.inMist(x, y))) return 'old';
     const v = this.village?.zoneAt(x, y);
     if (v) return v;
     const base = this.base(x, y);
@@ -274,6 +280,11 @@ export class RegionShape {
     return !!this.village && this.village.near(x, y, this.village.def.margin + extra);
   }
 
+  /** Inside the old Codru, in its mist or within `extra` tiles + 1 of it (the region's own things keep off). */
+  nearOldForest(x: number, y: number, extra = 0): boolean {
+    return !!this.oldForest && this.oldForest.within(x, y, 1 + extra);
+  }
+
   /** Within `d` tiles of the trail (trees keep off it, bushes may lean in). */
   nearTrail(x: number, y: number, d: number): boolean {
     for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) if (this.isTrail(x + dx, y + dy)) return true;
@@ -296,10 +307,10 @@ export class RegionShape {
     if (x < 1 || y < 1 || x >= this.width - 1 || y >= this.height - 1) return null;
     const base = this.base(x, y);
     if ((base !== 'grass' && base !== 'swamp') || this.nearTrail(x, y, 1) || this.nearEntry(x, y)) return null;
-    if (this.nearVillage(x, y)) return null;
+    if (this.nearVillage(x, y) || this.nearOldForest(x, y)) return null;
     const edge = Math.min(x, y, this.width - 1 - x, this.height - 1 - y) <= 3;
     const zone = this.zone(x, y);
-    const special = zone && zone !== 'forest' && zone !== 'clearing' && zone !== 'village' && zone !== 'cemetery' ? this.biome.trees.zones[zone] : undefined;
+    const special = zone && zone !== 'forest' && zone !== 'clearing' && zone !== 'village' && zone !== 'cemetery' && zone !== 'old' ? this.biome.trees.zones[zone] : undefined;
     const keep = edge ? 0.95 : (special?.keep ?? (this.isForest(x, y) ? this.biome.trees.inForest : this.biome.trees.inClearing));
     if (((h >>> 16) & 0xffff) / 65536 >= keep) return null;
     return pick(special && !edge ? special.types : this.biome.trees.types, rand3(this.seed + 12, x, y));
@@ -321,6 +332,8 @@ function groundType(shape: RegionShape, x: number, y: number): string {
   }
   if (b === 'shore') return 'shore';
   if (shape.village?.isDark(x, y)) return 'grass-dark';
+  const of = shape.oldForest;
+  if (of && (of.inside(x, y) || of.inMist(x, y))) return of.isOpen(x, y) ? of.def.ground.path : pick(of.def.ground.moss, rand3(shape.seed + 23, x, y));
   if (shape.isMud(x, y)) return rand3(shape.seed + 22, x, y) < 0.5 ? 'mud' : 'mud-2';
   const g = shape.biome.ground;
   if (!shape.isForest(x, y) && rand3(shape.seed + 21, x, y) < g.flowersInClearings) return g.flowers;
@@ -388,6 +401,13 @@ export function generateChunk(
     };
     for (const p of shape.village.piecesInChunk(cx, cy, CHUNK, size)) put(p.type, p.x, p.y);
   }
+  if (shape.oldForest) {
+    const size = (type: string): [number, number] => {
+      const def = content.objects.get(type);
+      return def ? [Math.max(1, Math.round(def.collision.w / 16)), Math.max(1, Math.round(def.collision.h / 16))] : [1, 1];
+    };
+    for (const p of shape.oldForest.piecesInChunk(cx, cy, CHUNK, size)) put(p.type, p.x, p.y);
+  }
   for (let y = y0; y < Math.min(H, y0 + CHUNK); y++)
     for (let x = x0; x < Math.min(W, x0 + CHUNK); x++) {
       const tree = shape.treeAt(x, y);
@@ -396,7 +416,7 @@ export function generateChunk(
   const scatter = shape.biome.scatter;
   for (let y = Math.max(1, y0); y < Math.min(H - 1, y0 + CHUNK); y++)
     for (let x = Math.max(1, x0); x < Math.min(W - 1, x0 + CHUNK); x++) {
-      if (taken.has(y * W + x) || shape.nearEntry(x, y) || shape.nearVillage(x, y)) continue;
+      if (taken.has(y * W + x) || shape.nearEntry(x, y) || shape.nearVillage(x, y) || shape.nearOldForest(x, y)) continue;
       const b = shape.base(x, y);
       if (b === 'path') continue;
       const forest = shape.isForest(x, y);
@@ -511,9 +531,11 @@ export function regionShape(content: Content, mapId: string, worldSeed: number):
   return s;
 }
 
-/** The part of a map a tile lies in that has its own mood (music, ambience): the village, else null. */
-export function areaAt(content: Content, mapId: string, worldSeed: number, tile: { x: number; y: number }): 'village' | null {
-  return regionShape(content, mapId, worldSeed)?.village?.inside(tile.x, tile.y) ? 'village' : null;
+/** The part of a map a tile lies in that has its own mood (music, ambience): the village, the old Codru, else null. */
+export function areaAt(content: Content, mapId: string, worldSeed: number, tile: { x: number; y: number }): 'village' | 'oldForest' | null {
+  const shape = regionShape(content, mapId, worldSeed);
+  if (shape?.village?.inside(tile.x, tile.y)) return 'village';
+  return shape?.oldForest?.inside(tile.x, tile.y) ? 'oldForest' : null;
 }
 
 /** Every region of the content, generated for a world seed (in content order). */

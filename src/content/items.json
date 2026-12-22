@@ -1367,6 +1367,36 @@
       "id": "item.belltower-key",
       "category": "material",
       "maxStack": 1
+    },
+    {
+      "id": "item.moonstone",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.candle-blessed",
+      "category": "gear",
+      "maxStack": 1,
+      "light": {
+        "radius": 3,
+        "level": 0.5,
+        "blessed": true
+      }
+    },
+    {
+      "id": "page.heart-mist",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.heart-bargain",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.muma",
+      "category": "page",
+      "maxStack": 1
     }
   ]
 }

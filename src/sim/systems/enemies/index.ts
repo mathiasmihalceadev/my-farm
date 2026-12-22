@@ -296,6 +296,7 @@ export function createEnemiesSystem(): System {
       (d) =>
         d.weight > 0 &&
         zone !== null &&
+        zone !== 'old' &&
         d.where.includes(zone) &&
         enemyAbout(d, ctx.state.time.minute) &&
         fromEntry >= d.minDistance &&

@@ -11,7 +11,7 @@ import { reachableTiles, spotFits } from '../npcs';
 import { isAdjacent, playerTile } from '../player/targeting';
 import { moveToMap } from '../travel';
 import { addObject, isFreeGround, objectAt, objectById, objectsOf, removeObject, removeObjects, replaceObject, type WorldObject } from '../world';
-import { RegionShape } from '../worldgen';
+import { RegionShape, type OldForestLot, type VillageLot } from '../worldgen';
 
 export interface PlacesState {
   /** Where each generated place stands: its object on its map. */
@@ -105,7 +105,7 @@ export function createPlacesSystem(): System {
     const def = ctx.content.objects.get(p.object)!;
     const wt = Math.max(1, Math.ceil(def.collision.w / TILE));
     const ht = Math.max(1, Math.ceil(def.collision.h / TILE));
-    if (p.spot.where === 'village') return setUpInVillage(p, shape, type, wt, ht);
+    if (p.spot.where === 'village' || p.spot.where === 'oldForest') return setUpInVillage(p, shape, type, wt, ht);
     const reach = reachCache.get(map.id) ?? reachableTiles(map);
     reachCache.set(map.id, reach);
     const entry = { x: shape.entryAt, y: map.height - 1 };
@@ -133,6 +133,8 @@ export function createPlacesSystem(): System {
         if (!ok || !fits(shape, map, where, x, y, wt, ht, water)) continue;
         // the village keeps its own ground: its places stand on its lots
         if (shape.nearVillage(x, y, 2) || shape.nearVillage(x + wt - 1, y + ht - 1, 2)) continue;
+        // and so does the old Codru (v0.4 stage 6)
+        if (shape.nearOldForest(x, y, 2) || shape.nearOldForest(x + wt - 1, y + ht - 1, 2)) continue;
         if (p.spot.southOfSwamp) {
           const band = shape.swampBand(x + Math.floor(wt / 2));
           if (band && y < band.bottom + 8) continue;
@@ -149,11 +151,12 @@ export function createPlacesSystem(): System {
   }
 
   /**
-   * A place of the village (v0.4 stage 4) stands on its lot of the village layout: its footprint centred on
+   * A place of the village (v0.4 stage 4) or the old Codru (stage 6) stands on its lot of the layout: its footprint centred on
    * the lot, bottoms aligned. The generator kept the lot free, so only a boss's glade is cleared.
    */
   function setUpInVillage(p: PlaceDef, shape: RegionShape, type: string, wt: number, ht: number): void {
-    const lot = p.spot?.lot && shape.village?.lots.get(p.spot.lot);
+    const name = p.spot?.lot;
+    const lot = name && (p.spot?.where === 'oldForest' ? shape.oldForest?.lots.get(name as OldForestLot) : shape.village?.lots.get(name as VillageLot));
     if (!lot) return;
     const tile = { x: lot.x + Math.floor((lot.w - wt) / 2), y: lot.y + lot.h - ht };
     const map = ctx.maps.get(p.map);
@@ -338,7 +341,7 @@ export function createPlacesSystem(): System {
       case 'dig':
         return notice(p.id, 'dig');
       case 'den':
-        return notice(p.id, 'den');
+        return notice(p.id, p.notice ?? 'den');
       case 'church':
         return notice(p.id, 'church');
       case 'gate':

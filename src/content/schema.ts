@@ -541,6 +541,35 @@ export const BiomeSchema = z.object({
     })
     .optional(),
   /**
+   * The old Codru (v0.4 stage 6): an oval of ancient forest `radius` tiles across (half-widths x, y) in the north-west,
+   * `gap` tiles west of the village's fence, ringed by a band of mist `band` tiles thick that turns back whoever
+   * walks into it without the moonstone (heart.json). Inside: giant trees, roots, fallen trunks, glowing mushrooms,
+   * ferns on moss, a leafy path from the idol outside the mist (lot `idol`) past the iele's clearing (`iele`) and
+   * Muma Pădurii's hut (`hut`) to the ring of standing stones (`stones`), her arena. `mood` while inside.
+   */
+  oldForest: z
+    .object({
+      radius: z.tuple([z.number().int().min(16), z.number().int().min(16)]),
+      band: z.number().int().min(1),
+      gap: z.number().int().min(2),
+      /** Tiles of open glade kept round the stones (her arena) and the iele's ring. */
+      arena: z.number().int().min(4),
+      clearing: z.number().int().min(2),
+      ground: z.object({ moss: weighted(z.string()), path: z.string() }),
+      objects: z.object({
+        mist: objectId,
+        giants: weighted(objectId),
+        trees: weighted(objectId),
+        /** One tree candidate per `cell` tiles, kept with `keep`. */
+        cell: z.number().int().min(3),
+        keep: chance,
+        cauldron: objectId,
+        scatter: z.array(z.object({ object: objectId, density: chance })),
+      }),
+      mood: MapMoodSchema.optional(),
+    })
+    .optional(),
+  /**
    * Things to gather that come back every morning in new places (forage system): each morning yesterday's
    * leftovers go and `perDay` new ones appear in their zones, up to `maxOnMap`. `untilMinute`: gone at that
    * time of day (morning-only finds). Picked with a right click.
@@ -745,6 +774,8 @@ export const QuestsSchema = z.object({
 
 /** Lots of the generated village (v0.4 stage 4) a place can stand on: the gate, the church, the mayor's house, seven houses. */
 export const VILLAGE_LOTS = ['gate', 'church', 'mayor', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'] as const;
+/** Lots of the old Codru (v0.4 stage 6): the idol outside the mist, the iele's clearing, Muma Pădurii's hut, the standing stones. */
+export const OLD_FOREST_LOTS = ['idol', 'iele', 'hut', 'stones'] as const;
 
 /** Special places (places.json): set up once in a region from the seed, or drawn in a map file (no `spot`). */
 export const PlaceDefSchema = z.object({
@@ -761,9 +792,9 @@ export const PlaceDefSchema = z.object({
   map: id('map'),
   spot: z
     .object({
-      where: z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket', 'streamCrossing', 'streamBank', 'eastBank', 'beyondSwamp', 'swamp', 'village']),
+      where: z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket', 'streamCrossing', 'streamBank', 'eastBank', 'beyondSwamp', 'swamp', 'village', 'oldForest']),
       /** `village`: the lot of the village layout it stands on (its footprint centred on the lot, bottoms aligned). */
-      lot: z.enum(VILLAGE_LOTS).optional(),
+      lot: z.enum([...VILLAGE_LOTS, ...OLD_FOREST_LOTS]).optional(),
       /** Only south of the swamp's strip (a stream crossing that must not lead past the swamp). */
       southOfSwamp: z.boolean().optional(),
       distance: z.tuple([z.number().int().min(0), z.number().int().positive()]).default([16, 1000]),
@@ -785,6 +816,8 @@ export const PlaceDefSchema = z.object({
   to: z.object({ map: id('map').optional(), zone: z.string().optional(), place: id('site').optional() }).optional(),
   /** Hidden until the player has this item (the treasure, with the whole map). */
   revealedBy: itemId.optional(),
+  /** v0.4 stage 6: what a den says when right-clicked (`notice.place.<notice>`; default `den`). */
+  notice: z.string().regex(/^[a-zA-Z]+$/).optional(),
 });
 export const PlacesSchema = z.object({
   rules: z.object({
@@ -1030,13 +1063,33 @@ export const SpotsSchema = z.object({
 });
 export type SpotsDef = z.infer<typeof SpotsSchema>;
 
+/**
+ * Before a series a boss may (`chance`) call `count` of `enemy` (bats), taking `seconds`; no more than `count` about.
+ * v0.4 stage 6: `also` = more kinds called with them (Muma Pădurii's spiriduș beside her wolves).
+ */
+const bossCall = z.object({
+  enemy: id('enemy'),
+  count: z.number().int().positive(),
+  chance: z.number().min(0).max(1),
+  seconds: z.number().positive(),
+  also: z.array(z.object({ enemy: id('enemy'), count: z.number().int().positive() })).default([]),
+});
+
 const enemyAttack = z.object({
   /**
    * charge: runs straight at where the player was; strike: lunges from where it is; sting: darts in from
    * close; swipe: rears up, then strikes everything in front of it within `range`; grab (v0.4, the strigoi):
-   * reaches out like a strike and, if it gets the farmer, holds him (see the enemy's `grab`).
+   * reaches out like a strike and, if it gets the farmer, holds him (see the enemy's `grab`). v0.4 stage 6:
+   * roots: while it winds up, marks show where roots will burst (`pattern`: a `line` through the farmer, or a
+   * `ring` round him) and every mark hurts within `burst` px while the attack lasts; slam: everything round it
+   * within `range` (no facing).
    */
-  kind: z.enum(['charge', 'strike', 'sting', 'swipe', 'grab']),
+  kind: z.enum(['charge', 'strike', 'sting', 'swipe', 'grab', 'roots', 'slam']),
+  /** Roots: the shape of the marks, how many, px between them (a ring: its radius), and the px each one reaches. */
+  pattern: z.enum(['line', 'ring']).optional(),
+  count: z.number().int().positive().optional(),
+  spacing: z.number().positive().optional(),
+  burst: z.number().positive().optional(),
   /** Seconds of warning (it flashes), of the attack itself, and of rest after. */
   windup: z.number().positive(),
   active: z.number().positive(),
@@ -1132,9 +1185,34 @@ export const EnemiesSchema = z.object({
           /** After resting it vanishes into mist for `seconds` and comes back elsewhere in the dark of its arena. */
           mist: z.object({ seconds: z.number().positive() }).optional(),
           /** Before a series it may (`chance`) call `count` of `enemy` (bats), taking `seconds`; no more than `count` about. */
-          call: z.object({ enemy: id('enemy'), count: z.number().int().positive(), chance: z.number().min(0).max(1), seconds: z.number().positive() }).optional(),
+          call: bossCall.optional(),
           /** Beaten, it stays calm this long, then fades away (a ghost); none: it stays (the bear). */
           fade: z.number().positive().optional(),
+          /**
+           * v0.4 stage 6: phases. When its health falls to `below` (share of `hp`) it stops for `transition` s
+           * (nothing touches it), then fights with what the phase changes: another sheet (`sprite`, `rows`),
+           * size, speed, attacks, series, rest; `call` (helpers it calls before a series, after resting).
+           * Each phase changes the base entry, not the phase before it.
+           */
+          phases: z
+            .array(
+              z.object({
+                below: z.number().min(0).max(1),
+                transition: z.number().positive(),
+                sprite: z.string().min(1).optional(),
+                rows: z.record(z.string(), z.string()).optional(),
+                radius: z.number().positive().optional(),
+                speed: z.number().min(0).optional(),
+                attack: enemyAttack.optional(),
+                attacks: z.array(enemyAttack).optional(),
+                series: z.tuple([z.number().int().positive(), z.number().int().positive()]).optional(),
+                tired: z.number().positive().optional(),
+                call: bossCall.optional(),
+              }),
+            )
+            .default([]),
+          /** Beaten: it kneels on its own sheet (`sprite`, rows `kneel` and `leave`) for `kneel` s, then walks off at `walk` px/s while it fades. */
+          peace: z.object({ sprite: z.string().min(1), kneel: z.number().positive(), walk: z.number().positive() }).optional(),
         })
         .optional(),
       /**
@@ -1292,6 +1370,52 @@ export const FolkloreSchema = z.object({
 });
 export type FolkloreDef = z.infer<typeof FolkloreSchema>;
 
+/**
+ * The heart of the Codru (heart.json, v0.4 stage 6): the mist round the old Codru, the iele and the ending.
+ */
+export const HeartSchema = z.object({
+  /** The region the old Codru lies in (regions.json biome `oldForest`). */
+  map: id('map'),
+  /** Walking into the mist without `key` turns the farmer round: he comes out `push` tiles outside it. */
+  mist: z.object({ key: itemId, push: z.number().int().min(1) }),
+  /**
+   * The iele dance at night (`hours`) on their ring (`place`): `count` of them `radius` px round its middle, going
+   * round at `speed` rad/s. Whoever steps within `catchRadius` px of the middle is caught in the dance (no control,
+   * spun round `dance.radius` px at `dance.spin` rad/s, `dance.energy` energy lost every `dance.tick` s) until he
+   * breaks free (`dance.mashes` presses) or the night ends; freed, he is set outside the ring and left alone for
+   * `dance.grace` s. Carrying `ward` (the blessed candle) they cannot touch him: standing in the ring for
+   * `trial` s with it passes their trial, and they give their blessing once: `blessing.hearts` more half-hearts
+   * of health (up to balance.health.maxMax).
+   */
+  iele: z.object({
+    place: id('site'),
+    hours: z.array(minutePair).min(1),
+    count: z.number().int().positive(),
+    radius: z.number().positive(),
+    speed: z.number().positive(),
+    catchRadius: z.number().positive(),
+    beckon: z.number().positive(),
+    ward: itemId,
+    dance: z.object({
+      radius: z.number().positive(),
+      spin: z.number().positive(),
+      energy: z.number().int().positive(),
+      tick: z.number().positive(),
+      mashes: z.number().int().positive(),
+      grace: z.number().positive(),
+    }),
+    trial: z.number().positive(),
+    blessing: z.object({ hearts: z.number().int().min(0) }),
+  }),
+  /** The troiță blesses one `from` into `to` (a candle) when the farmer carries no `to` yet. */
+  candle: z.tuple([itemId, itemId]),
+  /** Calming `boss` ends v0.4's story: the ending scene plays (`seconds` after the fight), then free play goes on. */
+  ending: z.object({ boss: id('enemy'), delay: z.number().min(0) }),
+  /** Developer menu: what each heart entry hands over. */
+  debug: z.object({ mistKit: z.array(itemCount), ieleKit: z.array(itemCount), bossKit: z.array(itemCount) }),
+});
+export type HeartDef = z.infer<typeof HeartSchema>;
+
 export type EnemyDef = z.infer<typeof EnemiesSchema>['enemies'][number];
 export type NestDef = z.infer<typeof EnemiesSchema>['nests'][number];
 export type WildlifeDef = z.infer<typeof WildlifeSchema>;
@@ -1374,4 +1498,6 @@ export interface Content {
   story: StoryDef;
   spots: SpotsDef;
   folklore: FolkloreDef;
+  /** v0.4 stage 6: the heart of the Codru (null when the content has none). */
+  heart: HeartDef | null;
 }

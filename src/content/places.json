@@ -592,6 +592,91 @@
           }
         ]
       }
+    },
+    {
+      "id": "site.mist-idol",
+      "kind": "find",
+      "object": "object.idol-wooden",
+      "map": "map.codru",
+      "spot": {
+        "where": "oldForest",
+        "lot": "idol"
+      },
+      "reward": {
+        "money": 0,
+        "items": [
+          {
+            "item": "page.heart-mist",
+            "count": 1
+          },
+          {
+            "item": "item.candle",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.iele-clearing",
+      "kind": "night",
+      "object": "object.iele-ring",
+      "map": "map.codru",
+      "spot": {
+        "where": "oldForest",
+        "lot": "iele"
+      },
+      "nightly": [
+        [
+          "food.porcini",
+          3
+        ],
+        [
+          "item.quartz",
+          2
+        ],
+        [
+          "product.truffle",
+          1
+        ]
+      ]
+    },
+    {
+      "id": "site.muma-hut",
+      "kind": "find",
+      "object": "object.muma-hut",
+      "map": "map.codru",
+      "spot": {
+        "where": "oldForest",
+        "lot": "hut"
+      },
+      "reward": {
+        "money": 0,
+        "items": [
+          {
+            "item": "weapon.sword-iron",
+            "count": 1
+          },
+          {
+            "item": "page.heart-bargain",
+            "count": 1
+          },
+          {
+            "item": "item.chamomile",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.stone-ring",
+      "kind": "den",
+      "object": "object.stone-ring",
+      "map": "map.codru",
+      "spot": {
+        "where": "oldForest",
+        "lot": "stones"
+      },
+      "notice": "stones"
     }
   ],
   "relics": {

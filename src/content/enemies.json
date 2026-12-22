@@ -725,6 +725,169 @@
         "mist": "mist",
         "call": "call"
       }
+    },
+    {
+      "id": "enemy.muma-padurii",
+      "sprite": "enemy/muma-padurii",
+      "hp": 110,
+      "damage": 2,
+      "speed": 30,
+      "radius": 11,
+      "knockbackResist": 1,
+      "where": [],
+      "hours": [],
+      "weight": 0,
+      "aggro": 8,
+      "attack": {
+        "kind": "roots",
+        "pattern": "line",
+        "count": 7,
+        "spacing": 18,
+        "burst": 11,
+        "windup": 1.1,
+        "active": 0.55,
+        "recover": 0.7,
+        "range": 150,
+        "damage": 2,
+        "rows": {
+          "windup": "roots",
+          "attack": "roots"
+        }
+      },
+      "attacks": [
+        {
+          "kind": "roots",
+          "pattern": "ring",
+          "count": 7,
+          "spacing": 22,
+          "burst": 12,
+          "windup": 1.15,
+          "active": 0.55,
+          "recover": 0.7,
+          "range": 120,
+          "damage": 2,
+          "rows": {
+            "windup": "roots",
+            "attack": "roots"
+          }
+        }
+      ],
+      "boss": {
+        "place": "site.stone-ring",
+        "arena": 11,
+        "series": [
+          2,
+          3
+        ],
+        "tired": 3,
+        "guard": 0.2,
+        "reward": [
+          {
+            "item": "page.muma",
+            "count": 1
+          }
+        ],
+        "money": 800,
+        "music": "music_boss_muma",
+        "fade": 5,
+        "phases": [
+          {
+            "below": 0.66,
+            "transition": 1.6,
+            "call": {
+              "enemy": "enemy.wolf",
+              "count": 2,
+              "chance": 0.6,
+              "seconds": 1.4,
+              "also": [
+                {
+                  "enemy": "enemy.spiridus",
+                  "count": 1
+                }
+              ]
+            }
+          },
+          {
+            "below": 0.33,
+            "transition": 2.4,
+            "sprite": "enemy/muma-giant",
+            "radius": 18,
+            "speed": 24,
+            "series": [
+              3,
+              4
+            ],
+            "tired": 3.4,
+            "rows": {
+              "idle": "idle",
+              "walk": "step",
+              "windup": "sweep",
+              "attack": "sweep",
+              "hit": "hit",
+              "tired": "idle",
+              "call": "idle"
+            },
+            "attack": {
+              "kind": "swipe",
+              "windup": 0.9,
+              "active": 0.3,
+              "recover": 0.6,
+              "range": 44,
+              "damage": 3,
+              "rows": {
+                "windup": "sweep",
+                "attack": "sweep"
+              }
+            },
+            "attacks": [
+              {
+                "kind": "slam",
+                "windup": 1.2,
+                "active": 0.3,
+                "recover": 0.8,
+                "range": 50,
+                "damage": 4,
+                "rows": {
+                  "windup": "slam",
+                  "attack": "slam"
+                }
+              },
+              {
+                "kind": "roots",
+                "pattern": "line",
+                "count": 8,
+                "spacing": 18,
+                "burst": 11,
+                "windup": 1.0,
+                "active": 0.5,
+                "recover": 0.6,
+                "range": 160,
+                "damage": 2,
+                "rows": {
+                  "windup": "slam",
+                  "attack": "slam"
+                }
+              }
+            ]
+          }
+        ],
+        "peace": {
+          "sprite": "enemy/muma-peace",
+          "kneel": 2.4,
+          "walk": 18
+        }
+      },
+      "drops": [],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "walk-right",
+        "windup": "roots",
+        "attack": "roots",
+        "hit": "hit",
+        "tired": "tired",
+        "calm": "idle-down",
+        "call": "call"
+      }
     }
   ],
   "nests": [

@@ -3452,6 +3452,231 @@
       ],
       "light": true,
       "lightRadius": 4
+    },
+    {
+      "id": "object.oak-giant",
+      "sprite": "oldforest/oak-giant",
+      "size": [
+        96,
+        128
+      ],
+      "collision": {
+        "x": -24,
+        "y": -16,
+        "w": 48,
+        "h": 16
+      },
+      "shadow": [
+        84,
+        16
+      ]
+    },
+    {
+      "id": "object.beech-giant",
+      "sprite": "oldforest/beech-giant",
+      "size": [
+        96,
+        128
+      ],
+      "collision": {
+        "x": -24,
+        "y": -16,
+        "w": 48,
+        "h": 16
+      },
+      "shadow": [
+        84,
+        16
+      ]
+    },
+    {
+      "id": "object.dead-giant",
+      "sprite": "oldforest/dead-giant",
+      "size": [
+        64,
+        112
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        52,
+        12
+      ]
+    },
+    {
+      "id": "object.mossy-roots",
+      "sprite": "oldforest/mossy-roots",
+      "size": [
+        32,
+        16
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.fallen-trunk",
+      "sprite": "oldforest/fallen-trunk",
+      "size": [
+        96,
+        32
+      ],
+      "collision": {
+        "x": -48,
+        "y": -16,
+        "w": 96,
+        "h": 16
+      },
+      "shadow": [
+        90,
+        8
+      ]
+    },
+    {
+      "id": "object.glow-mushrooms-big",
+      "sprite": "oldforest/glow-mushrooms-big",
+      "size": [
+        32,
+        16
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "solid": false,
+      "light": true,
+      "lightRadius": 2.5
+    },
+    {
+      "id": "object.fern-old",
+      "sprite": "oldforest/fern",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.idol-wooden",
+      "sprite": "oldforest/idol",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        14,
+        5
+      ]
+    },
+    {
+      "id": "object.muma-hut",
+      "sprite": "oldforest/muma-hut",
+      "size": [
+        96,
+        96
+      ],
+      "collision": {
+        "x": -40,
+        "y": -32,
+        "w": 80,
+        "h": 32
+      },
+      "shadow": [
+        90,
+        14
+      ],
+      "light": true,
+      "lightRadius": 2
+    },
+    {
+      "id": "object.cauldron-fire",
+      "sprite": "oldforest/cauldron",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "light": true,
+      "lightRadius": 3,
+      "shadow": [
+        26,
+        6
+      ]
+    },
+    {
+      "id": "object.stone-ring",
+      "sprite": "oldforest/stone-ring",
+      "size": [
+        64,
+        48
+      ],
+      "collision": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 32
+      }
+    },
+    {
+      "id": "object.mist-bank",
+      "sprite": "oldforest/mist-bank",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.iele-ring",
+      "sprite": "places/iele-ring",
+      "size": [
+        48,
+        32
+      ],
+      "collision": {
+        "x": -24,
+        "y": -24,
+        "w": 48,
+        "h": 24
+      },
+      "solid": false,
+      "flat": true
     }
   ]
 }
