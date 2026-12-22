@@ -1,0 +1,22 @@
+{
+  "light": {
+    "defaultRadius": 3,
+    "blessedMin": 0.15
+  },
+  "blessing": {
+    "fromMinute": 1080,
+    "shield": 1,
+    "lantern": [["tool.lantern", "gear.lantern-blessed"]]
+  },
+  "garlic": [
+    { "item": "crop.garlic", "minutes": 240 },
+    { "item": "item.wild-garlic", "minutes": 120 },
+    { "item": "item.garlic-braid", "minutes": 600 }
+  ],
+  "debugKit": [
+    { "item": "gear.lantern-blessed", "count": 1 },
+    { "item": "item.candle", "count": 6 },
+    { "item": "crop.garlic", "count": 3 },
+    { "item": "item.garlic-braid", "count": 1 }
+  ]
+}

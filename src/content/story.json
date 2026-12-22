@@ -3,7 +3,7 @@
   "chapters": [
     { "id": "chapter.journal", "pages": ["page.leaving", "page.stana", "page.oak"] },
     { "id": "chapter.east-bank", "pages": ["page.east-house", "page.lost", "page.bear"], "boss": "enemy.old-bear" },
-    { "id": "chapter.village", "pages": ["page.swamp-key", "page.village-night", "page.mayor"] }
+    { "id": "chapter.village", "pages": ["page.swamp-key", "page.village-night", "page.mayor"], "boss": "enemy.strigoi-mayor" }
   ],
   "pages": [
     { "id": "page.leaving", "sketch": "house" },

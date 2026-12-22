@@ -1326,6 +1326,47 @@
       "id": "page.mayor",
       "category": "page",
       "maxStack": 1
+    },
+    {
+      "id": "tool.lantern",
+      "category": "gear",
+      "maxStack": 1,
+      "sellPrice": 120,
+      "light": {
+        "radius": 4,
+        "level": 0.45
+      }
+    },
+    {
+      "id": "gear.lantern-blessed",
+      "category": "gear",
+      "maxStack": 1,
+      "light": {
+        "radius": 4.5,
+        "level": 0.6,
+        "blessed": true
+      }
+    },
+    {
+      "id": "item.garlic-braid",
+      "category": "food",
+      "energy": 15,
+      "sellPrice": 220
+    },
+    {
+      "id": "product.bone-dust",
+      "category": "product",
+      "sellPrice": 45
+    },
+    {
+      "id": "product.black-pelt",
+      "category": "product",
+      "sellPrice": 420
+    },
+    {
+      "id": "item.belltower-key",
+      "category": "material",
+      "maxStack": 1
     }
   ]
 }

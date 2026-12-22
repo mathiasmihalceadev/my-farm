@@ -157,7 +157,8 @@ export function createPlayerSystem(): System {
       const p = c.state.player;
       const dir = normalizeDir(p.input);
       // No walking during a tool swing, while the fishing line is out, during a weapon swing or roll, or while pushed by a hit.
-      const fighting = !!c.state.combat?.swing || !!c.state.combat?.dodge || !!c.state.health?.knock;
+      // ... nor while a strigoi holds him (v0.4 stage 4)
+      const fighting = !!c.state.combat?.swing || !!c.state.combat?.dodge || !!c.state.health?.knock || !!c.state.enemies?.hold;
       p.moving = (dir.x !== 0 || dir.y !== 0) && !c.state.tools?.action && !c.state.fishing?.action && !fighting;
       if (!p.moving) return;
       p.facing = facingFromDir(dir, p.facing);

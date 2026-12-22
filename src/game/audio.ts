@@ -68,12 +68,15 @@ export class AudioDirector {
   private level: Record<string, number> = {};
   private target: Record<string, number> = {};
   private waiting = false;
+  /** v0.4 stage 4: a boss fight's own music, played over the map's (at night too); null: none. */
+  private boss: string | null = null;
 
   constructor(private readonly game: Phaser.Game) {}
 
   setMode(mode: AudioMode): void {
     this.mode = mode;
     if (mode !== 'game') {
+      this.boss = null;
       this.night = 0;
       this.mood = { ...DEFAULT_MOOD };
     }
@@ -89,6 +92,16 @@ export class AudioDirector {
     this.ensureLoops();
     // every loop eases to its new level; `tick` ends each fade when it gets there
     for (const key of [...Object.keys(this.loops), next.music, next.ambDay, next.ambNight]) this.fading.add(key);
+    this.apply();
+  }
+
+  /** A boss fight began (its music) or ended (null): its music crossfades with the map's. */
+  setBossMusic(key: string | null): void {
+    if (key === this.boss) return;
+    const before = this.boss;
+    this.boss = key;
+    this.ensureLoops();
+    for (const k of [before, key, this.mood.music]) if (k) this.fading.add(k);
     this.apply();
   }
 
@@ -112,6 +125,10 @@ export class AudioDirector {
     for (const key of Object.keys(this.loops)) t[key] = 0;
     const m = this.mood;
     t[m.music] = this.mode === 'title' ? 1 : game ? day : 0;
+    if (game && this.boss) {
+      t[m.music] = 0;
+      t[this.boss] = 1;
+    }
     if (game) {
       if (m.ambDay === m.ambNight) t[m.ambDay] = 1;
       else {
@@ -161,7 +178,7 @@ export class AudioDirector {
       }
       return;
     }
-    for (const key of [this.mood.music, this.mood.ambDay, this.mood.ambNight]) {
+    for (const key of [this.mood.music, this.mood.ambDay, this.mood.ambNight, ...(this.boss ? [this.boss] : [])]) {
       if (this.loops[key] || !this.game.cache.audio.exists(key)) continue;
       try {
         const s = sound.add(key, { loop: true, volume: 0 });

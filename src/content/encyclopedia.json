@@ -93,7 +93,10 @@
         "enemy.boar",
         "enemy.wolf",
         "enemy.wolf-leader",
-        "enemy.spiridus"
+        "enemy.spiridus",
+        "enemy.strigoi",
+        "enemy.pricolici",
+        "enemy.bat"
       ],
       "reward": {
         "money": 300,

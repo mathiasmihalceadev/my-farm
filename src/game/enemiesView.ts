@@ -86,7 +86,11 @@ export class EnemiesView {
       const x = Math.round(e.x);
       const y = Math.round(e.y);
       v.sprite.setPosition(x, y - lift).setDepth(DEPTH.objects + y + (def.flies ? 20 : 0));
-      v.shadow.setPosition(x, y - 1).setVisible(e.mode !== 'dead' || v.sprite.alpha > 0.3);
+      v.shadow.setPosition(x, y - 1).setVisible((e.mode !== 'dead' || v.sprite.alpha > 0.3) && e.mode !== 'mist');
+      // v0.4 stage 4: in mist it is a faint shimmer; a calmed ghost fades at the end
+      if (e.mode === 'mist') v.sprite.setAlpha(0.18 + 0.08 * Math.sin(time / 90));
+      else if (e.mode === 'calm' && def.boss?.fade) v.sprite.setAlpha(Math.max(0, Math.min(0.85, e.timer / 1.2)));
+      else if (e.mode !== 'dead' && v.sprite.alpha < 1 && !this.scene.tweens.isTweening(v.sprite)) v.sprite.setAlpha(1);
       // the warning: it flashes while getting ready; and a white flash when hit
       const warn = e.mode === 'windup' && Math.floor(time / 90) % 2 === 0;
       if (time < v.flashUntil || warn) v.sprite.setTintFill(warn ? 0xfff2c0 : 0xffffff);
@@ -108,9 +112,16 @@ export class EnemiesView {
   }
 
   private pose(v: EnemyView, e: Enemy, rows: EnemyDef['rows'], time: number): void {
-    const moving = e.mode === 'wander' || e.mode === 'approach' || e.mode === 'leave' || e.mode === 'circle';
+    const moving = e.mode === 'wander' || e.mode === 'approach' || e.mode === 'leave' || e.mode === 'circle' || e.mode === 'recoil';
+    const def = this.sim.content.enemies.byId.get(e.type);
+    const fading = e.mode === 'calm' && !!def?.boss?.fade && e.timer < 1.2;
     const row =
-      e.mode === 'dead' ? (rows.dead ?? rows.idle)
+      e.mode === 'dead' ? (rows.dust ?? rows.dead ?? rows.idle)
+      : fading ? (rows.dead ?? rows.calm ?? rows.idle)
+      : e.mode === 'recoil' ? (rows.recoil ?? rows.hit ?? rows.idle)
+      : e.mode === 'hold' ? (rows.hold ?? rows.attack ?? rows.idle)
+      : e.mode === 'mist' ? (rows.mist ?? rows.idle)
+      : e.mode === 'call' ? (rows.call ?? rows.idle)
       : e.mode === 'leave' && rows.flee ? rows.flee
       : e.mode === 'alert' && rows.alert ? rows.alert
       : e.mode === 'calm' ? (rows.calm ?? rows.dead ?? rows.idle)
@@ -138,7 +149,7 @@ export class EnemiesView {
     const s = v.sprite;
     // side rows face right and are mirrored for the left; turned rows are not
     s.setFlipX(side && e.facing === 'left');
-    const once = e.mode === 'dead' || e.mode === 'hurt' || e.mode === 'calm' || e.mode === 'alert';
+    const once = e.mode === 'dead' || e.mode === 'hurt' || e.mode === 'calm' || e.mode === 'alert' || e.mode === 'call';
     if (s.anims.currentAnim?.key !== key && this.scene.anims.exists(key)) s.play({ key, repeat: once ? 0 : -1 }, true);
   }
 

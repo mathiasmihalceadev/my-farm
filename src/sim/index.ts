@@ -43,12 +43,14 @@ import { createSpotsSystem } from './systems/spots';
 import { createQuestsSystem } from './systems/quests';
 import { createRequestsSystem } from './systems/requests';
 import { createPerksSystem } from './systems/perks';
+import { createLightSystem } from './systems/light';
+import { createFolkloreSystem } from './systems/folklore';
 
 export { Simulation, SAVE_VERSION, STEP_MS } from './core/simulation';
 export type { SimContext, System } from './core/system';
 export * from './core/types';
 export * from './systems/map/map';
-export { calendarOf, formatClock, type CalendarDate, type DayChangeCause } from './systems/time';
+export { calendarOf, formatClock, moonPhase, moonPhaseOf, MOON_PHASES, type CalendarDate, type DayChangeCause, type MoonPhase } from './systems/time';
 export { targetTile, playerTile, frontTile, isAdjacent } from './systems/player';
 export { objectAt, objectsOf, objectTile, isFreeGround, type WorldObject, type WorldState } from './systems/world';
 export { countOf, type ItemStack, type GroundItem, type InventoryState } from './systems/inventory';
@@ -184,6 +186,9 @@ export {
   type SaveData,
 } from './systems/save';
 
+export { carriedLight, daylightOf, lightAt, type LightSample } from './systems/light';
+export { gameMinute, isWarded, type FolkloreState } from './systems/folklore';
+
 /** The systems of the game, in step order. New systems are appended here. */
 export function defaultSystems(): System[] {
   return [
@@ -220,6 +225,9 @@ export function defaultSystems(): System[] {
     createForageSystem(),
     createHazardsSystem(),
     createWildlifeSystem(),
+    // Light and folk protections (v0.4 stage 4): read by the enemies of the night.
+    createLightSystem(),
+    createFolkloreSystem(),
     // After the player moved: swings, rolls and shots, then the enemies they hit.
     createCombatSystem(),
     createEnemiesSystem(),

@@ -133,7 +133,7 @@ describe('time: pass-out', () => {
 
 describe('calendar', () => {
   it('numbers weekdays and is ready for 4 seasons of 28 days', () => {
-    expect(calendarOf(1, time)).toEqual({ day: 1, weekday: 0, season: 0, dayOfSeason: 1, year: 1 });
+    expect(calendarOf(1, time)).toEqual({ day: 1, weekday: 0, season: 0, dayOfSeason: 1, year: 1, moon: 'new' });
     expect(calendarOf(8, time).weekday).toBe(0);
     expect(calendarOf(29, time)).toMatchObject({ season: 1, dayOfSeason: 1 });
     expect(calendarOf(113, time)).toMatchObject({ season: 0, year: 2 });

@@ -25,6 +25,7 @@ import weaponsJson from './weapons.json';
 import enemiesJson from './enemies.json';
 import storyJson from './story.json';
 import spotsJson from './spots.json';
+import folkloreJson from './folklore.json';
 import {
   AnimalsSchema,
   CookingSchema,
@@ -42,6 +43,7 @@ import {
   BalanceSchema,
   StorySchema,
   SpotsSchema,
+  FolkloreSchema,
   BuildingSchema,
   CropsSchema,
   ItemsSchema,
@@ -58,7 +60,7 @@ import {
 } from './schema';
 
 export type { NpcActivity, NpcStop, RequestDef, RequestRules } from './schema';
-export type { SpotsDef, StoryDef, AnimalDef, AnimalsDef, Balance, BeesDef, SurpriseDef, WildSpeciesDef, MapMood, WeaponDef, EnemyDef, NestDef, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
+export type { FolkloreDef, SpotsDef, StoryDef, AnimalDef, AnimalsDef, Balance, BeesDef, SurpriseDef, WildSpeciesDef, MapMood, WeaponDef, EnemyDef, NestDef, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -87,6 +89,8 @@ export interface RawContent {
   enemies: unknown;
   story: unknown;
   spots: unknown;
+  /** v0.4 stage 4 (optional: older test fixtures leave it out and get the defaults). */
+  folklore?: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -116,6 +120,7 @@ export const bundledContent: RawContent = {
   enemies: enemiesJson,
   story: storyJson,
   spots: spotsJson,
+  folklore: folkloreJson,
 };
 
 export class ContentError extends Error {}
@@ -444,6 +449,15 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     if (e.pack && e.pack.circle[0] > e.pack.circle[1]) throw new ContentError(`enemies.json: ${e.id} circles inside out`);
     for (const d of e.thief?.bonus.items ?? []) needItem('enemies.json', d.item);
   }
+  // creatures of the night and the bosses of v0.4 stage 4: what they use exists
+  for (const e of enemies.values()) {
+    if (e.boss && !places.has(e.boss.place)) throw new ContentError(`enemies.json: boss ${e.id} lives at unknown place ${e.boss.place}`);
+    if (e.boss?.lamps) for (const o of [e.boss.lamps.object, e.boss.lamps.lit]) needObject('enemies.json', o);
+    for (const c of e.boss?.lamps?.cost ?? []) needItem('enemies.json', c.item);
+    if (e.boss?.call && !enemies.has(e.boss.call.enemy)) throw new ContentError(`enemies.json: ${e.id} calls unknown ${e.boss.call.enemy}`);
+    const grabs = e.attack.kind === 'grab' || e.attacks.some((a) => a.kind === 'grab');
+    if (grabs !== !!e.grab) throw new ContentError(`enemies.json: ${e.id} needs "grab" exactly when it has a grab attack`);
+  }
   for (const n of enemiesFile.nests) {
     needObject('enemies.json', n.object);
     if (!enemies.has(n.enemy)) throw new ContentError(`enemies.json: nest of unknown enemy ${n.enemy}`);
@@ -559,7 +573,11 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   }
   for (const l of world.links)
     for (const end of [l.from, l.to]) if (!allMaps.has(end.map)) throw new ContentError(`world.json: link to unknown map ${end.map}`);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, requests, requestRules: questsFile.requestRules, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests }, story, spots };
+  const folklore = parse('folklore.json', FolkloreSchema, raw.folklore ?? {});
+  for (const g of folklore.garlic) needItem('folklore.json', g.item);
+  for (const k of folklore.debugKit) needItem('folklore.json', k.item);
+  for (const pair of folklore.blessing.lantern) for (const i of pair) needItem('folklore.json', i);
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, requests, requestRules: questsFile.requestRules, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests }, story, spots, folklore };
 }
 
 /** Stack limit of an item: tools never stack. */

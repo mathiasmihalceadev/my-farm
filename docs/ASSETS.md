@@ -226,3 +226,22 @@ the well and the haystack:
 - Audio: `music_village` (a slow lament on a reedy flute over a drone, a far bell) and `amb_village_night`
   (wind, a creaking sign, a far bell, a shutter) (`tools/art/make_audio_v04_village.py`); by day the village
   keeps `amb_forest`.
+## Creatures of the night (v0.4 stage 4)
+
+PLACEHOLDER until Gemini sheets 26–28 (`tools/art/make_v04_stage4_folklore.py`, listed in `placeholders.json`):
+
+- `sprites/enemy/strigoi.png` + `.json`: 24×32 frames; rows `idle-down`, `idle-up`, `idle-right`, `glide-right`,
+  `glide-down`, `attack-right` (arms raised: the warning, the grab and the hold), `recoil` (shrinking from light),
+  `hit`, `dust` (crumbling at dawn).
+- `sprites/enemy/pricolici.png` + `.json`: 48×32 frames; rows `idle-right` (also the crouch before the leap),
+  `prowl-right`, `lunge-right`, `hit`, `dead`.
+- `sprites/enemy/strigoi-mayor.png` + `.json`: 48×64 frames; rows `idle-down`, `idle-up`, `idle-right`, `glide-right`,
+  `glide-down`, `lunge-right`, `lunge-down` (coat spread), `mist`, `call`, `tired` (kneeling), `hit`, `calm` (the
+  ghost), `fade`.
+- `sprites/enemy/bat.png` + `.json`: 16×16 frames; rows `sleep`, `fly`, `dive`, `hit`, `dead`.
+- `sprites/places/belfry-lamp.png`, `belfry-lamp-lit.png` + `belfry-lamp-lit.light.png` (16×32).
+- `sprites/places/church.png` (96×128): a stand-in for the village branch's church.
+- Item icons `tool.lantern`, `gear.lantern-blessed` (sheet 26 "hand lantern lit/unlit"), `item.garlic-braid`,
+  `product.bone-dust`, `product.black-pelt`, `item.belltower-key`.
+- The HUD uses `ui/status.png` frames 1 (blessed: the troiță's shield) and 4 (garlic); the moon is drawn in code.
+- Audio: `sfx_strigoi_hiss`, `sfx_mist`, `sfx_bell`, `music_boss_strigoi` (`tools/art/make_audio_v04_folklore.py`).

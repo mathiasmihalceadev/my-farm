@@ -1,0 +1,14 @@
+{
+  "frame": [
+    16,
+    16
+  ],
+  "mirrorLeft": true,
+  "rows": [
+    "sleep",
+    "fly",
+    "dive",
+    "hit",
+    "dead"
+  ]
+}
