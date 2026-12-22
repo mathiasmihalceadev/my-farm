@@ -4,6 +4,7 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-23 | The build packs the journal's ink sketches into one atlas (atlas/journal.png/json) like the item icons; the atlas plugin in vite.config.ts takes a list of folders | Fewer requests, and the hosted build stays under the 512-file limit of the artifact (it had reached 513) |
 | 2026-12-22 | Onboarding is one system (`onboarding`, saved): `intro` (pending → seen), `tips`, each tutorial's status (active, waiting, done, skipped), ticked steps and the active one. Tutorials live in `onboarding.json`: triggers (`intro`, an event, an item or weapon kind in hand on given maps, a rod near fishable water), steps ticked by events (in any order, `where` as tasks match) and a closing tip that ticks after its seconds on the card | Tutorials are data like tasks; a new one (animals, cooking) needs only JSON and texts |
 | 2026-12-22 | One tutorial on the card at a time; a higher priority one (combat 3 over fishing and hunting 2 over the first day 1) takes it and the other waits, still ticking what the player does | A fight must explain itself now; nothing is lost meanwhile |
 | 2026-12-22 | Loading any save marks the opening story seen; a save without onboarding data marks fishing, hunting and combat done if the player already caught a fish, hunted game or beat an enemy (fish records, hunting kills, bosses or a foe in the encyclopedia); the first-day tip is only for new games | Old players are not taught what they did; a loaded game never replays the opening |

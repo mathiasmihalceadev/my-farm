@@ -47,6 +47,19 @@ function animalSheets(content: Content): string[] {
 }
 
 const ITEM_ATLAS = { key: 'atlas:items', png: 'atlas/items.png', json: 'atlas/items.json' };
+/** The journal's ink sketches, packed by the build like the item icons (see vite.config.ts). */
+const JOURNAL_ATLAS = { key: 'atlas:journal', png: 'atlas/journal.png', json: 'atlas/journal.json' };
+
+/** Each sketch of the journal atlas becomes its own `journal/<name>` sprite texture, as if loaded alone. */
+function splitJournalAtlas(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(JOURNAL_ATLAS.key)) return;
+  const atlas = scene.textures.get(JOURNAL_ATLAS.key);
+  for (const name of atlas.getFrameNames()) {
+    const key = textureKey.sprite(`journal/${name}`);
+    const f = atlas.get(name);
+    if (!scene.textures.exists(key)) scene.textures.addSpriteSheetFromAtlas(key, { atlas: JOURNAL_ATLAS.key, frame: name, frameWidth: f.width, frameHeight: f.height });
+  }
+}
 
 /** Each icon of the item atlas becomes its own `item:<id>` texture (sharing the atlas picture), as if loaded alone. */
 function splitItemAtlas(scene: Phaser.Scene): void {
@@ -139,17 +152,18 @@ export class BootScene extends Phaser.Scene {
     for (const name of HEART_IMAGES) if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
     // v0.4 stage 5: a spider's web glob in flight
     for (const name of ['deepcave/web-glob']) if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
-    // the journal's ink sketches (v0.4)
-    for (const p of this.content.story.pages) {
-      const name = `journal/${p.sketch}`;
-      if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
-    }
-    // the opening story (v0.4 onboarding): each panel's sketch, and its full illustration when there is one
-    for (const p of this.content.onboarding.intro.panels) {
-      const name = `journal/${p.sketch}`;
-      if (hasAsset(assetPath.sprite(name)) && !this.content.story.pages.some((pg) => pg.sketch === p.sketch)) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
+    // the journal's ink sketches (v0.4): one atlas when the build packed them, else one file each
+    const journalAtlas = hasAsset(JOURNAL_ATLAS.json);
+    if (journalAtlas) this.load.atlas(JOURNAL_ATLAS.key, assetPath.map(JOURNAL_ATLAS.png), assetPath.map(JOURNAL_ATLAS.json));
+    const sketches = new Set([...this.content.story.pages.map((p) => p.sketch), ...this.content.onboarding.intro.panels.map((p) => p.sketch)]);
+    if (!journalAtlas)
+      for (const sketch of sketches) {
+        const name = `journal/${sketch}`;
+        if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
+      }
+    // the opening story (v0.4 onboarding): each panel's full illustration when there is one
+    for (const p of this.content.onboarding.intro.panels)
       for (const pic of p.pictures) if (pic !== 'title' && hasAsset(assetPath.ui(pic))) this.load.image(textureKey.ui(pic), assetPath.ui(pic));
-    }
     if (hasAsset(assetPath.ui('boss-bar'))) this.load.image(textureKey.ui('boss-bar'), assetPath.ui('boss-bar'));
     if (hasAsset(assetPath.ui('hearts'))) this.load.spritesheet(textureKey.ui('hearts'), assetPath.ui('hearts'), { frameWidth: 12, frameHeight: 11 });
     if (hasAsset(assetPath.ui('status'))) this.load.spritesheet(textureKey.ui('status'), assetPath.ui('status'), { frameWidth: 12, frameHeight: 12 });
@@ -178,6 +192,7 @@ export class BootScene extends Phaser.Scene {
     if (this.failed) return;
     try {
       splitItemAtlas(this);
+      splitJournalAtlas(this);
       const maps = this.content.world.maps.map((m): LoadedMap => {
         const json = this.cache.json.get(`map:${m.id}`) as LoadedMap['json'] | undefined;
         if (!json) throw new Error(`missing map file ${m.file}`);
