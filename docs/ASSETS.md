@@ -203,3 +203,26 @@ PLACEHOLDER until Gemini sheet 24 (`tools/art/make_v04_stage3_enemies.py`, liste
 - `sprites/swamp/hermit-hut.png` (64×64, sheet 20) is the hermit's hut (`object.hermit-hut`).
 - People at work use their idle rows; chopping and fishing show as wood chips and a splash drawn in code.
   Wanted later: `chop-right/down` and `fish-right/down` rows for the forester and the fisherman.
+
+## The abandoned village (v0.4 stage 4)
+
+PLACEHOLDER until Gemini sheet 26 (`tools/art/make_v04_stage4_village.py`, listed in `placeholders.json`),
+built from the abandoned house, the sheepfold's log hut, the picket fence, the street lantern, the table,
+the well and the haystack:
+
+- `sprites/village/`: `church` (96×128, the wooden church with its bell tower, `object.church` = `site.belfry`),
+  `house-porch`, `house-caved` (64×64), `house-blue-door` (48×64), `house-mayor` (96×80); `grave-cross-wood`,
+  `grave-cross-stone` (16×32), `grave-mound`, `grave-open` (16×16, flat), `cemetery-fence` (16×32, 16 connection
+  frames like the picket fence), `cemetery-gate` (32×32); `well-sweep` (32×64), `street-lamp` (16×48, unlit; no
+  light layer yet), `table-laid` (32×24), `hay-cart` (48×40), `dog-house` (32×32).
+- Item icons: `letter.teacher`, `letter.smith`, `letter.widow`, `letter.child`, `letter.miller`, `letter.shepherd`,
+  `letter.bride`; `item.rag-doll`, `item.towel-embroidered`, `item.flute`; `page.swamp-key`, `page.village-night`,
+  `page.mayor` (copies of the torn page).
+- Existing art used as is: `barriers/gate-locked` and `gate-open` (the village gate), `barriers/fence-broken`,
+  `fence-wattle-auto` (the village fence), `places/cart-overturned` (the key in the swamp), `places/bundle`,
+  `haystack`, `decor/bench-beech`; journal sketches `tower`, `belltower`, `tracks` for the chapter 3 pages.
+- The village street uses the dirt path tiles; the cemetery the dark grass tile. Wanted later: packed earth
+  with cart ruts (an autotile set needs 16 tiles; the ground tileset has 7 free).
+- Audio: `music_village` (a slow lament on a reedy flute over a drone, a far bell) and `amb_village_night`
+  (wind, a creaking sign, a far bell, a shutter) (`tools/art/make_audio_v04_village.py`); by day the village
+  keeps `amb_forest`.

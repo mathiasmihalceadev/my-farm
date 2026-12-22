@@ -1256,6 +1256,76 @@
       "energy": 70,
       "health": 6,
       "sellPrice": 150
+    },
+    {
+      "id": "item.swamp-key",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.teacher",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.smith",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.widow",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.child",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.miller",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.shepherd",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.bride",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "item.rag-doll",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.towel-embroidered",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.flute",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "page.swamp-key",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.village-night",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.mayor",
+      "category": "page",
+      "maxStack": 1
     }
   ]
 }

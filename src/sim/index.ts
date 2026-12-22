@@ -87,6 +87,8 @@ export {
 export {
   CHUNK,
   GENERATOR_VERSION,
+  areaAt,
+  regionShape,
   generateRegion,
   generateRegions,
   type TilesetJson,

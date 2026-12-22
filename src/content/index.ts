@@ -308,6 +308,11 @@ export function loadContent(raw: RawContent = bundledContent): Content {
       needObject('regions.json', f.object);
       if (!items.has(f.item)) throw new ContentError(`regions.json: forage ${f.object} gives unknown item ${f.item}`);
     }
+    // the village's own objects (v0.4 stage 4)
+    for (const v of Object.values(b.village?.objects ?? {})) {
+      if (typeof v === 'string') needObject('regions.json', v);
+      else if (Array.isArray(v)) for (const [o] of v) needObject('regions.json', o);
+    }
   }
   const allMaps = new Set([...world.maps.map((m) => m.id), ...regions.keys()]);
   // Cooking: stations are objects with a lit look that picks up as the same item; recipes name stations that exist.
@@ -371,7 +376,16 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     if (p.to?.map && !allMaps.has(p.to.map)) throw new ContentError(`places.json: ${p.id} leads to unknown map ${p.to.map}`);
     if (p.kind === 'repair' && (!p.becomes || !p.cost)) throw new ContentError(`places.json: repair ${p.id} needs "becomes" and "cost"`);
     if (p.kind === 'chest' && (!p.key || !p.becomes)) throw new ContentError(`places.json: chest ${p.id} needs "key" and "becomes"`);
+    if (p.kind === 'gate' && (!p.key || !p.becomes)) throw new ContentError(`places.json: gate ${p.id} needs "key" and "becomes"`);
+    if ((p.spot?.where === 'village') !== !!p.spot?.lot) throw new ContentError(`places.json: ${p.id} needs a lot exactly when it stands in the village`);
+    if (p.spot?.where === 'village' && !biomes.get(regions.get(p.map)!.biome)!.village) throw new ContentError(`places.json: ${p.id} stands in the village, but ${p.map} has none`);
   }
+  const lots = new Set<string>();
+  for (const p of places.values())
+    if (p.spot?.lot) {
+      if (lots.has(`${p.map}:${p.spot.lot}`)) throw new ContentError(`places.json: two places on the village lot ${p.spot.lot}`);
+      lots.add(`${p.map}:${p.spot.lot}`);
+    }
   for (const r of placesFile.relics.items) needItem('places.json', r);
   for (const [o] of placesFile.cave.ores) needObject('places.json', o);
   if (!allMaps.has(placesFile.cave.map)) throw new ContentError(`places.json: cave map ${placesFile.cave.map} is unknown`);
@@ -454,6 +468,11 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   }
   for (const p of pageIds) if (!inChapter.has(p)) throw new ContentError(`story.json: ${p} is in no chapter`);
   for (const p of story.start) if (!pageIds.has(p)) throw new ContentError(`story.json: start page ${p} is not in pages`);
+  for (const l of story.letters) {
+    needItem('story.json', l.id);
+    if (items.get(l.id)!.category !== 'letter') throw new ContentError(`story.json: ${l.id} is not a letter item`);
+  }
+  for (const i of items.values()) if (i.category === 'letter' && !story.letters.some((l) => l.id === i.id)) throw new ContentError(`items.json: letter ${i.id} is not in story.json letters`);
   // Spots: their objects and loot exist; hidden pages are pages, in a kind that exists.
   const spots = parse('spots.json', SpotsSchema, raw.spots);
   if (!regions.has(spots.map)) throw new ContentError(`spots.json: ${spots.map} is not a generated region`);
@@ -560,3 +579,4 @@ export function isEdible(content: Content, itemId: string): boolean {
 export function moodOf(content: Content, mapId: string): MapMood {
   return content.world.maps.find((m) => m.id === mapId)?.mood ?? content.regions.get(mapId)?.mood ?? {};
 }
+export { VILLAGE_LOTS } from './schema';

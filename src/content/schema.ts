@@ -4,7 +4,7 @@ const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}\\.[a-z0-9
 const minute = z.number().int().min(0).max(48 * 60);
 const chance01 = () => z.number().min(0).max(1);
 /** Any inventory item: materials, seeds, tools, food (later crops, placeables). */
-export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal|fish|dish|junk|relic|honey|weapon|pickup|gear|page)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
+export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal|fish|dish|junk|relic|honey|weapon|pickup|gear|page|letter)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
 const objectId = id('object');
 const soundKey = z.string().regex(/^[a-z0-9_]+$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -175,7 +175,7 @@ export const ObjectsSchema = z.object({ objects: z.array(ObjectDefSchema) });
 export const ItemDefSchema = z.object({
   id: itemId,
   /** `pickup`: used up the moment it is touched on the ground (a heart), never carried. */
-  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable', 'product', 'animal', 'fish', 'relic', 'weapon', 'pickup', 'gear', 'page']),
+  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable', 'product', 'animal', 'fish', 'relic', 'weapon', 'pickup', 'gear', 'page', 'letter']),
   /** Groups for recipes that take "any fish", "any mushroom" (`{ tag, count }` inputs). */
   tags: z.array(tag).optional(),
   /**
@@ -498,6 +498,42 @@ export const BiomeSchema = z.object({
     })
     .optional(),
   /**
+   * The abandoned village (v0.4 stage 4): a fenced ring of `size` tiles where the trail ends in the north, entered
+   * through one gate (a place on lot `gate`). Inside: a street from the gate to the church square, lots for the
+   * houses and the church (places with `spot.where: "village"`), a cemetery beside the church. Trees and the
+   * biome's scatter keep `margin` tiles off the fence. `objects` names what the generator puts there itself;
+   * `mood` replaces the region's music and ambience while the farmer is inside.
+   */
+  village: z
+    .object({
+      size: z.tuple([z.number().int().min(40), z.number().int().min(44)]),
+      margin: z.number().int().min(0),
+      /** How far (tiles) the street bends either way. */
+      bend: z.number().int().min(0).max(4),
+      objects: z.object({
+        fence: objectId,
+        brokenFence: objectId,
+        lamp: objectId,
+        well: objectId,
+        table: objectId,
+        bench: objectId,
+        hayCart: objectId,
+        haystack: objectId,
+        kennel: objectId,
+        bundle: objectId,
+        cemeteryFence: objectId,
+        cemeteryGate: objectId,
+        crosses: weighted(objectId),
+        graves: weighted(objectId),
+        trees: weighted(objectId),
+        /** Weeds in the yards and gardens, and their share of the free tiles there. */
+        weeds: weighted(objectId),
+        weedDensity: chance,
+      }),
+      mood: MapMoodSchema.optional(),
+    })
+    .optional(),
+  /**
    * Things to gather that come back every morning in new places (forage system): each morning yesterday's
    * leftovers go and `perDay` new ones appear in their zones, up to `maxOnMap`. `untilMinute`: gone at that
    * time of day (morning-only finds). Picked with a right click.
@@ -700,6 +736,9 @@ export const QuestsSchema = z.object({
   requestRules: RequestRulesSchema.default({ weekday: 0, penalty: 8 }),
 });
 
+/** Lots of the generated village (v0.4 stage 4) a place can stand on: the gate, the church, the mayor's house, seven houses. */
+export const VILLAGE_LOTS = ['gate', 'church', 'mayor', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'] as const;
+
 /** Special places (places.json): set up once in a region from the seed, or drawn in a map file (no `spot`). */
 export const PlaceDefSchema = z.object({
   id: id('site'),
@@ -707,14 +746,17 @@ export const PlaceDefSchema = z.object({
    * What right-clicking it does: cross (blessing, then fast travel home), find (something found once), repair
    * (materials turn it into `becomes`), cave and exit (go to `to`), lookout (clears the map's fog around),
    * camp (sleep there), night (a gift at night), dig (dig with a hoe), chest (opens with `key`),
-   * den (a boss lives there: see enemies.json `boss.place`).
+   * den (a boss lives there: see enemies.json `boss.place`), gate (a locked gate in a fence: opens for good with
+   * `key`, which it keeps, into `becomes`), church (closed; a boss may live there too).
    */
-  kind: z.enum(['cross', 'find', 'repair', 'cave', 'exit', 'lookout', 'camp', 'night', 'dig', 'chest', 'den']),
+  kind: z.enum(['cross', 'find', 'repair', 'cave', 'exit', 'lookout', 'camp', 'night', 'dig', 'chest', 'den', 'gate', 'church']),
   object: objectId,
   map: id('map'),
   spot: z
     .object({
-      where: z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket', 'streamCrossing', 'streamBank', 'eastBank', 'beyondSwamp']),
+      where: z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket', 'streamCrossing', 'streamBank', 'eastBank', 'beyondSwamp', 'swamp', 'village']),
+      /** `village`: the lot of the village layout it stands on (its footprint centred on the lot, bottoms aligned). */
+      lot: z.enum(VILLAGE_LOTS).optional(),
       /** Only south of the swamp's strip (a stream crossing that must not lead past the swamp). */
       southOfSwamp: z.boolean().optional(),
       distance: z.tuple([z.number().int().min(0), z.number().int().positive()]).default([16, 1000]),
@@ -1029,8 +1071,8 @@ export const EnemiesSchema = z.object({
       /** Share of knockback it ignores (a boar barely moves). */
       knockbackResist: z.number().min(0).max(1).default(0),
       flies: z.boolean().optional(),
-      /** Where and when it appears on its own (weight 0: only from a nest). */
-      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing', 'swamp'])).default([]),
+      /** Where and when it appears on its own (weight 0: only from a nest). `village`, `cemetery`: inside the village's fence. */
+      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing', 'swamp', 'village', 'cemetery'])).default([]),
       hours: z.array(minutePair).default([]),
       weight: z.number().min(0),
       /** Tiles from the region's way in before it appears (danger grows the deeper you go). */
@@ -1158,6 +1200,11 @@ export const StorySchema = z.object({
     )
     .min(1),
   pages: z.array(z.object({ id: itemId, sketch: z.string().regex(/^[a-z0-9-]+$/) })).min(1),
+  /**
+   * Letters of the vanished people (v0.4 stage 4): items `letter.*` found in the village that go into the
+   * journal's letters section, in this order; words: journal.letter.<name>.title / .text.
+   */
+  letters: z.array(z.object({ id: itemId })).default([]),
 });
 export type StoryDef = z.infer<typeof StorySchema>;
 

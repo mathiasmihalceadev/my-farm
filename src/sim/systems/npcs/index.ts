@@ -191,6 +191,8 @@ function standable(map: GameMap, x: number, y: number): boolean {
 }
 
 function spotFits(shape: RegionShape, kind: SpotKind, x: number, y: number): boolean {
+  // nothing of the forest's (stops, nests, spots, places) inside the village or at its fence
+  if (shape.nearVillage(x, y)) return false;
   switch (kind) {
     case 'trail':
       return shape.nearTrail(x, y, 2) && !shape.isTrail(x, y);

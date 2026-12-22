@@ -533,6 +533,90 @@
         "north": 0.1,
         "scale": 0.06,
         "threshold": 0.56
+      },
+      "village": {
+        "size": [
+          46,
+          54
+        ],
+        "margin": 3,
+        "bend": 3,
+        "objects": {
+          "fence": "object.village-fence",
+          "brokenFence": "object.fence-broken",
+          "lamp": "object.street-lamp",
+          "well": "object.well-sweep",
+          "table": "object.table-laid",
+          "bench": "object.village-bench",
+          "hayCart": "object.hay-cart",
+          "haystack": "object.haystack-old",
+          "kennel": "object.dog-house",
+          "bundle": "object.bundle",
+          "cemeteryFence": "object.cemetery-fence",
+          "cemeteryGate": "object.cemetery-gate",
+          "crosses": [
+            [
+              "object.grave-cross-wood",
+              3
+            ],
+            [
+              "object.grave-cross-stone",
+              2
+            ]
+          ],
+          "graves": [
+            [
+              "object.grave-mound",
+              4
+            ],
+            [
+              "object.grave-open",
+              1
+            ]
+          ],
+          "trees": [
+            [
+              "object.tree-oak",
+              2
+            ],
+            [
+              "object.tree-beech-old-1",
+              1
+            ],
+            [
+              "object.tree-birch",
+              1
+            ],
+            [
+              "object.tree-dead",
+              1
+            ]
+          ],
+          "weeds": [
+            [
+              "object.grass-tall",
+              4
+            ],
+            [
+              "object.nettle",
+              3
+            ],
+            [
+              "object.weed",
+              2
+            ],
+            [
+              "object.bush-round",
+              1
+            ]
+          ],
+          "weedDensity": 0.07
+        },
+        "mood": {
+          "music": "music_village",
+          "ambDay": "amb_forest",
+          "ambNight": "amb_village_night"
+        }
       }
     }
   ]

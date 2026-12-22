@@ -34,6 +34,7 @@ import {
   isFighting,
   objectsOf,
   spotOf,
+  areaAt,
 } from '../../sim';
 import { effectsVolume, playSfx, setLoopVolume, type AudioDirector } from '../audio';
 import { textureKey, type CharacterSheet } from '../assets';
@@ -164,6 +165,9 @@ export class WorldScene extends Phaser.Scene {
   private hurtUntil = 0;
   /** Extra shade by day of the map shown (its mood). */
   private shade = 0;
+  /** The part of the map with its own music the farmer is in (the village), checked every half second. */
+  private areaKey = '';
+  private areaCheckAt = 0;
   /** Area the camera may show (the map, or a screen centred on a small map). */
   private view = { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
   private rainSound: Phaser.Sound.BaseSound | null = null;
@@ -341,6 +345,8 @@ export class WorldScene extends Phaser.Scene {
       ev.on('dishCooked', () => playSfx(this, 'sfx_cook', 0.8)),
       ev.on('placeBlessed', () => playSfx(this, 'sfx_task', 0.7)),
       ev.on('placeRepaired', () => playSfx(this, 'sfx_place')),
+      ev.on('placeOpened', () => playSfx(this, 'sfx_gate')),
+      ev.on('letterFound', (e) => !e.quiet && playSfx(this, 'sfx_page', 0.7)),
       ev.on('placeFound', (e) => {
         playSfx(this, e.money > 0 ? 'sfx_coins' : 'sfx_chest_open');
         const it = e.items[0];
@@ -567,7 +573,8 @@ export class WorldScene extends Phaser.Scene {
     this.enemies?.destroy();
     this.enemies = new EnemiesView(this, this.sim, this.map.id);
     this.wild = new WildView(this, this.sim, this.map.id, { outdoor: !this.isDark(), fog: mood.fog ?? 0, wild: this.content.wildlife.rules.regions.includes(this.map.id) });
-    (this.registry.get(REG.audio) as AudioDirector | undefined)?.setMood(mood);
+    this.areaKey = '';
+    this.syncArea();
     this.shade = mood.shade ?? 0;
     cam.centerOn(p.x, p.y - PLAYER_CENTER_OFFSET);
     cam.preRender();
@@ -1255,6 +1262,10 @@ export class WorldScene extends Phaser.Scene {
     this.wild?.sync(time, delta);
     this.enemies?.sync(time);
     this.glintSpots(time);
+    if (time >= this.areaCheckAt) {
+      this.areaCheckAt = time + 500;
+      this.syncArea();
+    }
     (this.registry.get(REG.audio) as AudioDirector | undefined)?.tick(delta);
     this.syncPlayer();
     this.drawTarget();
@@ -1477,6 +1488,20 @@ export class WorldScene extends Phaser.Scene {
     const next = cur + Math.sign(target - cur) * Math.min(Math.abs(target - cur), 0.08);
     view.lightShown = next;
     return next;
+  }
+
+  /** Music and ambience: the map's, or those of the part of it the farmer is in (the village, v0.4 stage 4). */
+  private syncArea(): void {
+    if (!this.map) return;
+    const p = this.sim.state.player;
+    const area = areaAt(this.content, this.map.id, this.sim.state.seed, { x: Math.floor(p.x / TILE), y: Math.floor((p.y - 1) / TILE) });
+    const key = `${this.map.id}:${area ?? ''}`;
+    if (key === this.areaKey) return;
+    this.areaKey = key;
+    const own = moodOf(this.content, this.map.id);
+    const region = this.content.regions.get(this.map.id);
+    const village = area === 'village' && region ? this.content.biomes.get(region.biome)?.village?.mood : undefined;
+    (this.registry.get(REG.audio) as AudioDirector | undefined)?.setMood({ ...own, ...village });
   }
 
   private drawNight(): void {
