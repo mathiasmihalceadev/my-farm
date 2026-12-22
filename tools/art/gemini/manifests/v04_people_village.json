@@ -519,5 +519,35 @@
   ],
   "source": "v04_27_strigoi_pricolici_iele.jpg (314,2080)",
   "notes": "scale 0.2148; oval cut out of the green rectangle, the outer grass dithered away"
+ },
+ {
+  "file": "sprites/enemy/strigoi-mayor.png",
+  "kind": "sheet",
+  "size": [
+   192,
+   832
+  ],
+  "source": "v04_28_mayor.jpg",
+  "notes": "scale 0.2061, 48x64 frames; sash recoloured to the tricolour; the fading ghost rebuilt pale (it came pink)"
+ },
+ {
+  "file": "items/item.mayor-chain.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_28_mayor.jpg (757,2194)",
+  "notes": "scale 0.1421, colours hybrid"
+ },
+ {
+  "file": "items/item.belltower-key.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_28_mayor.jpg (873,2195)",
+  "notes": "scale 0.1421, colours hybrid"
  }
 ]

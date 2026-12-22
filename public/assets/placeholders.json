@@ -1,6 +1,5 @@
 [
   "items/dish.roast-hare.png",
-  "items/item.belltower-key.png",
   "items/item.flute.png",
   "items/item.rag-doll.png",
   "items/item.towel-embroidered.png",
@@ -16,6 +15,5 @@
   "items/page.village-night.png",
   "items/product.black-pelt.png",
   "items/product.bone-dust.png",
-  "sprites/enemy/bat.png",
-  "sprites/enemy/strigoi-mayor.png"
+  "sprites/enemy/bat.png"
 ]

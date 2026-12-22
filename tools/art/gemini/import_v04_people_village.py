@@ -771,7 +771,85 @@ def night():
     print("night:", f"strigoi {s:.4f}, pricolici {sp:.4f}, iele {si:.4f}")
 
 
-STEPS = {"wolves": wolves, "hunting": hunting, "hermit": hermit, "village": village, "houses": houses, "night": night}
+# ================================================================= sheet 28: the Mayor Strigoi
+FLAG = {"blue": (36, 66, 150), "yellow": (236, 196, 46), "red": (190, 34, 40)}
+
+
+def tricolour_src(o, head=.24):
+    """His sash came out rainbow-coloured: on the source, below the head, its reds and oranges become
+    the flag's red, yellows and greens its yellow, blues and violets its blue (the gold chain is less
+    saturated than the sash and stays)."""
+    c = o[..., :3].astype(float) / 255
+    mx, mn = c.max(-1), c.min(-1)
+    s = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+    d = np.maximum(mx - mn, 1e-6)
+    r, g, b = c[..., 0], c[..., 1], c[..., 2]
+    h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+    a = o[..., 3] > 128
+    ys = np.nonzero(a.any(1))[0]
+    body = np.zeros_like(a)
+    body[ys.min() + int((ys.max() - ys.min()) * head):] = True
+    m = a & body & (mx > .35)
+    red = m & (s > .62) & ((h < 16) | (h > 330))
+    yel = m & (s > .5) & (mx > .55) & (h >= 16) & (h < 75)
+    blu = m & (s > .3) & (h >= 75) & (h < 300)
+    out = o.copy()
+    shade = np.clip(mx / np.percentile(mx[m], 80) if m.any() else mx, .55, 1.1)[..., None]
+    for mask, col in ((red, "red"), (yel, "yellow"), (blu, "blue")):
+        out[mask, :3] = np.clip(np.array(FLAG[col]) * shade[mask], 0, 255).astype(np.uint8)
+    return out
+
+
+def tricolour_px(f):
+    """At game size the sash is two pixels wide: a third band of blue goes under its yellow, so it
+    reads blue-yellow-red."""
+    c = f[..., :3].astype(int)
+    a = f[..., 3] > 0
+    def near(col, tol=40):
+        return a & (np.abs(c - np.array(FLAG[col])).sum(-1) < tol * 3)
+    yel, blu, red = near("yellow"), near("blue"), near("red")
+    out = f.copy()
+    below = np.zeros_like(yel); below[1:] = yel[:-1]
+    coat = a & ((c @ LUMW) < 110) & ~red & ~blu & ~yel
+    cand = below & coat
+    # only under a yellow that has red above it (the sash, not the chain)
+    above_red = np.zeros_like(red); above_red[1:] = red[:-1]
+    sash_yel = yel & (above_red | np.roll(above_red, 1, 1) | np.roll(above_red, -1, 1))
+    ok = np.zeros_like(yel); ok[1:] = sash_yel[:-1]
+    out[cand & ok, :3] = FLAG["blue"]
+    return out
+
+
+def mayor():
+    src = "v04_28_mayor.jpg"
+    raw = load(src)
+    rgba, rows = v4.sheet(src)
+    R = lambda r: sorted(rows[r], key=lambda b: b[0])
+    assert [len(r) for r in rows] == [4, 4, 4, 4, 4, 4, 1, 4, 2, 3, 2], [len(r) for r in rows]
+    call = R(7)
+    groups = {"idle": R(0), "glide": R(1), "down": R(2), "lunge": R(3), "lunged": R(4), "mist": R(5),
+              "call": [call[0], union(call[1], call[2], call[3], rows[6][0])], "tired": R(8), "end": R(9)[:2]}
+    objs = {n: [tricolour_src(cut(rgba, b)) for b in bs] for n, bs in groups.items()}
+    allo = [o for v in objs.values() for o in v]
+    W, H = 48, 64
+    s = min(47 / max(o.shape[1] for o in allo), 63 / max(o.shape[0] for o in allo))
+    pal = np.vstack([char_palette(allo, 24, extra=6), np.array(list(FLAG.values()), float)])
+    F = {n: [tricolour_px(f) for f in fit_all(v, s, pal, line=.75, med=3, accent=(red_eyes, (200, 36, 32)))] for n, v in objs.items()}
+    fade = ghost(raw, (1005, 1945, 1135, 2190), PALE_LIGHT, s=s, min_g=90)
+    i, e = F["idle"], F["end"]
+    mrows = [("idle-down", [i[0], i[0], i[1], i[1]]), ("idle-up", [i[2]]), ("idle-right", [i[3]]),
+             ("glide-right", F["glide"]), ("glide-down", F["down"]), ("lunge-right", F["lunge"]), ("lunge-down", F["lunged"]),
+             ("mist", F["mist"]), ("call", [F["call"][0], F["call"][0], F["call"][1], F["call"][1]]),
+             ("tired", [F["tired"][0], F["tired"][0], F["tired"][1], F["tired"][1]]), ("hit", [e[0]]), ("calm", [e[1]]),
+             ("fade", [over(cell(dissolve(e[1], .6, 7), W, H), cell(fade, W, H)), fade, cell(dissolve(fade, .5, 8), W, H), np.zeros((H, W, 4), np.uint8)])]
+    img = write_sheet(mrows, W, H, "sprites/enemy/strigoi-mayor", src, f"scale {s:.4f}, 48x64 frames; sash recoloured to the tricolour; the fading ghost rebuilt pale (it came pink)")
+    ic = items.icon_set(rgba, R(10), ["item.mayor-chain", "item.belltower-key"], "items", src)[0]
+    unplaceholder("sprites/enemy/strigoi-mayor.png", "items/item.belltower-key.png")
+    show([[items.FARMER] + [r[0] for r in rows_preview(img, W, H)]] + rows_preview(img, W, H) + [ic], "mayor", scale=3)
+    print("mayor:", f"scale {s:.4f}")
+
+
+STEPS = {"wolves": wolves, "hunting": hunting, "hermit": hermit, "village": village, "houses": houses, "night": night, "mayor": mayor}
 
 if __name__ == "__main__":
     os.makedirs(PREVIEW, exist_ok=True)
