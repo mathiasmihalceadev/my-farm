@@ -341,3 +341,15 @@ PLACEHOLDER (`tools/art/make_v04_stage5_deep_cave.py`, listed in `placeholders.j
 Audio (`tools/art/make_audio_v04_deep_cave.py`): `amb_deep_cave` (low rumble, ringing drips, far water), `sfx_bats`,
 `sfx_rock_fall`, `sfx_slam`, `sfx_gold_dust`, `music_boss_valva` (a drone, picks knocking in the rock, a
 phrygian motif). The deep cave keeps `music_cave`.
+
+## Onboarding (v0.4)
+- `ui/intro/intro-1.png` … `intro-4.png` (512×288): the opening story's illustrations (Gemini: the village on the
+  night of the disappearance, the empty village at dawn, grandfather leaving for the Codru at dusk, the journal and
+  the letter on the farmhouse table), made by `tools/art/gemini/make_intro_v04.py` from
+  `tools/art/gemini/source/intro*.jpg` like the title background (centre crop 16:9, light unsharp mask, box resample,
+  no palette snap).
+- `ui/intro/intro-5.png` (the farmer arriving at the overgrown farm) is still missing: panel 5 shows `ui/title.png`
+  through its picture list in `onboarding.json` (`["intro/intro-5", "title"]`); dropping the file in replaces it.
+  A panel with no picture file shows its journal sketch on the book's page instead.
+- The Guide (H) and the tutorial card use only existing art: item icons, `ui/quest-mark`, `quest-turnin`, `heart`,
+  `hearts`, `status`, `coin`, `map-markers`, `boss-bar` and the HUD's own sun, energy bar and wind arrow drawn in code.

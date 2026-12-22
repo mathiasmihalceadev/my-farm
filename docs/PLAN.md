@@ -328,3 +328,20 @@ to the next land (v0.5: the village comes alive again; the last boss of the game
 - Accepted when: unit tests for bats, webs, spiders, the rock fall, the darkness, the lake arena, Vâlva's phases and
   saves (`tests/unit/deep-cave.test.ts`); a browser test that breaks the rock fall, goes down and calms Vâlva
   (`tests/e2e/v04-deep-cave.spec.ts`).
+
+## Onboarding (on `v0.4-tutorial`)
+- A new game opens with a short storybook (five panels: the night the villages emptied, the empty village at dawn,
+  grandfather leaving for the Codru, his letter and journal on the table, the arrival at the farm), full-screen
+  illustrations with the words on a paper band (panel 5 uses the title picture until its own arrives); click/Space to
+  turn, Esc to skip. Then grandfather's letter opens in the journal and a first-day card points at the tasks (T)
+  and the weeds, and at the journal (J) and the Guide (H).
+- First-use tutorials on a small card at the top: fishing (rod near water: cast, strike, reel, a tip), hunting (bow
+  in the Codru: sneak, wind and shooting, the kill, a tip), combat (an enemy notices the farmer or a melee weapon in
+  hand: strike, roll, the warning, a tip). Steps tick on real events; "Skip" ends one; "Tips" on/off and "Replay
+  tutorials" in Settings. Old saves never see the opening, and are not taught what they already did.
+- The Guide (H, or the pause menu): tasks and requests, the map and places, the screen, the journal and encyclopedia,
+  controls; data in `onboarding.json`.
+- The journal shows one chapter's pages at a time, so five chapters fit.
+- Accepted when: unit tests for the intro, every tutorial's trigger, steps, completion, skipping, the setting, reset,
+  saves and old saves (`tests/unit/onboarding.test.ts`); a browser test of the story, the first tip, the fishing
+  tutorial and the Guide (`tests/e2e/v04-onboarding.spec.ts`); every other browser test starts with `?intro=0`.
