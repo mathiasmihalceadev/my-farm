@@ -122,7 +122,7 @@
   "title.settings": "Settings",
   "title.export": "Export save",
   "title.import": "Import save",
-  "title.version": "v0.1",
+  "title.version": "v0.4",
   "title.overwrite.title": "Start a new game?",
   "title.overwrite.body": "Your saved farm will be replaced the first time you sleep.",
   "title.importOverwrite": "The file will replace your current save.",

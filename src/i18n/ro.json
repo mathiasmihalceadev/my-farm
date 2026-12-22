@@ -122,7 +122,7 @@
   "title.settings": "Setări",
   "title.export": "Exportă salvarea",
   "title.import": "Importă salvarea",
-  "title.version": "v0.1",
+  "title.version": "v0.4",
   "title.overwrite.title": "Începi un joc nou?",
   "title.overwrite.body": "Ferma salvată va fi înlocuită prima dată când dormi.",
   "title.importOverwrite": "Salvarea din fișier o va înlocui pe cea de acum.",
