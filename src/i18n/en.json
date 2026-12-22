@@ -783,5 +783,6 @@
   "debug.folkloreKit": "Blessed lantern",
   "debug.spawnStrigoi": "Strigoi",
   "debug.fullMoon": "Full moon ({moon})",
-  "debug.toMayor": "Mayor Strigoi"
+  "debug.toMayor": "Mayor Strigoi",
+  "notice.bossFaded": "{boss} is at peace: a gentle ghost that slowly fades away."
 }

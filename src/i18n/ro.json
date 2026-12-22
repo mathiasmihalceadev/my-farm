@@ -783,5 +783,6 @@
   "debug.folkloreKit": "Felinar binecuvântat",
   "debug.spawnStrigoi": "Strigoi",
   "debug.fullMoon": "Lună plină ({moon})",
-  "debug.toMayor": "Strigoiul primarului"
+  "debug.toMayor": "Strigoiul primarului",
+  "notice.bossFaded": "{boss} și-a găsit liniștea: un duh blând, care se stinge încet."
 }

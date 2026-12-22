@@ -274,11 +274,21 @@ export class UIScene extends Phaser.Scene {
       this.sim.events.on('bossTired', () => this.showNotice(this.i18n.t('notice.bossTired'))),
       this.sim.events.on('bossEnded', (e) => {
         this.hideBossBar();
-        if (e.beaten) this.showNotice(this.i18n.t('notice.bossBeaten', { boss: this.i18n.t(`enemy.${e.enemy}` as I18nKey) }));
+        // a boss that fades away (a ghost) has its own words
+        const beaten = this.content.enemies.byId.get(e.enemy)?.boss?.fade ? 'notice.bossFaded' : 'notice.bossBeaten';
+        if (e.beaten) this.showNotice(this.i18n.t(beaten, { boss: this.i18n.t(`enemy.${e.enemy}` as I18nKey) }));
         else if (e.retry) this.showNotice(this.i18n.t('notice.bossRetry'));
       }),
       // creatures of the night (v0.4 stage 4)
-      this.sim.events.on('troitaBlessed', (e) => this.showNotice(this.i18n.t(e.lantern ? (e.shield ? 'notice.troitaBoth' : 'notice.troitaLantern') : 'notice.troitaShield'))),
+      this.sim.events.on('troitaBlessed', (e) => {
+        const msg = this.i18n.t(e.lantern ? (e.shield ? 'notice.troitaBoth' : 'notice.troitaLantern') : 'notice.troitaShield');
+        // the cross's own notice (first blessing) comes right after this event: say both
+        const before = this.notice.visible ? this.noticeText.text : '';
+        this.time.delayedCall(0, () => {
+          const now = this.notice.visible ? this.noticeText.text : '';
+          this.showNotice(now && now !== before ? `${now} ${msg}` : msg);
+        });
+      }),
       this.sim.events.on('shieldBroken', () => this.showNotice(this.i18n.t('notice.shieldBroken'))),
       this.sim.events.on('wardGained', () => this.showNotice(this.i18n.t('notice.garlic'))),
       this.sim.events.on('wardLost', () => this.showNotice(this.i18n.t('notice.garlicGone'))),
