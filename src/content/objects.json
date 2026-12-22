@@ -3258,7 +3258,7 @@
       "id": "object.well-sweep",
       "sprite": "village/well-sweep",
       "size": [
-        32,
+        64,
         64
       ],
       "collision": {
@@ -3367,18 +3367,18 @@
       "id": "object.dog-house",
       "sprite": "village/dog-house",
       "size": [
-        32,
-        32
+        24,
+        24
       ],
       "collision": {
-        "x": -16,
+        "x": -8,
         "y": -16,
-        "w": 32,
+        "w": 16,
         "h": 16
       },
       "shadow": [
-        28,
-        6
+        16,
+        5
       ]
     },
     {

@@ -13,6 +13,7 @@
     "attack-right",
     "recoil",
     "hit",
-    "dust"
+    "dust",
+    "attack-down"
   ]
 }

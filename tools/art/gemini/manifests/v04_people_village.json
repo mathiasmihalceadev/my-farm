@@ -1,0 +1,553 @@
+[
+ {
+  "file": "sprites/npc/hermit.png",
+  "kind": "sheet",
+  "size": [
+   128,
+   256
+  ],
+  "source": "v04_25_hunting_hermit.jpg",
+  "notes": "scale 0.1149 (standing figure 30 px); "
+ },
+ {
+  "file": "ui/portraits/hermit.png",
+  "kind": "ui",
+  "size": [
+   144,
+   48
+  ],
+  "source": "v04_25_hunting_hermit.jpg",
+  "notes": "from his standing figure (head and shoulders), the same face for neutral, happy and worried"
+ },
+ {
+  "file": "sprites/village/house-mayor.png",
+  "kind": "sprite",
+  "size": [
+   96,
+   80
+  ],
+  "source": "v04_26_village.jpg (1198,52)",
+  "notes": "scale 0.1970"
+ },
+ {
+  "file": "sprites/village/bell.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (571,772)",
+  "notes": "scale 0.1119"
+ },
+ {
+  "file": "sprites/village/grave-cross-wood.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_26_village.jpg (143,1212)",
+  "notes": "scale 0.1111"
+ },
+ {
+  "file": "sprites/village/grave-cross-stone.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_26_village.jpg (346,1227)",
+  "notes": "scale 0.1081"
+ },
+ {
+  "file": "sprites/village/grave-mound.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (550,1291)",
+  "notes": "scale 0.0714"
+ },
+ {
+  "file": "sprites/village/grave-open.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (813,1303)",
+  "notes": "scale 0.0678"
+ },
+ {
+  "file": "sprites/village/cemetery-fence.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_26_village.jpg row 3 #4",
+  "frames": 16,
+  "notes": "scale 0.1350; 16 connection frames (N1 E2 S4 W8)"
+ },
+ {
+  "file": "sprites/village/cemetery-gate.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v04_26_village.jpg row 3 #5",
+  "notes": "scale 0.1350"
+ },
+ {
+  "file": "sprites/village/well-sweep.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   64
+  ],
+  "source": "v04_26_village.jpg row 4 #0",
+  "notes": "scale 0.0884, the stone ring on the middle (64x64)"
+ },
+ {
+  "file": "sprites/village/street-lamp.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   48
+  ],
+  "source": "v04_26_village.jpg row 4 #1",
+  "notes": "scale 0.1684; purple glass made dark (22 px)"
+ },
+ {
+  "file": "sprites/village/bench-gate.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v04_26_village.jpg (562,1677)",
+  "notes": "scale 0.1270"
+ },
+ {
+  "file": "sprites/village/table-laid.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   24
+  ],
+  "source": "v04_26_village.jpg (859,1655)",
+  "notes": "scale 0.1283"
+ },
+ {
+  "file": "sprites/village/hay-cart.png",
+  "kind": "sprite",
+  "size": [
+   48,
+   40
+  ],
+  "source": "v04_26_village.jpg (1127,1616)",
+  "notes": "scale 0.1553"
+ },
+ {
+  "file": "sprites/village/dog-house.png",
+  "kind": "sprite",
+  "size": [
+   24,
+   24
+  ],
+  "source": "v04_26_village.jpg (1487,1635)",
+  "notes": "scale 0.1171"
+ },
+ {
+  "file": "sprites/places/belfry-lamp.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_26_village.jpg row 4 #1",
+  "notes": "the street lamp with a shorter post"
+ },
+ {
+  "file": "sprites/places/belfry-lamp-lit.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_26_village.jpg row 4 #1",
+  "notes": "lit: warm glass"
+ },
+ {
+  "file": "sprites/places/belfry-lamp-lit.light.png",
+  "kind": "light",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_26_village.jpg row 4 #1",
+  "notes": "the lit glass only"
+ },
+ {
+  "file": "items/tool.lantern.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (463,2103)",
+  "notes": "scale 0.0993, colours hybrid"
+ },
+ {
+  "file": "items/tool.lantern-unlit.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (642,2102)",
+  "notes": "scale 0.0993, colours hybrid"
+ },
+ {
+  "file": "items/item.garlic-braid.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (828,2102)",
+  "notes": "scale 0.0993, colours hybrid"
+ },
+ {
+  "file": "items/item.holy-water.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (1001,2111)",
+  "notes": "scale 0.0993, colours hybrid"
+ },
+ {
+  "file": "items/item.church-key.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (1161,2110)",
+  "notes": "scale 0.0993, colours hybrid"
+ },
+ {
+  "file": "items/tool.lantern-unlit.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg row 6 #1",
+  "notes": "not used yet; purple glass made dark"
+ },
+ {
+  "file": "items/gear.lantern-blessed.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg row 6 #0",
+  "notes": "the lit lantern with a golden glow"
+ },
+ {
+  "file": "items/item.holy-water.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg row 6 #3",
+  "notes": "no item yet; purple made clear blue"
+ },
+ {
+  "file": "sprites/village/house-porch.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   64
+  ],
+  "source": "v04_26_fix_house_porch.jpg",
+  "notes": "scale 0.0317; ground line cut, 3 px of the dirt kept under the walls"
+ },
+ {
+  "file": "sprites/village/house-caved.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   64
+  ],
+  "source": "v04_26_fix_house_caved.jpg",
+  "notes": "scale 0.0313; ground line cut, 3 px of the dirt kept under the walls"
+ },
+ {
+  "file": "sprites/village/house-blue-door.png",
+  "kind": "sprite",
+  "size": [
+   48,
+   64
+  ],
+  "source": "v04_26_fix_house_blue_door.jpg",
+  "notes": "scale 0.0314; ground line cut, 3 px of the dirt kept under the walls"
+ },
+ {
+  "file": "sprites/village/church.png",
+  "kind": "sprite",
+  "size": [
+   96,
+   128
+  ],
+  "source": "v04_26_fix_church.jpg",
+  "notes": "scale 0.0584; ground line cut, 3 px of the dirt kept under the walls"
+ },
+ {
+  "file": "sprites/enemy/strigoi.png",
+  "kind": "sheet",
+  "size": [
+   96,
+   320
+  ],
+  "source": "v04_27_strigoi_pricolici_iele.jpg",
+  "notes": "scale 0.1358, 24x32 frames; dust rebuilt grey from the sheet's particles"
+ },
+ {
+  "file": "sprites/enemy/pricolici.png",
+  "kind": "sheet",
+  "size": [
+   192,
+   192
+  ],
+  "source": "v04_27_strigoi_pricolici_iele.jpg",
+  "notes": "scale 0.1550, 48x32 frames; Gemini drew 8 frames on the wolf row: idle, prowl x3, lunge x2, hit, lying"
+ },
+ {
+  "file": "sprites/enemy/iele.png",
+  "kind": "sheet",
+  "size": [
+   96,
+   96
+  ],
+  "source": "v04_27_strigoi_pricolici_iele.jpg",
+  "notes": "scale 0.1358, 24x32 frames; the vanishing glow rebuilt pale white-blue (it came pink)"
+ },
+ {
+  "file": "sprites/places/iele-ring.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   48
+  ],
+  "source": "v04_27_strigoi_pricolici_iele.jpg (4,2081)",
+  "notes": "scale 0.2140; oval cut out of the green rectangle, the outer grass dithered away"
+ },
+ {
+  "file": "sprites/places/iele-ring-glow.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   48
+  ],
+  "source": "v04_27_strigoi_pricolici_iele.jpg (314,2080)",
+  "notes": "scale 0.2148; oval cut out of the green rectangle, the outer grass dithered away"
+ },
+ {
+  "file": "sprites/enemy/strigoi-mayor.png",
+  "kind": "sheet",
+  "size": [
+   192,
+   832
+  ],
+  "source": "v04_28_mayor.jpg",
+  "notes": "scale 0.2061, 48x64 frames; sash recoloured to the tricolour; the fading ghost rebuilt pale (it came pink)"
+ },
+ {
+  "file": "items/item.mayor-chain.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_28_mayor.jpg (757,2194)",
+  "notes": "scale 0.1421, colours hybrid"
+ },
+ {
+  "file": "items/item.belltower-key.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_28_mayor.jpg (873,2195)",
+  "notes": "scale 0.1421, colours hybrid"
+ },
+ {
+  "file": "sprites/enemy/wolf.png",
+  "kind": "sheet",
+  "size": [
+   128,
+   288
+  ],
+  "source": "v04_24_wolves_spiridus.jpg",
+  "notes": "scale 0.0745, 32x24 frames"
+ },
+ {
+  "file": "sprites/enemy/wolf-leader.png",
+  "kind": "sheet",
+  "size": [
+   160,
+   336
+  ],
+  "source": "v04_24_wolves_spiridus.jpg",
+  "notes": "scale 0.0873, 40x28 frames; idle-down/up, trot, run, crouch, hit and run-down are the grey wolf's frames recoloured"
+ },
+ {
+  "file": "sprites/enemy/spiridus.png",
+  "kind": "sheet",
+  "size": [
+   64,
+   192
+  ],
+  "source": "v04_24_wolves_spiridus.jpg",
+  "notes": "scale 0.1032, 16x24 frames; the vanishing smoke rebuilt grey (it came pink)"
+ },
+ {
+  "file": "sprites/wild/deer.png",
+  "kind": "sheet",
+  "size": [
+   128,
+   288
+  ],
+  "source": "v04_25_hunting_hermit.jpg",
+  "notes": "rows alert/bound/hit/ko-right from sheet 25 at scale 0.0860; the others are the v0.3 deer"
+ },
+ {
+  "file": "items/food.venison.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (112,388)",
+  "notes": "scale 0.0824, colours hybrid"
+ },
+ {
+  "file": "items/food.hare-meat.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (296,376)",
+  "notes": "scale 0.0824, colours hybrid"
+ },
+ {
+  "file": "items/product.deer-hide.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (486,374)",
+  "notes": "scale 0.0824, colours hybrid"
+ },
+ {
+  "file": "items/product.hare-pelt.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (681,376)",
+  "notes": "scale 0.0824, colours hybrid"
+ },
+ {
+  "file": "items/product.wolf-pelt.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (1060,376)",
+  "notes": "scale 0.0824, colours hybrid"
+ },
+ {
+  "file": "items/dish.venison-stew.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (1447,391)",
+  "notes": "scale 0.0824, colours hybrid; the roast venison on its plate"
+ },
+ {
+  "file": "items/product.antlers.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (886,373)",
+  "notes": "scale 0.1027, colours hybrid"
+ },
+ {
+  "file": "items/product.wolf-fang.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (1270,370)",
+  "notes": "scale 0.0993, colours hybrid"
+ },
+ {
+  "file": "sprites/hunting/hide.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v04_25_hunting_hermit.jpg (283,597)",
+  "notes": "scale 0.1131"
+ },
+ {
+  "file": "sprites/hunting/snare.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (639,649)",
+  "notes": "scale 0.0970"
+ },
+ {
+  "file": "sprites/hunting/feeding-spot.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (884,625)",
+  "notes": "scale 0.0829"
+ },
+ {
+  "file": "sprites/hunting/tracks-deer.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (1252,657)",
+  "notes": "scale 0.0800"
+ }
+]
