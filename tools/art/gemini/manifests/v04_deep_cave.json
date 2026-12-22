@@ -1,15 +1,5 @@
 [
  {
-  "file": "tilesets/deep-cave.png",
-  "kind": "tileset",
-  "size": [
-   16,
-   16
-  ],
-  "source": "v04_29_deep_cave.jpg rows 1-2, row 3 bridge",
-  "notes": "deep-floor, deep-floor-2, deep-floor-wet, deep-water, deep-water@1, deep-wall, deep-wall-face, deep-wall-drip, deep-shore-e, deep-shore-w, deep-shore-n, deep-shore-s, deep-chasm, deep-bridge"
- },
- {
   "file": "sprites/deepcave/web-tunnel.png",
   "kind": "light",
   "size": [
@@ -257,5 +247,15 @@
   ],
   "source": "v04_30_valva.jpg rows 6, 8",
   "notes": "scale 0.2832, 64x48 frames; slam cracks recoloured grey-brown"
+ },
+ {
+  "file": "tilesets/deep-cave.png",
+  "kind": "tileset",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_29_deep_cave.jpg rows 1-2, row 3 bridge",
+  "notes": "deep-floor, deep-floor-2, deep-floor-wet, deep-water, deep-water@1, deep-wall, deep-wall-face, deep-wall-drip, deep-shore-e, deep-shore-w, deep-shore-n, deep-shore-s, deep-chasm, deep-bridge, deep-bridge-v"
  }
 ]

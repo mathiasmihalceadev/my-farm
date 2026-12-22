@@ -107,14 +107,17 @@ def tiles():
     shore_w = shore[:, ::-1]
     shore_s = np.rot90(shore, -1)          # water below
     shore_n = np.rot90(shore, 1)           # water above
-    floors = items_quant([floor1, floor2, film, shore_e, shore_w, shore_n, shore_s], 14)
+    # a touch darker than the sheet: under the lantern's warm light the pale stone washed out
+    floors = items_quant([t * .86 for t in (floor1, floor2, film, shore_e, shore_w, shore_n, shore_s)], 14)
     waters = items_quant([water1, water2], 8)
     walls = items_quant([wall_top, face, drip, chasm], 14) + items_quant([bridge], 10)
     names = [("deep-floor", floors[0], []), ("deep-floor-2", floors[1], []), ("deep-floor-wet", floors[2], []),
              ("deep-water", waters[0], ["water"]), ("deep-water@1", waters[1], ["water"]),
              ("deep-wall", walls[0], ["collision"]), ("deep-wall-face", walls[1], ["collision"]), ("deep-wall-drip", walls[2], ["collision"]),
              ("deep-shore-e", floors[3], []), ("deep-shore-w", floors[4], []), ("deep-shore-n", floors[5], []), ("deep-shore-s", floors[6], []),
-             ("deep-chasm", walls[3], ["collision"]), ("deep-bridge", walls[4], ["path"])]
+             ("deep-chasm", walls[3], ["collision"]), ("deep-bridge", walls[4], ["path"]),
+             # the same planks turned for a crossing that runs north-south
+             ("deep-bridge-v", np.ascontiguousarray(np.rot90(walls[4])), ["path"])]
     cols = 8
     n = len(names)
     rows_n = (n + cols - 1) // cols

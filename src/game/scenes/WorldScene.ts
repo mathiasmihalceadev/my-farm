@@ -1631,7 +1631,8 @@ export class WorldScene extends Phaser.Scene {
       ?.setVisible(glow)
       .setPosition(Math.round(p.x), Math.round(p.y) - 12)
       .setScale(scale)
-      .setAlpha(dark ? 1 : Math.min(1, f * 1.2))
+      // (in the deep cave's pitch dark the lantern's own light cut through it is enough: a softer glow)
+      .setAlpha(dark ? (this.deepCave?.pitch ? 0.4 : 1) : Math.min(1, f * 1.2))
       .setTint(lantern?.blessed ? 0xfff0b0 : 0xffffff);
     for (const view of this.objectViews.values()) if (view.light) view.light.setAlpha(f * this.lightShown(view, p));
     // Music fades and birds give way to crickets with the same curve as the tint.

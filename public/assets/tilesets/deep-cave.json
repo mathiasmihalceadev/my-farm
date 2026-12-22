@@ -124,6 +124,17 @@
      "value": true
     }
    ]
+  },
+  {
+   "id": 14,
+   "type": "deep-bridge-v",
+   "properties": [
+    {
+     "name": "path",
+     "type": "bool",
+     "value": true
+    }
+   ]
   }
  ]
 }

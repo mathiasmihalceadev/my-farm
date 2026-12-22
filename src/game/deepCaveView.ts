@@ -1,4 +1,4 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import { carriedLight, pitchDark, type FallingRock, type Simulation } from '../sim';
 import { textureKey } from './assets';
 import { DEPTH, TILE } from './config';

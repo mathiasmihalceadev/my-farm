@@ -115,6 +115,8 @@ for (const [t, x, y] of [
   ['object.deep-crystal-small', 20, 24],
   ['object.deep-crystal-big', 47, 47],
   ['object.deep-crystal-small', 19, 55],
+  ['object.deep-crystal-small', 37, 49],
+  ['object.deep-crystal-small', 31, 59],
   ['object.deep-crystal-small', 49, 44],
   ['object.deep-crystal-small', 11, 7],
 ])
@@ -154,7 +156,7 @@ for (let y = 0; y < H; y++)
     const c = get(x, y);
     if (c === 2) ground.push(gid('deep-water'));
     else if (c === 3) ground.push(gid('deep-chasm'));
-    else if (c === 4) ground.push(gid('deep-bridge'));
+    else if (c === 4) ground.push(gid('deep-bridge-v'));
     else if (c === 1) {
       const water = (dx, dy) => get(x + dx, y + dy) === 2;
       if (water(1, 0)) ground.push(gid('deep-shore-e'));
