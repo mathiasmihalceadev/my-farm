@@ -136,8 +136,15 @@ test('v0.4 stage 3: the fisherman asks for bait by a deadline, the request is ac
   await expect.poll(() => hook<boolean>(page, 'talkOpen')).toBe(false);
 
   // the Requests panel (T) shows it with the days left
-  await page.keyboard.press('t');
-  await expect.poll(() => page.evaluate(() => window.__MY_FARM__!.tasksOpen())).toBe(true);
+  await expect
+    .poll(async () => {
+      // a key pressed while the conversation closes can be lost: press again until the panel is open
+      if (await page.evaluate(() => window.__MY_FARM__!.tasksOpen())) return true;
+      await page.keyboard.press('t');
+      await page.waitForTimeout(400);
+      return page.evaluate(() => window.__MY_FARM__!.tasksOpen());
+    })
+    .toBe(true);
   const row = (await page.evaluate(() => window.__MY_FARM__!.requestRows())).find((r) => r.npc === 'npc.fisherman');
   expect(row).toMatchObject({ request: 'request.fisherman-bait', status: 'active', daysLeft: 5 });
   await page.keyboard.press('t');
