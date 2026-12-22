@@ -91,7 +91,8 @@ def icons():
 def deer_rows():
     sheet_json = os.path.join(WILD, "deer.json")
     meta = json.load(open(sheet_json))
-    if "hit" in meta["rows"] and not FORCE:
+    # the real rows from sheet 25 are `hit-right` / `ko-right`: never add placeholder rows next to them
+    if ("hit" in meta["rows"] or "hit-right" in meta["rows"]) and not FORCE:
         return
     rows = [r for r in meta["rows"] if r not in ("hit", "ko")]
     sheet = Image.open(os.path.join(WILD, "deer.png")).convert("RGBA")

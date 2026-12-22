@@ -1,165 +1,5 @@
 [
  {
-  "file": "sprites/enemy/wolf.png",
-  "kind": "sheet",
-  "size": [
-   128,
-   288
-  ],
-  "source": "v04_24_wolves_spiridus.jpg",
-  "notes": "scale 0.0745, 32x24 frames"
- },
- {
-  "file": "sprites/enemy/wolf-leader.png",
-  "kind": "sheet",
-  "size": [
-   160,
-   336
-  ],
-  "source": "v04_24_wolves_spiridus.jpg",
-  "notes": "scale 0.0873, 40x28 frames; idle-down/up, trot, run, crouch, hit and run-down are the grey wolf's frames recoloured"
- },
- {
-  "file": "sprites/enemy/spiridus.png",
-  "kind": "sheet",
-  "size": [
-   64,
-   192
-  ],
-  "source": "v04_24_wolves_spiridus.jpg",
-  "notes": "scale 0.1032, 16x24 frames; the vanishing smoke rebuilt grey (it came pink)"
- },
- {
-  "file": "sprites/wild/deer.png",
-  "kind": "sheet",
-  "size": [
-   128,
-   288
-  ],
-  "source": "v04_25_hunting_hermit.jpg",
-  "notes": "rows alert/bound/hit/ko-right from sheet 25 at scale 0.0860; the others are the v0.3 deer"
- },
- {
-  "file": "items/food.venison.png",
-  "kind": "icon",
-  "size": [
-   16,
-   16
-  ],
-  "source": "v04_25_hunting_hermit.jpg (112,388)",
-  "notes": "scale 0.0824, colours hybrid"
- },
- {
-  "file": "items/food.hare-meat.png",
-  "kind": "icon",
-  "size": [
-   16,
-   16
-  ],
-  "source": "v04_25_hunting_hermit.jpg (296,376)",
-  "notes": "scale 0.0824, colours hybrid"
- },
- {
-  "file": "items/product.deer-hide.png",
-  "kind": "icon",
-  "size": [
-   16,
-   16
-  ],
-  "source": "v04_25_hunting_hermit.jpg (486,374)",
-  "notes": "scale 0.0824, colours hybrid"
- },
- {
-  "file": "items/product.hare-pelt.png",
-  "kind": "icon",
-  "size": [
-   16,
-   16
-  ],
-  "source": "v04_25_hunting_hermit.jpg (681,376)",
-  "notes": "scale 0.0824, colours hybrid"
- },
- {
-  "file": "items/product.wolf-pelt.png",
-  "kind": "icon",
-  "size": [
-   16,
-   16
-  ],
-  "source": "v04_25_hunting_hermit.jpg (1060,376)",
-  "notes": "scale 0.0824, colours hybrid"
- },
- {
-  "file": "items/dish.venison-stew.png",
-  "kind": "icon",
-  "size": [
-   16,
-   16
-  ],
-  "source": "v04_25_hunting_hermit.jpg (1447,391)",
-  "notes": "scale 0.0824, colours hybrid; the roast venison on its plate"
- },
- {
-  "file": "items/product.antlers.png",
-  "kind": "icon",
-  "size": [
-   16,
-   16
-  ],
-  "source": "v04_25_hunting_hermit.jpg (886,373)",
-  "notes": "scale 0.1027, colours hybrid"
- },
- {
-  "file": "items/product.wolf-fang.png",
-  "kind": "icon",
-  "size": [
-   16,
-   16
-  ],
-  "source": "v04_25_hunting_hermit.jpg (1270,370)",
-  "notes": "scale 0.0993, colours hybrid"
- },
- {
-  "file": "sprites/hunting/hide.png",
-  "kind": "sprite",
-  "size": [
-   32,
-   32
-  ],
-  "source": "v04_25_hunting_hermit.jpg (283,597)",
-  "notes": "scale 0.1131"
- },
- {
-  "file": "sprites/hunting/snare.png",
-  "kind": "sprite",
-  "size": [
-   16,
-   16
-  ],
-  "source": "v04_25_hunting_hermit.jpg (639,649)",
-  "notes": "scale 0.0970"
- },
- {
-  "file": "sprites/hunting/feeding-spot.png",
-  "kind": "sprite",
-  "size": [
-   32,
-   16
-  ],
-  "source": "v04_25_hunting_hermit.jpg (884,625)",
-  "notes": "scale 0.0829"
- },
- {
-  "file": "sprites/hunting/tracks-deer.png",
-  "kind": "sprite",
-  "size": [
-   16,
-   16
-  ],
-  "source": "v04_25_hunting_hermit.jpg (1252,657)",
-  "notes": "scale 0.0800"
- },
- {
   "file": "sprites/npc/hermit.png",
   "kind": "sheet",
   "size": [
@@ -549,5 +389,165 @@
   ],
   "source": "v04_28_mayor.jpg (873,2195)",
   "notes": "scale 0.1421, colours hybrid"
+ },
+ {
+  "file": "sprites/enemy/wolf.png",
+  "kind": "sheet",
+  "size": [
+   128,
+   288
+  ],
+  "source": "v04_24_wolves_spiridus.jpg",
+  "notes": "scale 0.0745, 32x24 frames"
+ },
+ {
+  "file": "sprites/enemy/wolf-leader.png",
+  "kind": "sheet",
+  "size": [
+   160,
+   336
+  ],
+  "source": "v04_24_wolves_spiridus.jpg",
+  "notes": "scale 0.0873, 40x28 frames; idle-down/up, trot, run, crouch, hit and run-down are the grey wolf's frames recoloured"
+ },
+ {
+  "file": "sprites/enemy/spiridus.png",
+  "kind": "sheet",
+  "size": [
+   64,
+   192
+  ],
+  "source": "v04_24_wolves_spiridus.jpg",
+  "notes": "scale 0.1032, 16x24 frames; the vanishing smoke rebuilt grey (it came pink)"
+ },
+ {
+  "file": "sprites/wild/deer.png",
+  "kind": "sheet",
+  "size": [
+   128,
+   288
+  ],
+  "source": "v04_25_hunting_hermit.jpg",
+  "notes": "rows alert/bound/hit/ko-right from sheet 25 at scale 0.0860; the others are the v0.3 deer"
+ },
+ {
+  "file": "items/food.venison.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (112,388)",
+  "notes": "scale 0.0824, colours hybrid"
+ },
+ {
+  "file": "items/food.hare-meat.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (296,376)",
+  "notes": "scale 0.0824, colours hybrid"
+ },
+ {
+  "file": "items/product.deer-hide.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (486,374)",
+  "notes": "scale 0.0824, colours hybrid"
+ },
+ {
+  "file": "items/product.hare-pelt.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (681,376)",
+  "notes": "scale 0.0824, colours hybrid"
+ },
+ {
+  "file": "items/product.wolf-pelt.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (1060,376)",
+  "notes": "scale 0.0824, colours hybrid"
+ },
+ {
+  "file": "items/dish.venison-stew.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (1447,391)",
+  "notes": "scale 0.0824, colours hybrid; the roast venison on its plate"
+ },
+ {
+  "file": "items/product.antlers.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (886,373)",
+  "notes": "scale 0.1027, colours hybrid"
+ },
+ {
+  "file": "items/product.wolf-fang.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (1270,370)",
+  "notes": "scale 0.0993, colours hybrid"
+ },
+ {
+  "file": "sprites/hunting/hide.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v04_25_hunting_hermit.jpg (283,597)",
+  "notes": "scale 0.1131"
+ },
+ {
+  "file": "sprites/hunting/snare.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (639,649)",
+  "notes": "scale 0.0970"
+ },
+ {
+  "file": "sprites/hunting/feeding-spot.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (884,625)",
+  "notes": "scale 0.0829"
+ },
+ {
+  "file": "sprites/hunting/tracks-deer.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_25_hunting_hermit.jpg (1252,657)",
+  "notes": "scale 0.0800"
  }
 ]
