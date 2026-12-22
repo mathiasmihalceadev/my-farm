@@ -182,3 +182,11 @@ From Gemini sheets 19–23 (`tools/art/gemini/import_v04_story.py`; the placehol
 - Ground tiles 175–192: `swamp-<mask>` (property `swamp`) and `mud`, `mud-2` (sheet 20 textures).
 - Audio: `sfx_bow`, `sfx_bear`, `sfx_bear_roar`, `sfx_page`, `sfx_search` (`tools/art/make_audio_v04_story.py`).
 
+## People (v0.4 stage 3)
+
+- `sprites/npc/hermit.png` + `.json` (32×32 frames, rows as the forester's: `idle-down`, `idle-up`, `idle-right`,
+  `walk-down`, `walk-up`, `walk-right`) and `ui/portraits/hermit.png` (48×48 neutral, happy, worried): PLACEHOLDERS
+  recoloured from the forester by `tools/art/make_v04_stage3_people.py`, until Gemini sheet 25.
+- `sprites/swamp/hermit-hut.png` (64×64, sheet 20) is the hermit's hut (`object.hermit-hut`).
+- People at work use their idle rows; chopping and fishing show as wood chips and a splash drawn in code.
+  Wanted later: `chop-right/down` and `fish-right/down` rows for the forester and the fisherman.

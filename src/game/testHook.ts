@@ -46,6 +46,8 @@ export interface GameHook {
   slotCenter: (index: number) => { x: number; y: number } | null;
   /** Day of the last save written in this session, or null. */
   lastSavedDay: () => number | null;
+  /** This week's requests as the Requests panel (T) shows them; [] while it is closed. */
+  requestRows: () => { npc: string; request: string; status: string; daysLeft: number }[];
 }
 
 declare global {

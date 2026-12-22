@@ -549,6 +549,33 @@ export const TaskDefSchema = z.object({
 export const TasksSchema = z.object({ tasks: z.array(TaskDefSchema) });
 
 const spotKind = z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket', 'swamp', 'eastBank', 'beyondSwamp']);
+/** Where a person goes for part of the day: their own place, beside a special place, or a spot of a kind (found once). */
+const npcStop = z.union([
+  z.literal('home'),
+  z.object({ place: id('site') }),
+  z.object({ where: spotKind, distance: z.tuple([z.number().int().min(0), z.number().int().positive()]).default([16, 1000]) }),
+]);
+/** What they do there: stroll, walk about (along paths), chop wood, fish, herd, rest (by the fire). */
+const npcActivity = z.enum(['stroll', 'walk', 'chop', 'fish', 'herd', 'rest']);
+const npcRoutineEntry = z.object({
+  days: z.array(z.number().int().min(0)).optional(),
+  from: minute,
+  to: minute,
+  stop: npcStop,
+  activity: npcActivity.default('stroll'),
+  /** How far (tiles) they move about the stop; absent: their own `spot.wander` (walk: twice that). */
+  wander: z.number().int().min(0).optional(),
+});
+const npcPerk = z.object({
+  hearts: z.number().int().positive(),
+  reward: z.object({
+    money: z.number().int().min(0).default(0),
+    items: z.array(itemCount).default([]),
+    recipes: z.array(id('recipe')).default([]),
+    /** Cheaper prices at a shop from then on (percent; perks at one shop add up). */
+    discount: z.object({ shop: id('shop'), percent: z.number().int().min(1).max(90) }).optional(),
+  }),
+});
 /** People of the world (npcs.json): where they stand, when they are there, how they look. */
 export const NpcDefSchema = z.object({
   id: id('npc'),
@@ -567,7 +594,21 @@ export const NpcDefSchema = z.object({
     footprint: z.tuple([z.number().int().positive(), z.number().int().positive()]).default([1, 1]),
     /** How far from the way in (tiles): near enough to find, far enough to walk to. */
     distance: z.tuple([z.number().int().min(0), z.number().int().positive()]).default([16, 1000]),
+    /** Lives beside this place (the hermit's hut): their place is a free tile next to it, else one of `where`. */
+    place: id('site').optional(),
   }),
+  /**
+   * What they do through the day (v0.4), within their hours: from `from` to `to` (on `days`, absent = every day)
+   * they go to `stop` (their own place, beside a place such as the camp's fire, or a spot of a kind found once)
+   * and `activity` there. Outside every entry they stroll round their place.
+   */
+  routine: z.array(npcRoutineEntry).default([]),
+  /** Friendship with real use: at `hearts` they give this once (items, recipes, money, a discount at a shop). */
+  perks: z.array(npcPerk).default([]),
+  /** Story lines `npc.<id>.tale.<n>`, one more on the first talk of each day until all are told. */
+  tales: z.number().int().min(0).default(0),
+  /** Once the tales are told, a line about the first journal page still missing (`npc.<id>.hint.<page>`). */
+  hints: z.boolean().default(false),
   /** An object set up beside their place once (the merchant's stall), `dx`/`dy` tiles from it; talking to it talks to them. */
   prop: z.object({ object: objectId, dx: z.number().int(), dy: z.number().int() }).optional(),
   /** When they are there: weekdays (0 = Monday; absent = every day) and hours. Empty: only while a quest needs them. */
@@ -618,7 +659,44 @@ export const QuestDefSchema = z.object({
     recipes: z.array(id('recipe')).default([]),
   }),
 });
-export const QuestsSchema = z.object({ quests: z.array(QuestDefSchema) });
+/**
+ * Weekly requests (v0.4, the `requests` section of quests.json): templates per person. Each Monday everyone
+ * the player has met offers one (picked with the seeded RNG); it must be done within `days` days of the offer.
+ * Goals as quests: bring items, or something happens `count` times (`atLeast`: numeric payload fields at
+ * least this, e.g. a fish's size). `seasons` (0 = spring) limits when it is offered.
+ */
+export const RequestDefSchema = z.object({
+  id: id('request'),
+  giver: id('npc'),
+  goal: z.discriminatedUnion('type', [
+    z.object({ type: z.literal('deliver'), items: z.array(recipeInput).min(1) }),
+    z.object({
+      type: z.literal('count'),
+      event: z.string().regex(/^[a-z][A-Za-z]+$/),
+      where: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+      atLeast: z.record(z.string(), z.number()).optional(),
+      count: z.number().int().positive(),
+    }),
+  ]),
+  days: z.number().int().min(1).max(7),
+  seasons: z.array(z.number().int().min(0)).optional(),
+  reward: z.object({
+    money: z.number().int().min(0).default(0),
+    items: z.array(itemCount).default([]),
+    friendship: z.number().int().min(0).default(10),
+  }),
+});
+export const RequestRulesSchema = z.object({
+  /** The weekday new requests are offered (0 = Monday). */
+  weekday: z.number().int().min(0).default(0),
+  /** Friendship lost when an accepted request runs out of time. */
+  penalty: z.number().int().min(0).default(8),
+});
+export const QuestsSchema = z.object({
+  quests: z.array(QuestDefSchema),
+  requests: z.array(RequestDefSchema).default([]),
+  requestRules: RequestRulesSchema.default({ weekday: 0, penalty: 8 }),
+});
 
 /** Special places (places.json): set up once in a region from the seed, or drawn in a map file (no `spot`). */
 export const PlaceDefSchema = z.object({
@@ -995,6 +1073,10 @@ export type PlacesDef = z.infer<typeof PlacesSchema>;
 export type NpcDef = z.infer<typeof NpcDefSchema>;
 export type NpcsDef = z.infer<typeof NpcsSchema>;
 export type QuestDef = z.infer<typeof QuestDefSchema>;
+export type RequestDef = z.infer<typeof RequestDefSchema>;
+export type RequestRules = z.infer<typeof RequestRulesSchema>;
+export type NpcStop = z.infer<typeof npcStop>;
+export type NpcActivity = z.infer<typeof npcActivity>;
 export type SpotKind = z.infer<typeof spotKind>;
 export type FishingDef = z.infer<typeof FishingSchema>;
 export type FishDef = FishingDef['fish'][number];
@@ -1045,6 +1127,9 @@ export interface Content {
   npcRules: NpcsDef['rules'];
   /** In list order (the order a person offers them). */
   quests: ReadonlyMap<string, QuestDef>;
+  /** Weekly requests (quests.json `requests`), in list order, and their rules. */
+  requests: ReadonlyMap<string, RequestDef>;
+  requestRules: RequestRules;
   places: ReadonlyMap<string, PlaceDef>;
   placeRules: PlacesDef['rules'];
   relics: PlacesDef['relics'];

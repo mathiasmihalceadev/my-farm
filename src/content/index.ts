@@ -57,6 +57,7 @@ import {
   type MapMood,
 } from './schema';
 
+export type { NpcActivity, NpcStop, RequestDef, RequestRules } from './schema';
 export type { SpotsDef, StoryDef, AnimalDef, AnimalsDef, Balance, BeesDef, SurpriseDef, WildSpeciesDef, MapMood, WeaponDef, EnemyDef, NestDef, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {
@@ -349,7 +350,9 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     if (n.prop) needObject('npcs.json', n.prop.object);
   }
   for (const shop of shops.values()) if (shop.npc && !npcs.has(shop.npc)) throw new ContentError(`shop.json: ${shop.id} is kept by unknown ${shop.npc}`);
-  const quests = byKey('quests.json', parse('quests.json', QuestsSchema, raw.quests).quests, (q) => q.id);
+  const questsFile = parse('quests.json', QuestsSchema, raw.quests);
+  const quests = byKey('quests.json', questsFile.quests, (q) => q.id);
+  const requests = byKey('quests.json', questsFile.requests, (r) => r.id);
   const needNpc = (q: string, npc: string) => {
     if (!npcs.has(npc)) throw new ContentError(`quests.json: ${q} names unknown ${npc}`);
   };
@@ -481,9 +484,47 @@ export function loadContent(raw: RawContent = bundledContent): Content {
       if (!recipes.get(r)!.locked) throw new ContentError(`quests.json: ${q.id} teaches ${r}, which is not locked`);
     }
   }
+  // People (v0.4): routine stops and homes beside places that exist, perks with rewards that exist, once per hearts.
+  for (const n of npcs.values()) {
+    if (n.spot.place && !places.has(n.spot.place)) throw new ContentError(`npcs.json: ${n.id} lives beside unknown ${n.spot.place}`);
+    for (const r of n.routine) {
+      if (r.from >= r.to) throw new ContentError(`npcs.json: ${n.id} has a routine entry ending before it starts`);
+      if (typeof r.stop === 'object' && 'place' in r.stop && !places.has(r.stop.place)) throw new ContentError(`npcs.json: ${n.id} goes to unknown ${r.stop.place}`);
+    }
+    const hearts = new Set<number>();
+    for (const perk of n.perks) {
+      if (hearts.has(perk.hearts)) throw new ContentError(`npcs.json: ${n.id} has two perks at ${perk.hearts} hearts`);
+      hearts.add(perk.hearts);
+      if (perk.hearts * npcsFile.rules.perHeart > npcsFile.rules.friendshipMax) throw new ContentError(`npcs.json: ${n.id} has a perk past the most hearts`);
+      for (const s of perk.reward.items) needItem('npcs.json', s.item);
+      for (const r of perk.reward.recipes) if (!recipes.has(r)) throw new ContentError(`npcs.json: ${n.id} teaches unknown ${r}`);
+      if (perk.reward.discount && !shops.has(perk.reward.discount.shop)) throw new ContentError(`npcs.json: ${n.id} gives a discount at unknown ${perk.reward.discount.shop}`);
+    }
+  }
+  // Weekly requests: from people with hours, asking for things that exist. An `enemy.` id not (yet) in
+  // enemies.json is allowed: that request is simply not offered until the enemy exists (see requestOffered).
+  for (const r of requests.values()) {
+    if (!npcs.has(r.giver)) throw new ContentError(`quests.json: ${r.id} names unknown ${r.giver}`);
+    if (!npcs.get(r.giver)!.schedule.length) throw new ContentError(`quests.json: ${r.id} is given by ${r.giver}, who only appears for quests`);
+    const g = r.goal;
+    if (g.type === 'deliver') {
+      for (const input of g.items) {
+        if ('item' in input) needItem('quests.json', input.item);
+        else if (!tags.has(input.tag)) throw new ContentError(`quests.json: ${r.id} asks for tag "${input.tag}", which no item has`);
+      }
+    } else {
+      for (const value of Object.values(g.where ?? {})) {
+        if (typeof value !== 'string') continue;
+        if (itemId.safeParse(value).success) needItem('quests.json', value);
+        else if (value.startsWith('object.')) needObject('quests.json', value);
+        else if (value.startsWith('site.') && !places.has(value)) throw new ContentError(`quests.json: ${r.id} names unknown ${value}`);
+      }
+    }
+    for (const s of r.reward.items) needItem('quests.json', s.item);
+  }
   for (const l of world.links)
     for (const end of [l.from, l.to]) if (!allMaps.has(end.map)) throw new ContentError(`world.json: link to unknown map ${end.map}`);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests }, story, spots };
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, requests, requestRules: questsFile.requestRules, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests }, story, spots };
 }
 
 /** Stack limit of an item: tools never stack. */

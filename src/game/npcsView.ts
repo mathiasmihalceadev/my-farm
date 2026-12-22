@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { questMarker, type NpcActor, type Simulation } from '../sim';
+import { questMarker, requestMarker, type NpcActor, type Simulation } from '../sim';
 import { textureKey, type CharacterSheet } from './assets';
 import { chooseAnim, firstFrameOf } from './characters';
 import { DEPTH } from './config';
@@ -94,7 +94,8 @@ export class NpcsView {
   }
 
   private syncMark(v: NpcView, a: NpcActor, time: number): void {
-    const mark = questMarker(this.sim, a.id);
+    // a quest first, else this week's request
+    const mark = questMarker(this.sim, a.id) ?? requestMarker(this.sim, a.id);
     v.mark.setVisible(!!mark);
     if (!mark) return;
     const key = mark === 'offer' ? textureKey.ui('quest-mark') : textureKey.ui('quest-turnin');
