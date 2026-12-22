@@ -163,7 +163,7 @@
     {
       "id": "enemy.old-bear",
       "sprite": "enemy/old-bear",
-      "hp": 40,
+      "hp": 60,
       "damage": 3,
       "speed": 34,
       "radius": 15,
@@ -729,7 +729,7 @@
     {
       "id": "enemy.muma-padurii",
       "sprite": "enemy/muma-padurii",
-      "hp": 110,
+      "hp": 150,
       "damage": 2,
       "speed": 30,
       "radius": 11,

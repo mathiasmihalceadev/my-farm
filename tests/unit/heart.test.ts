@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content';
-import { countOf, createSimulation, enemyDefOf, enemyLook, generateRegion, ieleRing, loadSavedGame, placePosition, serializeGame, type Enemy, type Simulation, type TilesetJson } from '../../src/sim';
+import { countOf, createSimulation, objectsOf, enemyDefOf, enemyLook, generateRegion, ieleRing, loadSavedGame, placePosition, serializeGame, type Enemy, type Simulation, type TilesetJson } from '../../src/sim';
 import { reachableTiles } from '../../src/sim/systems/npcs';
 import { GENERATOR_VERSION, RegionShape } from '../../src/sim/systems/worldgen';
 import { caveSource, farmSource, hold, readAsset, record, runSeconds, simOn, standOn } from './helpers';
@@ -86,10 +86,9 @@ describe('the old Codru', () => {
       const at = placePosition(sim, p.id);
       if (at) expect(of.within(Math.floor(at.x / T), Math.floor((at.y - 1) / T), 1), p.id).toBe(false);
     }
-    for (const s of Object.values(sim.state.spots?.at ?? {})) {
-      const t = s as unknown as { x: number; y: number };
-      if (typeof t.x === 'number') expect(of.inside(t.x, t.y)).toBe(false);
-    }
+    // spots: searchable things the generator does not put (an abandoned house, a hollow tree...)
+    const spotTypes = new Set(content.spots.kinds.map((k) => k.object));
+    for (const o of objectsOf(sim, C)) if (spotTypes.has(o.type)) expect(of.within(Math.floor(o.x / T), Math.floor((o.y - 1) / T), 0), o.type).toBe(false);
   });
 });
 
