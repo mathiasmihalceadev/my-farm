@@ -178,5 +178,296 @@
   ],
   "source": "v04_25_hunting_hermit.jpg",
   "notes": "from his standing figure (head and shoulders), the same face for neutral, happy and worried"
+ },
+ {
+  "file": "sprites/village/house-mayor.png",
+  "kind": "sprite",
+  "size": [
+   96,
+   80
+  ],
+  "source": "v04_26_village.jpg (1198,52)",
+  "notes": "scale 0.1970"
+ },
+ {
+  "file": "sprites/village/bell.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (571,772)",
+  "notes": "scale 0.1119"
+ },
+ {
+  "file": "sprites/village/grave-cross-wood.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_26_village.jpg (143,1212)",
+  "notes": "scale 0.1111"
+ },
+ {
+  "file": "sprites/village/grave-cross-stone.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_26_village.jpg (346,1227)",
+  "notes": "scale 0.1081"
+ },
+ {
+  "file": "sprites/village/grave-mound.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (550,1291)",
+  "notes": "scale 0.0714"
+ },
+ {
+  "file": "sprites/village/grave-open.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (813,1303)",
+  "notes": "scale 0.0678"
+ },
+ {
+  "file": "sprites/village/cemetery-fence.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_26_village.jpg row 3 #4",
+  "frames": 16,
+  "notes": "scale 0.1350; 16 connection frames (N1 E2 S4 W8)"
+ },
+ {
+  "file": "sprites/village/cemetery-gate.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v04_26_village.jpg row 3 #5",
+  "notes": "scale 0.1350"
+ },
+ {
+  "file": "sprites/village/well-sweep.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   64
+  ],
+  "source": "v04_26_village.jpg row 4 #0",
+  "notes": "scale 0.0884, the stone ring on the middle (64x64)"
+ },
+ {
+  "file": "sprites/village/street-lamp.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   48
+  ],
+  "source": "v04_26_village.jpg row 4 #1",
+  "notes": "scale 0.1684; purple glass made dark (22 px)"
+ },
+ {
+  "file": "sprites/village/bench-gate.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v04_26_village.jpg (562,1677)",
+  "notes": "scale 0.1270"
+ },
+ {
+  "file": "sprites/village/table-laid.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   24
+  ],
+  "source": "v04_26_village.jpg (859,1655)",
+  "notes": "scale 0.1283"
+ },
+ {
+  "file": "sprites/village/hay-cart.png",
+  "kind": "sprite",
+  "size": [
+   48,
+   40
+  ],
+  "source": "v04_26_village.jpg (1127,1616)",
+  "notes": "scale 0.1553"
+ },
+ {
+  "file": "sprites/village/dog-house.png",
+  "kind": "sprite",
+  "size": [
+   24,
+   24
+  ],
+  "source": "v04_26_village.jpg (1487,1635)",
+  "notes": "scale 0.1171"
+ },
+ {
+  "file": "sprites/places/belfry-lamp.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_26_village.jpg row 4 #1",
+  "notes": "the street lamp with a shorter post"
+ },
+ {
+  "file": "sprites/places/belfry-lamp-lit.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_26_village.jpg row 4 #1",
+  "notes": "lit: warm glass"
+ },
+ {
+  "file": "sprites/places/belfry-lamp-lit.light.png",
+  "kind": "light",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_26_village.jpg row 4 #1",
+  "notes": "the lit glass only"
+ },
+ {
+  "file": "items/tool.lantern.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (463,2103)",
+  "notes": "scale 0.0993, colours hybrid"
+ },
+ {
+  "file": "items/tool.lantern-unlit.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (642,2102)",
+  "notes": "scale 0.0993, colours hybrid"
+ },
+ {
+  "file": "items/item.garlic-braid.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (828,2102)",
+  "notes": "scale 0.0993, colours hybrid"
+ },
+ {
+  "file": "items/item.holy-water.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (1001,2111)",
+  "notes": "scale 0.0993, colours hybrid"
+ },
+ {
+  "file": "items/item.church-key.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg (1161,2110)",
+  "notes": "scale 0.0993, colours hybrid"
+ },
+ {
+  "file": "items/tool.lantern-unlit.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg row 6 #1",
+  "notes": "not used yet; purple glass made dark"
+ },
+ {
+  "file": "items/gear.lantern-blessed.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg row 6 #0",
+  "notes": "the lit lantern with a golden glow"
+ },
+ {
+  "file": "items/item.holy-water.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_26_village.jpg row 6 #3",
+  "notes": "no item yet; purple made clear blue"
+ },
+ {
+  "file": "sprites/village/house-porch.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   64
+  ],
+  "source": "v04_26_fix_house_porch.jpg",
+  "notes": "scale 0.0317; ground line cut, 3 px of the dirt kept under the walls"
+ },
+ {
+  "file": "sprites/village/house-caved.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   64
+  ],
+  "source": "v04_26_fix_house_caved.jpg",
+  "notes": "scale 0.0313; ground line cut, 3 px of the dirt kept under the walls"
+ },
+ {
+  "file": "sprites/village/house-blue-door.png",
+  "kind": "sprite",
+  "size": [
+   48,
+   64
+  ],
+  "source": "v04_26_fix_house_blue_door.jpg",
+  "notes": "scale 0.0314; ground line cut, 3 px of the dirt kept under the walls"
+ },
+ {
+  "file": "sprites/village/church.png",
+  "kind": "sprite",
+  "size": [
+   96,
+   128
+  ],
+  "source": "v04_26_fix_church.jpg",
+  "notes": "scale 0.0584; ground line cut, 3 px of the dirt kept under the walls"
  }
 ]

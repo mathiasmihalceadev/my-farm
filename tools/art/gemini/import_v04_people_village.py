@@ -53,14 +53,20 @@ def cut(rgba, box, pad=4):
     return prep(crop(rgba, box, pad=pad))
 
 
-def char_palette(objs, k=24):
-    """One palette for all frames of a character (median cut of their solid pixels), the magenta
+def char_palette(objs, k=24, extra=4, far=28.):
+    """One palette for all frames of a character (median cut of their solid pixels, then up to `extra`
+    colours for small accents the first pass serves badly: a brass bell, red eyes), the magenta
     cast taken out of its entries, plus the outline colour."""
     px = np.concatenate([o[o[..., 3] > 200][:, :3] for o in objs])
     rng = np.random.default_rng(0)
     if len(px) > 400000:
         px = px[rng.choice(len(px), 400000, replace=False)]
     pal = own_colours(px, k)
+    if extra:
+        d = np.sqrt((((px[:, None, :].astype(float) - pal[None]) ** 2) * LUMW * 3).sum(-1)).min(1)
+        rest = px[d > far]
+        if len(rest) >= 30:
+            pal = np.vstack([pal, own_colours(rest, extra)])
     mc = np.clip(np.minimum(pal[:, 0] - pal[:, 1], pal[:, 2] - pal[:, 1]), 0, None)
     mc = np.where((mc > 8) & (pal[:, 0] > .75 * pal[:, 2]), mc, 0)
     pal = pal.copy(); pal[:, 0] -= mc; pal[:, 2] -= mc
@@ -409,7 +415,235 @@ def hermit():
     print("hermit:", f"scale {scale:.4f}", *report, sep="\n  ")
 
 
-STEPS = {"wolves": wolves, "hunting": hunting, "hermit": hermit}
+# ================================================================= sheet 26: the village
+def recolour(f, mask, ramp):
+    """Pixels in mask take the ramp colour (dark to light) of their lightness."""
+    out = f.copy()
+    L = lum(f)
+    R = np.array(ramp, float)
+    if mask.any():
+        lo, hi = np.percentile(L[mask], 5), np.percentile(L[mask], 95)
+        k = np.clip(((L - lo) / max(1, hi - lo) * len(R)).astype(int), 0, len(R) - 1)
+        out[mask, :3] = R[k[mask]].astype(np.uint8)
+    return out
+
+
+def purple(f, d=12):
+    """Purple and violet pixels (the magenta bled into glass and liquids)."""
+    c = f[..., :3].astype(int)
+    return (f[..., 3] > 0) & (c[..., 2] > c[..., 1] + d) & (c[..., 0] > c[..., 1] + 4)
+
+
+DARK_GLASS = [(34, 38, 46), (52, 60, 70), (78, 90, 100), (120, 134, 140)]
+WARM_GLASS = [(150, 70, 30), (214, 128, 44), (246, 192, 84), (255, 236, 160)]
+CLEAR_WATER = [(40, 78, 120), (74, 130, 176), (128, 186, 220), (206, 236, 246)]
+
+
+def halo(f, colour=(236, 196, 92), inner=None):
+    """A one-pixel glow round an icon (the blessed lantern)."""
+    a = f[..., 3] > 0
+    ring = ndimage.binary_dilation(a, iterations=1) & ~a
+    out = f.copy()
+    out[ring, :3] = colour
+    out[ring, 3] = 255
+    # corners of the ring softer: only the side pixels stay
+    diag = ring & ~ndimage.binary_dilation(a, structure=[[0, 1, 0], [1, 1, 1], [0, 1, 0]])
+    out[diag] = 0
+    return out
+
+
+def fence_frames(seg):
+    """16 connection frames (16x32, index N1 E2 S4 W8) from one fitted stretch of the cemetery fence:
+    its middle 16 px is the panel, the picket nearest the middle is the post, a panel to the north is
+    the picket tops seen one behind the other."""
+    c = seg.shape[1] // 2
+    P = seg[:, c - 8:c + 8]
+    a = P[..., 3] > 0
+    tops = [np.nonzero(a[:, x])[0].min() if a[:, x].any() else 99 for x in range(16)]
+    # the post: the run of columns around the highest picket top nearest the middle
+    best = min(range(4, 12), key=lambda x: (tops[x], abs(x - 7.5)))
+    p0 = p1 = best
+    while p0 > 0 and tops[p0 - 1] <= tops[best] + 1: p0 -= 1
+    while p1 < 15 and tops[p1 + 1] <= tops[best] + 1: p1 += 1
+    ph = P.shape[0]
+    post = P[:, p0:p1 + 1]
+    tip = post[tops[best]:tops[best] + 4]
+    frames = []
+    for mask in range(16):
+        f = np.zeros((32, 16, 4), np.uint8)
+        y0 = 32 - ph
+        if mask & 1:                                     # the fence going north: picket tips one behind the other
+            for y in range(-2, y0 + tops[best], 3):
+                over_part = np.zeros_like(f)
+                h = min(tip.shape[0] - max(0, -y), 32 - max(0, y))
+                if h > 0:
+                    over_part[max(0, y):max(0, y) + h, p0:p1 + 1] = tip[max(0, -y):max(0, -y) + h]
+                    f = over(f, over_part)
+        part = np.zeros_like(P)
+        part[:, p0:p1 + 1] = post
+        if mask & 8: part[:, :p0] = P[:, :p0]
+        if mask & 2: part[:, p1 + 1:] = P[:, p1 + 1:]
+        g = np.zeros_like(f); g[y0:] = part
+        frames.append(over(f, g))
+    return np.concatenate(frames, 1)
+
+
+def village():
+    src = "v04_26_village.jpg"
+    rgba, rows = v4.sheet(src)
+    R = lambda r: sorted(rows[r], key=lambda b: b[0])
+    assert [len(r) for r in rows] == [4, 2, 6, 6, 3, 5], [len(r) for r in rows]
+    P = v4s.piece
+    out = []
+    # ---- row 1: the mayor's house (houses 1-3 and the church came redrawn, see houses()); row 2: the bell
+    mayor = P(rgba, R(0)[3], (96, 80), "sprites/village/house-mayor.png", src, k=24)
+    bell = P(rgba, R(1)[1], (16, 16), "sprites/village/bell.png", src, anchor="centre")
+    out.append([mayor, bell])
+    # ---- row 3: the cemetery
+    r2 = R(2)
+    graves = [P(rgba, r2[0], (16, 32), "sprites/village/grave-cross-wood.png", src),
+              P(rgba, r2[1], (16, 32), "sprites/village/grave-cross-stone.png", src),
+              P(rgba, r2[2], (16, 16), "sprites/village/grave-mound.png", src),
+              P(rgba, r2[3], (16, 16), "sprites/village/grave-open.png", src)]
+    fobj, gobj = cut(rgba, r2[4]), cut(rgba, r2[5])
+    sf = 32 / gobj.shape[1]                              # the gate fills its 32 px; the fence at its scale
+    fpal = char_palette([fobj, gobj], 14)
+    seg, gate = fit_all([fobj, gobj], sf, fpal, line=.7)
+    fence = fence_frames(seg)
+    write(fence, "sprites/village/cemetery-fence.png", "sprite", f"{src} row 3 #4", f"scale {sf:.4f}; 16 connection frames (N1 E2 S4 W8)", frames=16)
+    write(cell(gate, 32, 32), "sprites/village/cemetery-gate.png", "sprite", f"{src} row 3 #5", f"scale {sf:.4f}")
+    out.append(graves + [fence[:, 16 * 10:16 * 11]] * 3 + [cell(gate, 32, 32)] + [fence[:, 16 * 10:16 * 11]] * 2)
+    out.append([fence[:, 16 * m:16 * (m + 1)] for m in range(16)])
+    # ---- row 4: the street
+    r3 = R(3)
+    wobj = cut(rgba, r3[0])
+    a = wobj[..., 3] > 128
+    band = a[int(a.shape[0] * .8):]
+    xs = np.nonzero(band.any(0))[0]
+    runs = np.split(xs, np.nonzero(np.diff(xs) > 2)[0] + 1)
+    ring = max(runs, key=len)                            # the stone ring is the widest thing at the bottom
+    ring_cx = (ring[0] + ring[-1] + 1) / 2
+    sw = 22 / len(ring)                                  # the stone ring 22 px across (1.4 tiles)
+    wf, _ = fit(wobj, sw, colours="own", k=18, line=.7)
+    well = items.bottom(wf, 64, 64, cx=ring_cx * wf.shape[1] / wobj.shape[1])
+    write(well, "sprites/village/well-sweep.png", "sprite", f"{src} row 4 #0", f"scale {sw:.4f}, the stone ring on the middle (64x64)")
+    lobj = cut(rgba, r3[1])
+    sl = min(16 / lobj.shape[1], 48 / lobj.shape[0])
+    lf, _ = fit(lobj, sl, colours="own", k=14, line=.6)
+    # the glass came purple from the magenta: found on the source (violet, lighter than the iron frame),
+    # carried down to the game pixels, made dark (unlit) or warm (lit)
+    c = lobj[..., :3].astype(int)
+    gsrc = (lobj[..., 3] > 128) & (c[..., 2] > c[..., 1] + 18) & (c[..., 0] > c[..., 1] + 8) & (c.sum(-1) > 200)
+    gsrc = ndimage.binary_closing(gsrc, iterations=3)
+    gm = np.asarray(Image.fromarray(gsrc.astype(np.uint8) * 255).resize(lf.shape[1::-1], Image.BOX)) > 90
+    gm &= lf[..., 3] > 0
+    head = np.zeros_like(gm)                             # the hanging lantern: upper right of the sprite
+    head[:int(lf.shape[0] * .45), int(lf.shape[1] * .45):] = True
+    gm = (gm | (lum(lf) > 110)) & head & (lf[..., 3] > 0)
+    lamp = items.bottom(recolour(lf, gm, DARK_GLASS), 16, 48)
+    write(lamp, "sprites/village/street-lamp.png", "sprite", f"{src} row 4 #1", f"scale {sl:.4f}; purple glass made dark ({int(gm.sum())} px)")
+    lit_lamp = items.bottom(recolour(lf, gm, WARM_GLASS), 16, 48)
+    glass48 = items.bottom(np.dstack([lf[..., :3], (gm * 255).astype(np.uint8)]), 16, 48)[..., 3] > 0
+    bench = P(rgba, r3[2], (32, 32), "sprites/village/bench-gate.png", src)
+    table = P(rgba, r3[3], (32, 24), "sprites/village/table-laid.png", src)
+    cart = P(rgba, r3[4], (48, 40), "sprites/village/hay-cart.png", src, k=18)
+    dog = P(rgba, r3[5], (24, 24), "sprites/village/dog-house.png", src)
+    # the belfry lamps: the street lamp's lantern on a short post (its post cut in the middle)
+    keep_top, keep_bottom = 20, 10
+    short = np.concatenate([lamp[:keep_top], lamp[48 - keep_bottom:]], 0)
+    short = np.concatenate([np.zeros((32 - short.shape[0], 16, 4), np.uint8), short], 0)
+    shorten = lambda x: np.concatenate([np.zeros((32 - keep_top - keep_bottom,) + x.shape[1:], x.dtype), x[:keep_top], x[48 - keep_bottom:]], 0)
+    lit = shorten(lit_lamp)
+    warm = shorten(glass48)
+    lightm = np.zeros_like(lit)
+    lightm[warm] = lit[warm]
+    write(short, "sprites/places/belfry-lamp.png", "sprite", f"{src} row 4 #1", "the street lamp with a shorter post")
+    write(lit, "sprites/places/belfry-lamp-lit.png", "sprite", f"{src} row 4 #1", "lit: warm glass")
+    write(lightm, "sprites/places/belfry-lamp-lit.light.png", "light", f"{src} row 4 #1", "the lit glass only")
+    out.append([well, lamp, short, lit, bench, table, cart, dog])
+    # ---- row 6: icons. Lanterns: lit = tool.lantern (and blessed: a golden glow), unlit kept for later
+    r5 = R(5)
+    names = ["tool.lantern", "tool.lantern-unlit", "item.garlic-braid", "item.holy-water", "item.church-key"]
+    ic, _ = items.icon_set(rgba, r5, names, "items", src)
+    unlit = recolour(ic[1], purple(ic[1]), DARK_GLASS)
+    write(unlit, "items/tool.lantern-unlit.png", "icon", f"{src} row 6 #1", "not used yet; purple glass made dark")
+    lit_ic = ic[0]
+    if purple(lit_ic).any():
+        lit_ic = recolour(lit_ic, purple(lit_ic), WARM_GLASS)
+        write(lit_ic, "items/tool.lantern.png", "icon", f"{src} row 6 #0", "purple glass made warm")
+    small = trim(lit_ic)
+    blessed = halo(centred(small, 16, 16)) if small.shape[0] <= 14 and small.shape[1] <= 14 else halo(lit_ic)
+    write(blessed, "items/gear.lantern-blessed.png", "icon", f"{src} row 6 #0", "the lit lantern with a golden glow")
+    water = recolour(ic[3], purple(ic[3]), CLEAR_WATER)
+    write(water, "items/item.holy-water.png", "icon", f"{src} row 6 #3", "no item yet; purple made clear blue")
+    out.append([lit_ic, unlit, blessed, ic[2], water, ic[4]])
+    unplaceholder(*[f"sprites/village/{n}.png" for n in ("house-mayor", "grave-cross-wood", "grave-cross-stone", "grave-mound", "grave-open",
+                                                         "cemetery-fence", "cemetery-gate", "well-sweep", "street-lamp", "table-laid", "hay-cart", "dog-house")],
+                  "sprites/places/belfry-lamp.png", "sprites/places/belfry-lamp-lit.png", "sprites/places/belfry-lamp-lit.light.png",
+                  "items/tool.lantern.png", "items/gear.lantern-blessed.png", "items/item.garlic-braid.png")
+    # the street textures: kept as a preview for a later ground set (no free autotile room in the tileset)
+    raw = load(src)
+    tex = [np.dstack([v4s.texture(raw, b).astype(np.uint8), np.full((16, 16), 255, np.uint8)]) for b in R(4)]
+    out.append(tex)
+    show(out, "village", scale=4)
+
+
+# ================================================================= sheet 26 redraws: three houses and the church
+def building(name, W, H, rel, margin=2, dirt=3):
+    """A front-facing redraw over a layout guide: the building stands on a dark ground line that runs
+    across the whole image, with a strip of dirt under it. The line and the dirt outside the building
+    go; a low mound of the dirt stays under the building (as under the abandoned house), so it sits on
+    any ground. Anything else standing apart (the fallen fence by the blue-door house) is left out."""
+    raw = load(name)
+    rgba = prep(key2(raw))
+    a = rgba[..., 3] > 128
+    h, w = a.shape
+    full = np.nonzero(a.sum(1) > .97 * w)[0]              # the ground line
+    line0, line1 = full.min(), full.max()
+    body = rgba[:line0].copy()
+    lab, n = ndimage.label(body[..., 3] > 128, structure=np.ones((3, 3)))
+    sizes = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1))
+    keep = lab == (int(np.argmax(sizes)) + 1)
+    keep = ndimage.binary_dilation(keep, iterations=3)
+    body[~keep] = 0
+    ys, _ = np.nonzero(body[..., 3] > 128)
+    # its width: the roof's (anything lying further out, like the fallen fence, is left out)
+    upper = body[ys.min():ys.min() + int((line0 - ys.min()) * .6), :, 3] > 128
+    xs = np.nonzero(upper.any(0))[0]
+    body[:, :xs.min()] = 0; body[:, xs.max() + 1:] = 0
+    # the walls' width just above the ground (the roof's eaves reach further)
+    base = body[line0 - 60:line0 - 20, :, 3] > 128
+    bx = np.nonzero(base.mean(0) > .5)[0]
+    x0, x1 = bx.min(), bx.max()
+    s = min((W - margin) / (xs.max() - xs.min() + 1), (H - dirt) / (line0 - ys.min() + 6))
+    # the dirt: a few game pixels of the strip below the line, under the walls only, rounded at the ends
+    dh = int(round(dirt / s))
+    strip = rgba[line1 + 2:line1 + 2 + dh, :].copy()
+    yy, xx = np.mgrid[0:strip.shape[0], 0:w]
+    cx, rx = (x0 + x1) / 2, (x1 - x0) / 2 + 8 / s
+    inside = ((xx - cx) / rx) ** 2 + (yy / max(1, dh)) ** 2 <= 1
+    strip[..., 3] = np.where(inside & (strip[..., 3] > 128), 255, 0)
+    whole = np.concatenate([body[ys.min():], strip], 0)
+    whole = whole[:, xs.min():xs.max() + 1]
+    pal = char_palette([whole], 28)
+    f = fit_all([whole], s, pal, line=.6, med=int(round(.2 / s)))[0]
+    img = cell(f, W, H, cx=f.shape[1] / 2, name=rel)
+    write(img, rel, "sprite", name, f"scale {s:.4f}; ground line cut, {dirt} px of the dirt kept under the walls")
+    return img
+
+
+def houses():
+    out = [building("v04_26_fix_house_porch.jpg", 64, 64, "sprites/village/house-porch.png"),
+           building("v04_26_fix_house_caved.jpg", 64, 64, "sprites/village/house-caved.png"),
+           building("v04_26_fix_house_blue_door.jpg", 48, 64, "sprites/village/house-blue-door.png"),
+           building("v04_26_fix_church.jpg", 96, 128, "sprites/village/church.png")]
+    unplaceholder(*[f"sprites/village/{n}.png" for n in ("house-porch", "house-caved", "house-blue-door", "church")])
+    old = np.asarray(Image.open(os.path.join(ASSETS, "sprites", "places", "house-abandoned.png")).convert("RGBA"))
+    mayor = np.asarray(Image.open(os.path.join(ASSETS, "sprites", "village", "house-mayor.png")).convert("RGBA"))
+    show([[old] + out + [mayor]], "houses", scale=3)
+
+
+STEPS = {"wolves": wolves, "hunting": hunting, "hermit": hermit, "village": village, "houses": houses}
 
 if __name__ == "__main__":
     os.makedirs(PREVIEW, exist_ok=True)
