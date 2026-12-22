@@ -1,4 +1,4 @@
-# My Farm — Game Design Document v0.1 (snapshot)
+# Beyond the Forest — Game Design Document v0.1 (snapshot)
 
 The living version is the Claude Doc "Joc de fermă – Game Design Document v0.1". This file is the copy agents work from; keep it in sync when decisions change.
 

@@ -1,5 +1,5 @@
 {
-  "app.title": "Ferma mea",
+  "app.title": "Beyond the Forest",
   "boot.loading": "Se încarcă…",
   "boot.error": "Jocul nu a putut porni:\n{message}",
   "hud.day": "{weekday}, ziua {day}",
