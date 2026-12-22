@@ -6,6 +6,7 @@ import { fitsAll, giveItems, takeFromSlot } from '../inventory';
 import { zonesAt } from '../map/map';
 import { isPlayerNearZone } from '../player';
 import { isNpcNear } from '../npcs';
+import { shopDiscount } from '../perks';
 import { objectAt } from '../world';
 
 export interface ShopState {
@@ -55,6 +56,13 @@ export function sellPriceOf(content: Content, item: string): number | null {
 export function buyPriceOf(content: Content, shop: ShopDef, item: string): number | null {
   if (!shop.stock.includes(item)) return null;
   return content.items.get(item)?.buyPrice ?? null;
+}
+
+/** What one item costs this player: the shop's price less any friendship discount (v0.4 perks). */
+export function buyPriceFor(ctx: SimContext, shop: ShopDef, item: string): number | null {
+  const base = buyPriceOf(ctx.content, shop, item);
+  const pct = base === null ? 0 : shopDiscount(ctx, shop.id);
+  return base === null || !pct ? base : Math.max(1, Math.round((base * (100 - pct)) / 100));
 }
 
 // ------------------------------------------------------------------ public interface
@@ -127,7 +135,7 @@ export function createShopSystem(): System {
         const shop = openShop();
         if (!shop) return reject('shopNotOpen');
         if (!Number.isInteger(count) || count <= 0) return reject('invalidCount');
-        const price = buyPriceOf(ctx.content, shop, item);
+        const price = buyPriceFor(ctx, shop, item);
         if (price === null) return reject('notForSale');
         const total = price * count;
         if (ctx.state.economy.money < total) return reject('notEnoughMoney');

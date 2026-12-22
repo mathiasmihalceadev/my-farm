@@ -195,3 +195,11 @@ PLACEHOLDER until Gemini sheet 24 (`tools/art/make_v04_stage3_enemies.py`, liste
   `run-right`, `grab-right` (the snatch), `laugh-right`, `hit`, `poof` (it vanishes when caught).
 - Item icons `product.wolf-pelt`, `product.wolf-fang`.
 - Audio: `sfx_wolf_howl`, `sfx_wolf_growl`, `sfx_spiridus_laugh`, `sfx_poof` (`tools/art/make_audio_v04_enemies.py`).
+## People (v0.4 stage 3)
+
+- `sprites/npc/hermit.png` + `.json` (32×32 frames, rows as the forester's: `idle-down`, `idle-up`, `idle-right`,
+  `walk-down`, `walk-up`, `walk-right`) and `ui/portraits/hermit.png` (48×48 neutral, happy, worried): PLACEHOLDERS
+  recoloured from the forester by `tools/art/make_v04_stage3_people.py`, until Gemini sheet 25.
+- `sprites/swamp/hermit-hut.png` (64×64, sheet 20) is the hermit's hut (`object.hermit-hut`).
+- People at work use their idle rows; chopping and fishing show as wood chips and a splash drawn in code.
+  Wanted later: `chop-right/down` and `fish-right/down` rows for the forester and the fisherman.

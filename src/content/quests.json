@@ -10,6 +10,26 @@
     {"id": "quest.lost-child", "giver": "npc.herbwoman", "after": ["quest.herbs"], "goal": {"type": "escort", "npc": "npc.child"}, "reward": {"money": 600, "items": [{"item": "product.truffle", "count": 1}], "friendship": 40}},
     {"id": "quest.shepherd-goat", "giver": "npc.shepherd", "goal": {"type": "escort", "npc": "npc.goat"}, "reward": {"money": 400, "items": [{"item": "product.goat-milk", "count": 3}], "friendship": 25}},
     {"id": "quest.shepherd-hay", "giver": "npc.shepherd", "after": ["quest.shepherd-goat"], "goal": {"type": "deliver", "items": [{"item": "item.hay", "count": 10}]}, "reward": {"money": 250, "items": [{"item": "product.wool", "count": 3}], "friendship": 20}},
+    {"id": "quest.hermit-supper", "giver": "npc.hermit", "goal": {"type": "deliver", "items": [{"item": "dish.mushroom-stew", "count": 1}, {"item": "item.candle", "count": 2}]}, "reward": {"money": 150, "items": [{"item": "honey.wildflower", "count": 2}], "friendship": 30}},
+    {"id": "quest.hermit-page", "giver": "npc.hermit", "after": ["quest.hermit-supper"], "goal": {"type": "count", "event": "pageFound", "where": {"quiet": false}, "count": 1}, "reward": {"money": 400, "friendship": 30}},
     {"id": "quest.merchant-parcel", "giver": "npc.merchant", "goal": {"type": "deliver", "items": [{"item": "item.parcel", "count": 1}], "to": "npc.forester"}, "gives": [{"item": "item.parcel", "count": 1}], "reward": {"money": 300, "recipes": ["recipe.sarmale"], "friendship": 20}}
+  ],
+  "requestRules": {"weekday": 0, "penalty": 8},
+  "requests": [
+    {"id": "request.forester-wood", "giver": "npc.forester", "goal": {"type": "deliver", "items": [{"item": "item.beech-wood", "count": 15}]}, "days": 5, "reward": {"money": 250, "friendship": 12}},
+    {"id": "request.forester-porcini", "giver": "npc.forester", "goal": {"type": "deliver", "items": [{"item": "food.porcini", "count": 3}]}, "days": 5, "seasons": [1, 2], "reward": {"money": 300, "friendship": 15}},
+    {"id": "request.forester-brambles", "giver": "npc.forester", "goal": {"type": "count", "event": "obstacleCleared", "where": {"type": "object.bramble"}, "count": 8}, "days": 6, "reward": {"money": 280, "friendship": 12}},
+    {"id": "request.fisherman-pike", "giver": "npc.fisherman", "goal": {"type": "count", "event": "fishCaught", "where": {"item": "fish.pike"}, "atLeast": {"size": 60}, "count": 1}, "days": 7, "reward": {"money": 600, "friendship": 18}},
+    {"id": "request.fisherman-bait", "giver": "npc.fisherman", "goal": {"type": "deliver", "items": [{"item": "item.bait", "count": 10}]}, "days": 5, "reward": {"money": 180, "items": [{"item": "fish.trout", "count": 1}], "friendship": 10}},
+    {"id": "request.fisherman-carp", "giver": "npc.fisherman", "goal": {"type": "deliver", "items": [{"item": "fish.carp", "count": 3}]}, "days": 6, "reward": {"money": 350, "friendship": 12}},
+    {"id": "request.herbwoman-chamomile", "giver": "npc.herbwoman", "goal": {"type": "deliver", "items": [{"item": "item.chamomile", "count": 5}]}, "days": 5, "reward": {"money": 220, "friendship": 12}},
+    {"id": "request.herbwoman-wort", "giver": "npc.herbwoman", "goal": {"type": "deliver", "items": [{"item": "item.st-johns-wort", "count": 5}]}, "days": 5, "reward": {"money": 240, "friendship": 12}},
+    {"id": "request.herbwoman-garlic", "giver": "npc.herbwoman", "goal": {"type": "deliver", "items": [{"item": "item.wild-garlic", "count": 6}]}, "days": 5, "seasons": [0], "reward": {"money": 260, "friendship": 12}},
+    {"id": "request.shepherd-wolves", "giver": "npc.shepherd", "goal": {"type": "count", "event": "enemyKilled", "where": {"enemy": "enemy.wolf"}, "count": 3}, "days": 7, "reward": {"money": 700, "friendship": 20}},
+    {"id": "request.shepherd-boars", "giver": "npc.shepherd", "goal": {"type": "count", "event": "enemyKilled", "where": {"enemy": "enemy.boar"}, "count": 2}, "days": 7, "reward": {"money": 450, "items": [{"item": "product.wool", "count": 2}], "friendship": 15}},
+    {"id": "request.shepherd-hay", "giver": "npc.shepherd", "goal": {"type": "deliver", "items": [{"item": "item.hay", "count": 15}]}, "days": 6, "reward": {"money": 200, "items": [{"item": "product.goat-milk", "count": 2}], "friendship": 10}},
+    {"id": "request.merchant-honey", "giver": "npc.merchant", "goal": {"type": "deliver", "items": [{"item": "honey.wildflower", "count": 2}]}, "days": 7, "reward": {"money": 320, "friendship": 10}},
+    {"id": "request.hermit-soup", "giver": "npc.hermit", "goal": {"type": "deliver", "items": [{"item": "dish.fish-soup", "count": 1}]}, "days": 6, "reward": {"money": 200, "friendship": 15}},
+    {"id": "request.hermit-candles", "giver": "npc.hermit", "goal": {"type": "deliver", "items": [{"item": "item.candle", "count": 4}]}, "days": 6, "reward": {"money": 180, "friendship": 15}}
   ]
 }

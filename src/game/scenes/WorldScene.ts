@@ -428,6 +428,19 @@ export class WorldScene extends Phaser.Scene {
       }),
       ev.on('thiefEscaped', (e) => e.item && playSfx(this, 'sfx_spiridus_laugh', 0.4)),
       ev.on('pageFound', (e) => !e.quiet && playSfx(this, 'sfx_page', 0.7)),
+      // people at work where the player can see (v0.4 stage 3): chips at the tree, a splash where they fish
+      ev.on('npcWorked', (e) => {
+        if (e.mapId !== this.map.id) return;
+        const p = this.sim.state.player;
+        const near = Math.max(0, 1 - Math.hypot(p.x - e.x, p.y - e.y) / (16 * 18));
+        if (e.activity === 'chop') {
+          this.burst({ x: e.x, y: e.y + 2 }, 0xab7646, 4);
+          playSfx(this, 'sfx_axe', 0.35 * near);
+        } else if (e.activity === 'fish') {
+          this.fishingFx?.splash(e.x, e.y + 2);
+          playSfx(this, 'sfx_plop', 0.3 * near);
+        }
+      }),
       ev.on('spotSearched', (e) => {
         playSfx(this, 'sfx_search', 0.6);
         this.burst({ x: e.tile.x * 16 + 8, y: e.tile.y * 16 }, 0xe8d8a8, 6);
