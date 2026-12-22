@@ -30,7 +30,7 @@ declare module '../../core/types' {
   }
   interface CommandMap {
     /** F3 "hunting": the bow, arrows, and a hare let loose near the farmer. */
-    debugHunt: Record<string, never>;
+    debugHunt: NoPayload;
     /** Developer tool and tests: where the wind blows from (0 = north, clockwise). */
     debugSetWind: { from: number };
   }

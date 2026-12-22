@@ -123,6 +123,7 @@ export class TitleScene extends Phaser.Scene {
       },
       lang: () => this.i18n.lang,
       hud: () => ({ clock: '', day: '', weather: '' }),
+      wind: () => null,
       dialogOpen: () => this.confirm.isOpen,
       inventoryOpen: no,
       shopOpen: no,

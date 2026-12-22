@@ -222,6 +222,10 @@ export class WorldScene extends Phaser.Scene {
       shift: kb.addKey(K.SHIFT),
     };
     this.keys.space.on('down', () => this.actInFront());
+    // C: crouch and sneak (hunting); the simulation ends it when the farmer runs
+    kb.addKey(K.C).on('down', () => {
+      if (!this.sim.paused) this.sim.dispatch({ type: 'sneak' });
+    });
     this.input.mouse?.disableContextMenu();
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.trackPointer(p));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
@@ -375,6 +379,16 @@ export class WorldScene extends Phaser.Scene {
         playSfx(this, 'sfx_hit', 0.7);
         const def = this.content.enemies.byId.get(e.enemy);
         this.fxOnce('fx/hit', e.x, e.y - (def?.flies ? 16 : (def?.radius ?? 8)), 3, 220);
+      }),
+      // hunting (v0.4)
+      ev.on('animalHit', (e) => {
+        playSfx(this, 'sfx_hit', 0.6);
+        const r = this.content.wildlife.species.get(e.species)?.hunt?.radius ?? 7;
+        this.fxOnce('fx/hit', e.x, e.y - r, 3, 220);
+      }),
+      ev.on('animalHunted', (e) => {
+        playSfx(this, 'sfx_enemy_down', 0.5);
+        this.fxOnce('fx/dust', e.x, e.y - 2, 3, 420);
       }),
       ev.on('enemyKilled', (e) => {
         playSfx(this, 'sfx_enemy_down', 0.7);
@@ -1298,7 +1312,8 @@ export class WorldScene extends Phaser.Scene {
     const walking = p.moving && !this.sim.paused;
     // diagonal walking uses its own rows; standing still keeps the last diagonal pose
     if (walking) this.heading = p.input.x !== 0 && p.input.y !== 0 ? { x: Math.sign(p.input.x), y: Math.sign(p.input.y) } : null;
-    const anim = chooseWalk('farmer', this.sheet, p.facing, this.heading);
+    // sneaking: the crouched rows (no diagonals), the first frame while standing
+    const anim = (p.sneaking ? chooseAnim('farmer', this.sheet, 'sneak', p.facing) : null) ?? chooseWalk('farmer', this.sheet, p.facing, this.heading);
     if (!anim) return;
     this.player.setFlipX(anim.flipX);
     if (walking) {

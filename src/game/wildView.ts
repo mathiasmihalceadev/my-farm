@@ -148,16 +148,16 @@ export class WildView {
     }
   }
 
-  private pose(v: ActorView, a: WildActor, rows: { idle: string; walk?: string | undefined; run?: string | undefined; eat?: string | undefined; curl?: string | undefined }, flies: boolean): void {
-    const row = a.mode === 'flee' ? (rows.run ?? rows.walk ?? rows.idle) : a.mode === 'walk' ? (rows.walk ?? rows.idle) : a.mode === 'eat' ? (rows.eat ?? rows.idle) : a.mode === 'curl' ? (rows.curl ?? rows.idle) : rows.idle;
+  private pose(v: ActorView, a: WildActor, rows: { idle: string; walk?: string | undefined; run?: string | undefined; eat?: string | undefined; curl?: string | undefined; hit?: string | undefined; ko?: string | undefined }, flies: boolean): void {
+    const row = a.mode === 'down' ? (rows.ko ?? rows.idle) : a.mode === 'hurt' ? (rows.hit ?? rows.idle) : a.mode === 'flee' ? (rows.run ?? rows.walk ?? rows.idle) : a.mode === 'walk' ? (rows.walk ?? rows.idle) : a.mode === 'eat' ? (rows.eat ?? rows.idle) : a.mode === 'curl' ? (rows.curl ?? rows.idle) : rows.idle;
     const key = `${v.sheet}.${row}`;
     const s = v.sprite;
     const sideways = row.endsWith('-right');
     s.setFlipX(sideways && a.facing === 'left');
     if (s.anims.currentAnim?.key !== key) {
       if (!this.scene.anims.exists(key)) return;
-      // curling up plays once and stays curled
-      s.play({ key, repeat: a.mode === 'curl' ? 0 : -1 }, true);
+      // curling up, a flinch and falling play once and stay
+      s.play({ key, repeat: a.mode === 'curl' || a.mode === 'hurt' || a.mode === 'down' ? 0 : -1 }, true);
     }
     if (flies && a.mode !== 'flee' && Math.random() < 0.002) s.play({ key, repeat: -1 }, false);
   }
