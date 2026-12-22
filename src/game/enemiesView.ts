@@ -108,9 +108,11 @@ export class EnemiesView {
   }
 
   private pose(v: EnemyView, e: Enemy, rows: EnemyDef['rows'], time: number): void {
-    const moving = e.mode === 'wander' || e.mode === 'approach' || e.mode === 'leave';
+    const moving = e.mode === 'wander' || e.mode === 'approach' || e.mode === 'leave' || e.mode === 'circle';
     const row =
       e.mode === 'dead' ? (rows.dead ?? rows.idle)
+      : e.mode === 'leave' && rows.flee ? rows.flee
+      : e.mode === 'alert' && rows.alert ? rows.alert
       : e.mode === 'calm' ? (rows.calm ?? rows.dead ?? rows.idle)
       : e.mode === 'tired' ? (rows.tired ?? rows.idle)
       : e.mode === 'hurt' ? (rows.hit ?? rows.idle)
@@ -136,7 +138,7 @@ export class EnemiesView {
     const s = v.sprite;
     // side rows face right and are mirrored for the left; turned rows are not
     s.setFlipX(side && e.facing === 'left');
-    const once = e.mode === 'dead' || e.mode === 'hurt' || e.mode === 'calm';
+    const once = e.mode === 'dead' || e.mode === 'hurt' || e.mode === 'calm' || e.mode === 'alert';
     if (s.anims.currentAnim?.key !== key && this.scene.anims.exists(key)) s.play({ key, repeat: once ? 0 : -1 }, true);
   }
 

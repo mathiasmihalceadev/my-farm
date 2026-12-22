@@ -608,5 +608,21 @@
   "debug.storyKit": "Boots, bow, sickle",
   "debug.toHunter": "To the hunter's house",
   "debug.toDen": "To the bear's den",
-  "debug.allPages": "All pages"
+  "debug.allPages": "All pages",
+  "items.product.wolf-pelt": "Wolf pelt",
+  "items.product.wolf-fang": "Wolf fang",
+  "enemy.enemy.wolf": "Wolf",
+  "enemy.enemy.wolf-leader": "Pack leader",
+  "enemy.enemy.spiridus": "Spiriduș (house goblin)",
+  "notice.packHowl": "Wolves howl! The pack has surrounded you.",
+  "notice.packHurt": "The pack leader howls in fury.",
+  "notice.packRouted": "The leader is down and the wolves flee into the forest!",
+  "notice.packBeaten": "You have beaten the wolf pack.",
+  "notice.itemStolen": "A spiriduș stole your {item}! Catch it!",
+  "notice.thiefCaught": "Caught! The spiriduș gives back your {item} and adds: {reward}. Then it vanishes.",
+  "notice.thiefCaughtEmpty": "Caught! The spiriduș leaves you {reward} and vanishes.",
+  "notice.thiefEscaped": "The spiriduș got away with your {item}.",
+  "debug.spawnPack": "Wolf pack",
+  "debug.spawnSpiridus": "Spiriduș",
+  "notice.thiefMoney": "{money} coins"
 }

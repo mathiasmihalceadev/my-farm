@@ -238,6 +238,209 @@
         "tired": "tired-right",
         "calm": "calm"
       }
+    },
+    {
+      "id": "enemy.wolf-leader",
+      "sprite": "enemy/wolf-leader",
+      "hp": 10,
+      "damage": 2,
+      "speed": 46,
+      "radius": 9,
+      "knockbackResist": 0.3,
+      "where": [
+        "deep",
+        "forest"
+      ],
+      "hours": [
+        [
+          1260,
+          1440
+        ],
+        [
+          0,
+          330
+        ]
+      ],
+      "weight": 1.5,
+      "minDistance": 60,
+      "aggro": 6,
+      "attack": {
+        "kind": "charge",
+        "windup": 0.6,
+        "active": 0.42,
+        "recover": 0.8,
+        "range": 92,
+        "speed": 175
+      },
+      "pack": {
+        "member": "enemy.wolf",
+        "size": [
+          2,
+          3
+        ],
+        "circle": [
+          52,
+          80
+        ],
+        "orbit": 0.45,
+        "lungeEvery": [
+          1.4,
+          2.6
+        ],
+        "howlCooldown": 8
+      },
+      "drops": [
+        {
+          "item": "product.wolf-pelt",
+          "chance": 1
+        },
+        {
+          "item": "product.wolf-fang",
+          "chance": 1,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item": "pickup.heart",
+          "chance": 0.4
+        }
+      ],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "trot-right",
+        "flee": "run-right",
+        "windup": "crouch-right",
+        "attack": "leap-right",
+        "hit": "hit",
+        "dead": "dead",
+        "alert": "howl-right"
+      }
+    },
+    {
+      "id": "enemy.wolf",
+      "sprite": "enemy/wolf",
+      "hp": 5,
+      "damage": 1,
+      "speed": 44,
+      "radius": 8,
+      "knockbackResist": 0.1,
+      "where": [
+        "deep",
+        "forest"
+      ],
+      "hours": [
+        [
+          1260,
+          1440
+        ],
+        [
+          0,
+          330
+        ]
+      ],
+      "weight": 0,
+      "minDistance": 60,
+      "aggro": 6,
+      "attack": {
+        "kind": "charge",
+        "windup": 0.55,
+        "active": 0.38,
+        "recover": 0.8,
+        "range": 90,
+        "speed": 170
+      },
+      "drops": [
+        {
+          "item": "product.wolf-pelt",
+          "chance": 0.6
+        },
+        {
+          "item": "product.wolf-fang",
+          "chance": 0.4
+        },
+        {
+          "item": "pickup.heart",
+          "chance": 0.15
+        }
+      ],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "trot-right",
+        "flee": "run-right",
+        "windup": "crouch-right",
+        "attack": "leap-right",
+        "hit": "hit",
+        "dead": "dead",
+        "alert": "howl-right"
+      }
+    },
+    {
+      "id": "enemy.spiridus",
+      "sprite": "enemy/spiridus",
+      "hp": 1,
+      "damage": 1,
+      "speed": 30,
+      "radius": 5,
+      "where": [
+        "waterside",
+        "rocky",
+        "thicket",
+        "deep",
+        "forest",
+        "clearing"
+      ],
+      "hours": [
+        [
+          0,
+          1440
+        ]
+      ],
+      "weight": 0.35,
+      "minDistance": 30,
+      "aggro": 7,
+      "attack": {
+        "kind": "strike",
+        "windup": 0.35,
+        "active": 0.15,
+        "recover": 0.3,
+        "range": 16
+      },
+      "thief": {
+        "fleeSpeed": 78,
+        "escapeRange": 11,
+        "escapeSeconds": 4,
+        "corner": 26,
+        "cornerSeconds": 0.8,
+        "bonus": {
+          "money": [
+            20,
+            45
+          ],
+          "items": [
+            {
+              "item": "food.hazelnut",
+              "chance": 0.5,
+              "min": 2,
+              "max": 4
+            },
+            {
+              "item": "item.candle",
+              "chance": 0.25
+            }
+          ]
+        }
+      },
+      "drops": [],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "sneak-right",
+        "flee": "run-right",
+        "windup": "grab-right",
+        "attack": "grab-right",
+        "hit": "hit",
+        "dead": "poof",
+        "eat": "laugh-right"
+      }
     }
   ],
   "nests": [

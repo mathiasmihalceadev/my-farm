@@ -265,6 +265,16 @@ export class UIScene extends Phaser.Scene {
         if (e.beaten) this.showNotice(this.i18n.t('notice.bossBeaten', { boss: this.i18n.t(`enemy.${e.enemy}` as I18nKey) }));
         else if (e.retry) this.showNotice(this.i18n.t('notice.bossRetry'));
       }),
+      // wolves and the spiriduș (v0.4 stage 3)
+      this.sim.events.on('packHowl', (e) => this.showNotice(this.i18n.t(e.formed ? 'notice.packHowl' : 'notice.packHurt'))),
+      this.sim.events.on('packRouted', (e) => this.showNotice(this.i18n.t(e.fled > 0 ? 'notice.packRouted' : 'notice.packBeaten'))),
+      this.sim.events.on('itemStolen', (e) => this.showNotice(this.i18n.t('notice.itemStolen', { item: this.stackText(e.item, e.count) }))),
+      this.sim.events.on('thiefCaught', (e) => {
+        const money = e.money > 0 ? [this.i18n.t('notice.thiefMoney', { money: e.money })] : [];
+        const reward = [...money, ...e.items.map((i) => this.stackText(i.item, i.count))].join(', ');
+        this.showNotice(e.item ? this.i18n.t('notice.thiefCaught', { item: this.stackText(e.item, e.count), reward }) : this.i18n.t('notice.thiefCaughtEmpty', { reward }));
+      }),
+      this.sim.events.on('thiefEscaped', (e) => e.item && this.showNotice(this.i18n.t('notice.thiefEscaped', { item: this.stackText(e.item, e.count) }))),
       this.sim.events.on('selectionChanged', ({ index }) => {
         // the first time a weapon is picked up in this session, how to use it
         const stack = this.sim.state.inventory.slots[index];
@@ -764,6 +774,12 @@ export class UIScene extends Phaser.Scene {
   }
 
   /** "300 coins, 2× Quartz". */
+  /** "12× Wood", or just the name for one. */
+  private stackText(item: string, count: number): string {
+    const name = this.i18n.t(`items.${item}` as I18nKey);
+    return count > 1 ? `${count}× ${name}` : name;
+  }
+
   private rewardText(money: number, items: readonly { item: string; count: number }[]): string {
     const parts = money > 0 ? [`${money}`] : [];
     for (const i of items) parts.push(`${i.count}× ${this.i18n.t(`items.${i.item}` as I18nKey)}`);
@@ -960,6 +976,9 @@ export class UIScene extends Phaser.Scene {
       { label: () => this.i18n.t('debug.toHunter'), run: () => this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.east-house' }) },
       { label: () => this.i18n.t('debug.toDen'), run: () => this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.bear-den' }) },
       { label: () => this.i18n.t('debug.allPages'), run: () => this.content.story.pages.forEach((p) => this.sim.dispatch({ type: 'debugGivePage', page: p.id })) },
+      // wolves and the spiriduș (v0.4 stage 3): a leader comes with its pack
+      { label: () => this.i18n.t('debug.spawnPack'), run: () => this.sim.dispatch({ type: 'debugSpawnEnemy', enemy: 'enemy.wolf-leader', dx: 96 }) },
+      { label: () => this.i18n.t('debug.spawnSpiridus'), run: () => this.sim.dispatch({ type: 'debugSpawnEnemy', enemy: 'enemy.spiridus', dx: 80 }) },
     ];
     // columns: the hotbar keys, then Shift + the same keys, then mouse-only items
     const x = 6;

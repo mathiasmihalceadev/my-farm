@@ -608,5 +608,21 @@
   "debug.storyKit": "Cizme, arc, seceră",
   "debug.toHunter": "La casa vânătorului",
   "debug.toDen": "La bârlogul ursului",
-  "debug.allPages": "Toate paginile"
+  "debug.allPages": "Toate paginile",
+  "items.product.wolf-pelt": "Blană de lup",
+  "items.product.wolf-fang": "Colț de lup",
+  "enemy.enemy.wolf": "Lup",
+  "enemy.enemy.wolf-leader": "Lupul conducător",
+  "enemy.enemy.spiridus": "Spiriduș",
+  "notice.packHowl": "Urlă lupii! Haita te-a încercuit.",
+  "notice.packHurt": "Conducătorul haitei urlă de furie.",
+  "notice.packRouted": "Conducătorul a căzut, iar lupii fug în codru!",
+  "notice.packBeaten": "Ai învins haita de lupi.",
+  "notice.itemStolen": "Un spiriduș ți-a furat {item}! Prinde-l!",
+  "notice.thiefCaught": "L-ai prins! Spiridușul îți dă înapoi {item} și te mai răsplătește: {reward}. Apoi dispare.",
+  "notice.thiefCaughtEmpty": "L-ai prins! Spiridușul îți lasă {reward} și dispare.",
+  "notice.thiefEscaped": "Spiridușul a scăpat cu {item}.",
+  "debug.spawnPack": "Haită de lupi",
+  "debug.spawnSpiridus": "Spiriduș",
+  "notice.thiefMoney": "{money} bani"
 }

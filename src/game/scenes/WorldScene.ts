@@ -398,6 +398,21 @@ export class WorldScene extends Phaser.Scene {
         this.cameras.main.shake(260, 0.005);
       }),
       ev.on('bossEnded', (e) => e.beaten && playSfx(this, 'sfx_task', 0.8)),
+      // wolves and the spiriduș (v0.4 stage 3)
+      ev.on('packHowl', () => playSfx(this, 'sfx_wolf_howl', 0.8)),
+      ev.on('packRouted', () => playSfx(this, 'sfx_wolf_howl', 0.5)),
+      ev.on('enemyWindup', (e) => {
+        // a wolf about to lunge growls (the warning to hear)
+        const a = this.sim.state.enemies.actors.find((x) => x.id === e.id);
+        if (a && (a.leader !== undefined || this.content.enemies.byId.get(e.enemy)?.pack)) playSfx(this, 'sfx_wolf_growl', 0.6);
+      }),
+      ev.on('itemStolen', () => playSfx(this, 'sfx_spiridus_laugh', 0.8)),
+      ev.on('thiefCaught', (e) => {
+        playSfx(this, 'sfx_poof', 0.8);
+        this.fxOnce('fx/dust', e.x, e.y - 4, 3, 420);
+        this.burst({ x: e.x, y: e.y - 8 }, 0xf0e0ff, 10);
+      }),
+      ev.on('thiefEscaped', (e) => e.item && playSfx(this, 'sfx_spiridus_laugh', 0.4)),
       ev.on('pageFound', (e) => !e.quiet && playSfx(this, 'sfx_page', 0.7)),
       ev.on('spotSearched', (e) => {
         playSfx(this, 'sfx_search', 0.6);
