@@ -40,6 +40,7 @@ import { textureKey, type CharacterSheet } from '../assets';
 import { chooseAnim, chooseWalk, firstFrameOf } from '../characters';
 import { DEPTH, GAME_HEIGHT, GAME_WIDTH, REG, TILE } from '../config';
 import { nightFactor } from '../dayNight';
+import { carriedLight } from '../../sim';
 import { cameraBounds, followZoom } from '../scaling';
 import { AnimalsView } from '../animalsView';
 import { NpcsView } from '../npcsView';
@@ -231,6 +232,8 @@ export class WorldScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.trackPointer(p);
       if (this.ui()?.pointerOverUi(p)) return;
+      // held by a strigoi: every click is a struggle
+      if (this.struggle()) return;
       if (p.rightButtonDown()) this.rightClick();
       else if (p.leftButtonDown()) {
         this.holdingUse = true;
@@ -407,11 +410,60 @@ export class WorldScene extends Phaser.Scene {
         }
       }),
       // the story (v0.4)
-      ev.on('bossStarted', () => {
-        playSfx(this, 'sfx_bear_roar', 0.9);
-        this.cameras.main.shake(260, 0.005);
+      ev.on('bossStarted', (e) => {
+        // the church bell tolls for the Mayor Strigoi; the bear roars
+        if (e.enemy === 'enemy.strigoi-mayor') playSfx(this, 'sfx_bell', 0.9);
+        else {
+          playSfx(this, 'sfx_bear_roar', 0.9);
+          this.cameras.main.shake(260, 0.005);
+        }
+        this.audio()?.setBossMusic(this.content.enemies.byId.get(e.enemy)?.boss?.music ?? null);
       }),
-      ev.on('bossEnded', (e) => e.beaten && playSfx(this, 'sfx_task', 0.8)),
+      ev.on('bossEnded', (e) => {
+        if (e.beaten) playSfx(this, 'sfx_task', 0.8);
+        this.audio()?.setBossMusic(null);
+      }),
+      // creatures of the night (v0.4 stage 4)
+      ev.on('enemyRecoiled', (e) => e.enemy === 'enemy.strigoi' && playSfx(this, 'sfx_strigoi_hiss', 0.5)),
+      ev.on('enemyBurned', (e) => this.burst({ x: e.x, y: e.y - 14 }, 0xffe7a0, 4)),
+      ev.on('enemyCrumbled', (e) => {
+        this.fxOnce('fx/dust', e.x, e.y - 6, 3, 520);
+        this.burst({ x: e.x, y: e.y - 10 }, 0xb8b0a0, 12);
+        playSfx(this, 'sfx_poof', 0.5);
+      }),
+      ev.on('playerGrabbed', () => {
+        playSfx(this, 'sfx_strigoi_hiss', 0.9);
+        this.cameras.main.shake(200, 0.004);
+      }),
+      ev.on('grabStruggled', () => this.cameras.main.shake(60, 0.002)),
+      // a boss fight never follows the farmer to another map or into the next day
+      ev.on('mapChanged', () => this.audio()?.setBossMusic(null)),
+      ev.on('dayStarted', () => this.audio()?.setBossMusic(null)),
+      ev.on('grabReleased', (e) => e.broken && playSfx(this, 'sfx_roll', 0.5)),
+      ev.on('bossMisted', (e) => {
+        playSfx(this, 'sfx_mist', 0.8);
+        this.burst({ x: e.x, y: e.y - 20 }, 0xc8ccd8, 16);
+      }),
+      ev.on('bossAppeared', (e) => this.burst({ x: e.x, y: e.y - 20 }, 0xc8ccd8, 12)),
+      ev.on('bossCalled', () => playSfx(this, 'sfx_strigoi_hiss', 0.6)),
+      ev.on('lampLit', (e) => {
+        playSfx(this, 'sfx_fire', 0.7);
+        this.burst({ x: e.x, y: e.y - 24 }, 0xffd27a, 8);
+      }),
+      ev.on('lampSnuffed', (e) => {
+        playSfx(this, 'sfx_mist', 0.6);
+        this.burst({ x: e.x, y: e.y - 24 }, 0x707480, 8);
+      }),
+      ev.on('troitaBlessed', () => {
+        playSfx(this, 'sfx_task', 0.7);
+        const p = this.sim.state.player;
+        this.burst({ x: p.x, y: p.y - 14 }, 0xffe9a8, 14);
+      }),
+      ev.on('shieldBroken', () => {
+        const p = this.sim.state.player;
+        this.burst({ x: p.x, y: p.y - 12 }, 0xffd860, 14);
+        playSfx(this, 'sfx_hit', 0.5);
+      }),
       // wolves and the spiriduș (v0.4 stage 3)
       ev.on('packHowl', () => playSfx(this, 'sfx_wolf_howl', 0.8)),
       ev.on('packRouted', () => playSfx(this, 'sfx_wolf_howl', 0.5)),
@@ -1149,6 +1201,17 @@ export class WorldScene extends Phaser.Scene {
     return !!rodOf(this.content, inv.slots[inv.selected]?.item);
   }
 
+  private audio(): AudioDirector | undefined {
+    return this.registry.get(REG.audio) as AudioDirector | undefined;
+  }
+
+  /** Held by a strigoi (v0.4 stage 4): a click or Space is a struggle to break free. */
+  private struggle(): boolean {
+    if (this.sim.paused || !this.sim.state.enemies.hold) return false;
+    this.sim.dispatch({ type: 'struggle' });
+    return true;
+  }
+
   /** The rod button: cast, reel the line in, strike (the simulation decides by the phase). */
   private fish(tile?: TilePos): void {
     if (this.sim.paused) return;
@@ -1181,7 +1244,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Space: interact with the tile in front (door), otherwise use the selected item on it; with a weapon, roll. */
   private actInFront(): void {
-    if (this.sim.paused) return;
+    if (this.sim.paused || this.struggle()) return;
     const tile = this.frontTile();
     if (this.weaponSelected()) {
       // a door ahead still opens; otherwise Space is the dodge roll
@@ -1487,7 +1550,16 @@ export class WorldScene extends Phaser.Scene {
     // under the trees of the Codru it is darker by day too
     this.night.setFillStyle(this.night.fillColor, dark ? CAVE_SHADE : 1 - (1 - f * cfg.nightMaxAlpha) * (1 - this.shade * (1 - f)));
     const p = this.sim.state.player;
-    this.playerGlow?.setVisible(dark).setPosition(Math.round(p.x), Math.round(p.y) - 12);
+    // the farmer's own light: underground always; at night the lantern he carries (warmer, golden when blessed)
+    const lantern = carriedLight(this.sim);
+    const glow = dark || (!!lantern && f > 0.05);
+    const scale = lantern ? (lantern.radius * 32) / 112 : 1;
+    this.playerGlow
+      ?.setVisible(glow)
+      .setPosition(Math.round(p.x), Math.round(p.y) - 12)
+      .setScale(scale)
+      .setAlpha(dark ? 1 : Math.min(1, f * 1.2))
+      .setTint(lantern?.blessed ? 0xfff0b0 : 0xffffff);
     for (const view of this.objectViews.values()) if (view.light) view.light.setAlpha(f * this.lightShown(view, p));
     // Music fades and birds give way to crickets with the same curve as the tint.
     (this.registry.get(REG.audio) as AudioDirector | undefined)?.setNight(f);

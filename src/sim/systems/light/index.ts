@@ -36,11 +36,12 @@ const TILE = 16;
 const CELL = 8 * TILE;
 const cellKey = (cx: number, cy: number) => cx * 65536 + cy;
 
-const grids = new WeakMap<SimContext, Map<string, Grid>>();
+/** Per game (its state object: the systems' context and a test's simulation share it). */
+const grids = new WeakMap<object, Map<string, Grid>>();
 
 function gridsOf(ctx: SimContext): Map<string, Grid> {
-  let g = grids.get(ctx);
-  if (!g) grids.set(ctx, (g = new Map()));
+  let g = grids.get(ctx.state);
+  if (!g) grids.set(ctx.state, (g = new Map()));
   return g;
 }
 
