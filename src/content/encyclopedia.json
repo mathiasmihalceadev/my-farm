@@ -96,7 +96,8 @@
         "enemy.spiridus",
         "enemy.strigoi",
         "enemy.pricolici",
-        "enemy.bat"
+        "enemy.bat",
+        "enemy.spider"
       ],
       "reward": {
         "money": 300,

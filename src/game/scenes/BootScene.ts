@@ -37,6 +37,8 @@ function animalSheets(content: Content): string[] {
   for (const w of content.wildlife.species.values()) out.add(w.sprite);
   for (const f of FLYING_SHEETS) out.add(f);
   for (const e of content.enemies.byId.values()) out.add(e.sprite);
+  // v0.4 stage 5: a boss's other forms have their own sheets
+  for (const e of content.enemies.byId.values()) for (const f of e.boss?.forms ?? []) out.add(f.sprite);
   return [...out];
 }
 
@@ -130,6 +132,8 @@ export class BootScene extends Phaser.Scene {
     if (hasAsset(assetPath.sprite('fx/fish-shadow'))) this.load.image(textureKey.sprite('fx/fish-shadow'), assetPath.sprite('fx/fish-shadow'));
     // combat: things in flight, hearts and conditions
     for (const name of ['weapons/stone', 'weapons/arrow']) if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
+    // v0.4 stage 5: a spider's web glob in flight
+    for (const name of ['deepcave/web-glob']) if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
     // the journal's ink sketches (v0.4)
     for (const p of this.content.story.pages) {
       const name = `journal/${p.sketch}`;
