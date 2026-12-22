@@ -34,17 +34,21 @@ import {
   isFighting,
   objectsOf,
   spotOf,
+  areaAt,
 } from '../../sim';
 import { effectsVolume, playSfx, setLoopVolume, type AudioDirector } from '../audio';
 import { textureKey, type CharacterSheet } from '../assets';
 import { chooseAnim, chooseWalk, firstFrameOf } from '../characters';
 import { DEPTH, GAME_HEIGHT, GAME_WIDTH, REG, TILE } from '../config';
 import { nightFactor } from '../dayNight';
+import { carriedLight } from '../../sim';
 import { cameraBounds, followZoom } from '../scaling';
 import { AnimalsView } from '../animalsView';
 import { NpcsView } from '../npcsView';
 import { WildView } from '../wildView';
 import { EnemiesView } from '../enemiesView';
+import { HeartView } from '../heartView';
+import { DeepCaveView } from '../deepCaveView';
 import { WaterRipples } from '../waterFx';
 import { FishingFx } from '../fishingFx';
 import { ChunkedTileLayer, chunkKey, type MapTileset } from '../chunkedLayer';
@@ -160,10 +164,17 @@ export class WorldScene extends Phaser.Scene {
   private npcs: NpcsView | null = null;
   private wild: WildView | null = null;
   private enemies: EnemiesView | null = null;
+  /** v0.4 stage 6: the iele, roots, wisps, the old forest's shade and the ending. */
+  private heart: HeartView | null = null;
+  /** v0.4 stage 5: the pitch dark of the deep cave, falling rocks, cracks. */
+  private deepCave: DeepCaveView | null = null;
   /** The farmer was hit: he flashes red until then. */
   private hurtUntil = 0;
   /** Extra shade by day of the map shown (its mood). */
   private shade = 0;
+  /** The part of the map with its own music the farmer is in (the village), checked every half second. */
+  private areaKey = '';
+  private areaCheckAt = 0;
   /** Area the camera may show (the map, or a screen centred on a small map). */
   private view = { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
   private rainSound: Phaser.Sound.BaseSound | null = null;
@@ -231,6 +242,8 @@ export class WorldScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.trackPointer(p);
       if (this.ui()?.pointerOverUi(p)) return;
+      // held by a strigoi: every click is a struggle
+      if (this.struggle()) return;
       if (p.rightButtonDown()) this.rightClick();
       else if (p.leftButtonDown()) {
         this.holdingUse = true;
@@ -341,6 +354,8 @@ export class WorldScene extends Phaser.Scene {
       ev.on('dishCooked', () => playSfx(this, 'sfx_cook', 0.8)),
       ev.on('placeBlessed', () => playSfx(this, 'sfx_task', 0.7)),
       ev.on('placeRepaired', () => playSfx(this, 'sfx_place')),
+      ev.on('placeOpened', () => playSfx(this, 'sfx_gate')),
+      ev.on('letterFound', (e) => !e.quiet && playSfx(this, 'sfx_page', 0.7)),
       ev.on('placeFound', (e) => {
         playSfx(this, e.money > 0 ? 'sfx_coins' : 'sfx_chest_open');
         const it = e.items[0];
@@ -407,11 +422,104 @@ export class WorldScene extends Phaser.Scene {
         }
       }),
       // the story (v0.4)
-      ev.on('bossStarted', () => {
-        playSfx(this, 'sfx_bear_roar', 0.9);
-        this.cameras.main.shake(260, 0.005);
+      ev.on('bossStarted', (e) => {
+        // the church bell tolls for the Mayor Strigoi, gold dust for Vâlva, roots for Muma Pădurii; the bear roars
+        if (e.enemy === 'enemy.strigoi-mayor') playSfx(this, 'sfx_bell', 0.9);
+        else if (e.enemy === 'enemy.valva-bailor') playSfx(this, 'sfx_gold_dust', 0.9);
+        else if (e.enemy === this.content.heart?.ending.boss) {
+          playSfx(this, 'sfx_roots', 0.9);
+          this.cameras.main.shake(260, 0.004);
+        } else {
+          playSfx(this, 'sfx_bear_roar', 0.9);
+          this.cameras.main.shake(260, 0.005);
+        }
+        this.audio()?.setBossMusic(this.content.enemies.byId.get(e.enemy)?.boss?.music ?? null);
       }),
-      ev.on('bossEnded', (e) => e.beaten && playSfx(this, 'sfx_task', 0.8)),
+      ev.on('bossEnded', (e) => {
+        if (e.beaten) playSfx(this, 'sfx_task', 0.8);
+        this.audio()?.setBossMusic(null);
+      }),
+      // creatures of the night (v0.4 stage 4)
+      ev.on('enemyRecoiled', (e) => e.enemy === 'enemy.strigoi' && playSfx(this, 'sfx_strigoi_hiss', 0.5)),
+      ev.on('enemyBurned', (e) => this.burst({ x: e.x, y: e.y - 14 }, 0xffe7a0, 4)),
+      ev.on('enemyCrumbled', (e) => {
+        this.fxOnce('fx/dust', e.x, e.y - 6, 3, 520);
+        this.burst({ x: e.x, y: e.y - 10 }, 0xb8b0a0, 12);
+        playSfx(this, 'sfx_poof', 0.5);
+      }),
+      ev.on('playerGrabbed', () => {
+        playSfx(this, 'sfx_strigoi_hiss', 0.9);
+        this.cameras.main.shake(200, 0.004);
+      }),
+      ev.on('grabStruggled', () => this.cameras.main.shake(60, 0.002)),
+      // a boss fight never follows the farmer to another map or into the next day
+      ev.on('mapChanged', () => this.audio()?.setBossMusic(null)),
+      ev.on('dayStarted', () => this.audio()?.setBossMusic(null)),
+      ev.on('grabReleased', (e) => e.broken && playSfx(this, 'sfx_roll', 0.5)),
+      ev.on('bossMisted', (e) => {
+        // into the mist, or (v0.4 stage 5) under the water of the lake
+        const water = !!this.content.enemies.byId.get(e.enemy)?.boss?.mist?.water;
+        playSfx(this, water ? 'sfx_plop' : 'sfx_mist', 0.8);
+        this.burst({ x: e.x, y: e.y - 20 }, water ? 0x6a9aa8 : 0xc8ccd8, 16);
+      }),
+      ev.on('bossAppeared', (e) => this.burst({ x: e.x, y: e.y - 20 }, this.content.enemies.byId.get(e.enemy)?.boss?.mist?.water ? 0x6a9aa8 : 0xc8ccd8, 12)),
+      // the deep cave (v0.4 stage 5)
+      ev.on('flockWoke', () => playSfx(this, 'sfx_bats', 0.7)),
+      ev.on('enemyScattered', (e) => this.burst({ x: e.x, y: e.y - 14 }, 0x5a4a44, 4)),
+      ev.on('playerWebbed', () => {
+        const p = this.sim.state.player;
+        this.burst({ x: p.x, y: p.y - 12 }, 0xe8e8ee, 10);
+      }),
+      ev.on('webCut', (e) => {
+        playSfx(this, 'sfx_scythe', 0.6);
+        this.burst({ x: e.x, y: e.y - 12 }, 0xe8e8ee, 12);
+      }),
+      ev.on('webBurned', (e) => {
+        playSfx(this, 'sfx_fire', 0.7);
+        this.burst({ x: e.x, y: e.y - 12 }, 0xffb060, 14);
+      }),
+      ev.on('playerBlinded', () => {
+        playSfx(this, 'sfx_gold_dust', 0.8);
+        this.cameras.main.flash(260, 255, 214, 120);
+      }),
+      ev.on('rocksWarned', () => playSfx(this, 'sfx_rock_fall', 0.35)),
+      ev.on('rockFell', (e) => {
+        this.fxOnce('fx/dust', e.x, e.y - 2, 3, 380);
+        this.burst({ x: e.x, y: e.y - 4 }, 0x6a6e78, 8);
+        playSfx(this, 'sfx_slam', e.hit ? 0.8 : 0.45);
+        if (e.hit) this.cameras.main.shake(140, 0.004);
+      }),
+      ev.on('bossSlammed', (e) => {
+        playSfx(this, 'sfx_slam', 1);
+        this.cameras.main.shake(220, 0.007);
+        this.deepCave?.cracks(e.x, e.y - 2);
+        this.fxOnce('fx/dust', e.x, e.y - 4, 3, 420);
+      }),
+      ev.on('bossChanging', (e) => {
+        playSfx(this, 'sfx_rock_fall', 0.7);
+        const b = this.sim.state.enemies.actors.find((a) => a.id === e.id);
+        if (b) this.burst({ x: b.x, y: b.y - 24 }, 0x8a8a90, 14);
+        this.cameras.main.shake(300, 0.003);
+      }),
+      ev.on('bossCalled', () => playSfx(this, 'sfx_strigoi_hiss', 0.6)),
+      ev.on('lampLit', (e) => {
+        playSfx(this, 'sfx_fire', 0.7);
+        this.burst({ x: e.x, y: e.y - 24 }, 0xffd27a, 8);
+      }),
+      ev.on('lampSnuffed', (e) => {
+        playSfx(this, 'sfx_mist', 0.6);
+        this.burst({ x: e.x, y: e.y - 24 }, 0x707480, 8);
+      }),
+      ev.on('troitaBlessed', () => {
+        playSfx(this, 'sfx_task', 0.7);
+        const p = this.sim.state.player;
+        this.burst({ x: p.x, y: p.y - 14 }, 0xffe9a8, 14);
+      }),
+      ev.on('shieldBroken', () => {
+        const p = this.sim.state.player;
+        this.burst({ x: p.x, y: p.y - 12 }, 0xffd860, 14);
+        playSfx(this, 'sfx_hit', 0.5);
+      }),
       // wolves and the spiriduș (v0.4 stage 3)
       ev.on('packHowl', () => playSfx(this, 'sfx_wolf_howl', 0.8)),
       ev.on('packRouted', () => playSfx(this, 'sfx_wolf_howl', 0.5)),
@@ -478,6 +586,10 @@ export class WorldScene extends Phaser.Scene {
       this.wild = null;
       this.enemies?.destroy();
       this.enemies = null;
+      this.heart?.destroy();
+      this.heart = null;
+      this.deepCave?.destroy();
+      this.deepCave = null;
       this.fishingFx = null;
       this.animated.clear();
     });
@@ -493,6 +605,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** (Re)builds every display object for the player's current map. */
   private buildMap(): void {
+    this.deepCave?.destroy();
     this.children.removeAll(true);
     this.objectViews.clear();
     this.groundViews.clear();
@@ -566,8 +679,12 @@ export class WorldScene extends Phaser.Scene {
     this.wild?.destroy();
     this.enemies?.destroy();
     this.enemies = new EnemiesView(this, this.sim, this.map.id);
+    this.heart?.destroy();
+    this.heart = new HeartView(this, this.sim, this.map.id, { playEnding: (done) => this.ui()?.playEnding(done) ?? false, player: () => this.player ?? null });
+    this.deepCave = new DeepCaveView(this, this.sim, this.map.id);
     this.wild = new WildView(this, this.sim, this.map.id, { outdoor: !this.isDark(), fog: mood.fog ?? 0, wild: this.content.wildlife.rules.regions.includes(this.map.id) });
-    (this.registry.get(REG.audio) as AudioDirector | undefined)?.setMood(mood);
+    this.areaKey = '';
+    this.syncArea();
     this.shade = mood.shade ?? 0;
     cam.centerOn(p.x, p.y - PLAYER_CENTER_OFFSET);
     cam.preRender();
@@ -1149,6 +1266,23 @@ export class WorldScene extends Phaser.Scene {
     return !!rodOf(this.content, inv.slots[inv.selected]?.item);
   }
 
+  private audio(): AudioDirector | undefined {
+    return this.registry.get(REG.audio) as AudioDirector | undefined;
+  }
+
+  /** Held by a strigoi (v0.4 stage 4): a click or Space is a struggle to break free. */
+  private struggle(): boolean {
+    if (this.sim.paused) return false;
+    // ... or caught in the iele's dance (v0.4 stage 6)
+    if (this.sim.state.heart?.dance) {
+      this.sim.dispatch({ type: 'danceStruggle' });
+      return true;
+    }
+    if (!this.sim.state.enemies.hold) return false;
+    this.sim.dispatch({ type: 'struggle' });
+    return true;
+  }
+
   /** The rod button: cast, reel the line in, strike (the simulation decides by the phase). */
   private fish(tile?: TilePos): void {
     if (this.sim.paused) return;
@@ -1181,7 +1315,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Space: interact with the tile in front (door), otherwise use the selected item on it; with a weapon, roll. */
   private actInFront(): void {
-    if (this.sim.paused) return;
+    if (this.sim.paused || this.struggle()) return;
     const tile = this.frontTile();
     if (this.weaponSelected()) {
       // a door ahead still opens; otherwise Space is the dodge roll
@@ -1254,7 +1388,13 @@ export class WorldScene extends Phaser.Scene {
     this.npcs?.sync(time);
     this.wild?.sync(time, delta);
     this.enemies?.sync(time);
+    this.heart?.sync(time, delta);
+    this.deepCave?.sync(time);
     this.glintSpots(time);
+    if (time >= this.areaCheckAt) {
+      this.areaCheckAt = time + 500;
+      this.syncArea();
+    }
     (this.registry.get(REG.audio) as AudioDirector | undefined)?.tick(delta);
     this.syncPlayer();
     this.drawTarget();
@@ -1479,16 +1619,45 @@ export class WorldScene extends Phaser.Scene {
     return next;
   }
 
+  /** Music and ambience: the map's, or those of the part of it the farmer is in (the village, v0.4 stage 4). */
+  private syncArea(): void {
+    if (!this.map) return;
+    const p = this.sim.state.player;
+    const area = areaAt(this.content, this.map.id, this.sim.state.seed, { x: Math.floor(p.x / TILE), y: Math.floor((p.y - 1) / TILE) });
+    const key = `${this.map.id}:${area ?? ''}`;
+    if (key === this.areaKey) return;
+    this.areaKey = key;
+    const own = moodOf(this.content, this.map.id);
+    const region = this.content.regions.get(this.map.id);
+    const village = area === 'village' && region ? this.content.biomes.get(region.biome)?.village?.mood : undefined;
+    // the old Codru (v0.4 stage 6) has its own mood too
+    const old = area === 'oldForest' && region ? this.content.biomes.get(region.biome)?.oldForest?.mood : undefined;
+    (this.registry.get(REG.audio) as AudioDirector | undefined)?.setMood({ ...own, ...village, ...old });
+  }
+
   private drawNight(): void {
     const cfg = this.content.balance.dayNight;
     const dark = this.isDark();
     const f = dark ? 1 : nightFactor(this.sim.state.time.minute, cfg);
     // underground: a lighter shade than night, and the farmer's own small light
     // under the trees of the Codru it is darker by day too
-    this.night.setFillStyle(this.night.fillColor, dark ? CAVE_SHADE : 1 - (1 - f * cfg.nightMaxAlpha) * (1 - this.shade * (1 - f)));
+    // (the deep cave draws its own pitch dark, cut open by light)
+    this.night.setFillStyle(this.night.fillColor, dark ? (this.deepCave?.pitch ? 0 : CAVE_SHADE) : 1 - (1 - f * cfg.nightMaxAlpha) * (1 - this.shade * (1 - f)));
     const p = this.sim.state.player;
-    this.playerGlow?.setVisible(dark).setPosition(Math.round(p.x), Math.round(p.y) - 12);
-    for (const view of this.objectViews.values()) if (view.light) view.light.setAlpha(f * this.lightShown(view, p));
+    // the farmer's own light: underground always; at night the lantern he carries (warmer, golden when blessed)
+    const lantern = carriedLight(this.sim);
+    const glow = dark || (!!lantern && f > 0.05);
+    const scale = lantern ? (lantern.radius * 32) / 112 : 1;
+    this.playerGlow
+      ?.setVisible(glow)
+      .setPosition(Math.round(p.x), Math.round(p.y) - 12)
+      .setScale(scale)
+      // (in the deep cave's pitch dark the lantern's own light cut through it is enough: a softer glow)
+      .setAlpha(dark ? (this.deepCave?.pitch ? 0.4 : 1) : Math.min(1, f * 1.2))
+      .setTint(lantern?.blessed ? 0xfff0b0 : 0xffffff);
+    // in the dim old Codru (v0.4 stage 6) the glowing mushrooms show by day too
+    const glowFloor = this.areaKey.endsWith(':oldForest') ? 0.55 : 0;
+    for (const view of this.objectViews.values()) if (view.light) view.light.setAlpha(Math.max(f, glowFloor) * this.lightShown(view, p));
     // Music fades and birds give way to crickets with the same curve as the tint.
     (this.registry.get(REG.audio) as AudioDirector | undefined)?.setNight(f);
     setLoopVolume(this.rainSound, RAIN_VOLUME * effectsVolume());

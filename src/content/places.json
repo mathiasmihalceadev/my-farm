@@ -339,6 +339,411 @@
           }
         ]
       }
+    },
+    {
+      "id": "site.swamp-cart",
+      "kind": "find",
+      "object": "object.cart-overturned",
+      "map": "map.codru",
+      "spot": {
+        "where": "swamp",
+        "distance": [
+          190,
+          320
+        ]
+      },
+      "reward": {
+        "money": 0,
+        "items": [
+          {
+            "item": "item.swamp-key",
+            "count": 1
+          },
+          {
+            "item": "page.swamp-key",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.village-gate",
+      "kind": "gate",
+      "object": "object.gate-locked",
+      "map": "map.codru",
+      "spot": {
+        "where": "village",
+        "lot": "gate"
+      },
+      "key": "item.swamp-key",
+      "becomes": "object.gate-unlocked"
+    },
+    {
+      "id": "site.belfry",
+      "kind": "church",
+      "object": "object.church",
+      "map": "map.codru",
+      "glade": 7,
+      "spot": {
+        "where": "village",
+        "lot": "church"
+      }
+    },
+    {
+      "id": "site.house-mayor",
+      "kind": "find",
+      "object": "object.house-mayor",
+      "map": "map.codru",
+      "spot": {
+        "where": "village",
+        "lot": "mayor"
+      },
+      "reward": {
+        "money": 120,
+        "items": [
+          {
+            "item": "page.village-night",
+            "count": 1
+          },
+          {
+            "item": "item.candle",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.house-teacher",
+      "kind": "find",
+      "object": "object.house-porch",
+      "map": "map.codru",
+      "spot": {
+        "where": "village",
+        "lot": "house-1"
+      },
+      "reward": {
+        "money": 40,
+        "items": [
+          {
+            "item": "letter.teacher",
+            "count": 1
+          },
+          {
+            "item": "item.candle",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.house-smith",
+      "kind": "find",
+      "object": "object.house-caved",
+      "map": "map.codru",
+      "spot": {
+        "where": "village",
+        "lot": "house-2"
+      },
+      "reward": {
+        "money": 25,
+        "items": [
+          {
+            "item": "letter.smith",
+            "count": 1
+          },
+          {
+            "item": "item.bar-iron",
+            "count": 2
+          },
+          {
+            "item": "item.coal",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.house-widow",
+      "kind": "find",
+      "object": "object.house-abandoned",
+      "map": "map.codru",
+      "spot": {
+        "where": "village",
+        "lot": "house-3"
+      },
+      "reward": {
+        "money": 0,
+        "items": [
+          {
+            "item": "letter.widow",
+            "count": 1
+          },
+          {
+            "item": "item.towel-embroidered",
+            "count": 1
+          },
+          {
+            "item": "crop.garlic",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.house-child",
+      "kind": "find",
+      "object": "object.house-blue-door",
+      "map": "map.codru",
+      "spot": {
+        "where": "village",
+        "lot": "house-4"
+      },
+      "reward": {
+        "money": 10,
+        "items": [
+          {
+            "item": "letter.child",
+            "count": 1
+          },
+          {
+            "item": "item.rag-doll",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.house-miller",
+      "kind": "find",
+      "object": "object.house-porch",
+      "map": "map.codru",
+      "spot": {
+        "where": "village",
+        "lot": "house-5"
+      },
+      "reward": {
+        "money": 60,
+        "items": [
+          {
+            "item": "letter.miller",
+            "count": 1
+          },
+          {
+            "item": "item.flour",
+            "count": 3
+          },
+          {
+            "item": "item.plank-beech",
+            "count": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.house-shepherd",
+      "kind": "find",
+      "object": "object.house-abandoned",
+      "map": "map.codru",
+      "spot": {
+        "where": "village",
+        "lot": "house-6"
+      },
+      "reward": {
+        "money": 20,
+        "items": [
+          {
+            "item": "letter.shepherd",
+            "count": 1
+          },
+          {
+            "item": "item.flute",
+            "count": 1
+          },
+          {
+            "item": "product.wool",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.house-bride",
+      "kind": "find",
+      "object": "object.house-blue-door",
+      "map": "map.codru",
+      "spot": {
+        "where": "village",
+        "lot": "house-7"
+      },
+      "reward": {
+        "money": 30,
+        "items": [
+          {
+            "item": "letter.bride",
+            "count": 1
+          },
+          {
+            "item": "item.candle",
+            "count": 3
+          },
+          {
+            "item": "crop.garlic",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.mist-idol",
+      "kind": "find",
+      "object": "object.idol-wooden",
+      "map": "map.codru",
+      "spot": {
+        "where": "oldForest",
+        "lot": "idol"
+      },
+      "reward": {
+        "money": 0,
+        "items": [
+          {
+            "item": "page.heart-mist",
+            "count": 1
+          },
+          {
+            "item": "item.candle",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.iele-clearing",
+      "kind": "night",
+      "object": "object.iele-ring",
+      "map": "map.codru",
+      "spot": {
+        "where": "oldForest",
+        "lot": "iele"
+      },
+      "nightly": [
+        [
+          "food.porcini",
+          3
+        ],
+        [
+          "item.quartz",
+          2
+        ],
+        [
+          "product.truffle",
+          1
+        ]
+      ]
+    },
+    {
+      "id": "site.muma-hut",
+      "kind": "find",
+      "object": "object.muma-hut",
+      "map": "map.codru",
+      "spot": {
+        "where": "oldForest",
+        "lot": "hut"
+      },
+      "reward": {
+        "money": 0,
+        "items": [
+          {
+            "item": "weapon.sword-iron",
+            "count": 1
+          },
+          {
+            "item": "page.heart-bargain",
+            "count": 1
+          },
+          {
+            "item": "item.chamomile",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.stone-ring",
+      "kind": "den",
+      "object": "object.stone-ring",
+      "map": "map.codru",
+      "spot": {
+        "where": "oldForest",
+        "lot": "stones"
+      },
+      "notice": "stones"
+    },
+    {
+      "id": "site.cave-bundle",
+      "kind": "find",
+      "object": "object.bundle",
+      "map": "map.cave",
+      "reward": {
+        "money": 0,
+        "items": [
+          {
+            "item": "page.deep-cave",
+            "count": 1
+          },
+          {
+            "item": "item.candle",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.cave-deep",
+      "kind": "cave",
+      "object": "object.deep-hole",
+      "map": "map.cave",
+      "to": {
+        "map": "map.cave-deep",
+        "zone": "entry"
+      }
+    },
+    {
+      "id": "site.cave-deep-exit",
+      "kind": "exit",
+      "object": "object.rope-ladder",
+      "map": "map.cave-deep",
+      "to": {
+        "place": "site.cave-deep"
+      }
+    },
+    {
+      "id": "site.miners-cart",
+      "kind": "find",
+      "object": "object.deep-minecart",
+      "map": "map.cave-deep",
+      "reward": {
+        "money": 40,
+        "items": [
+          {
+            "item": "page.miners",
+            "count": 1
+          },
+          {
+            "item": "item.coal",
+            "count": 4
+          },
+          {
+            "item": "item.ore-iron",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "site.valva",
+      "kind": "den",
+      "object": "object.valva-lantern",
+      "map": "map.cave-deep"
     }
   ],
   "relics": {

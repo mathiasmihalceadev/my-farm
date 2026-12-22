@@ -25,6 +25,9 @@ import weaponsJson from './weapons.json';
 import enemiesJson from './enemies.json';
 import storyJson from './story.json';
 import spotsJson from './spots.json';
+import folkloreJson from './folklore.json';
+import heartJson from './heart.json';
+import undergroundJson from './underground.json';
 import {
   AnimalsSchema,
   CookingSchema,
@@ -41,7 +44,11 @@ import {
   RegionsSchema,
   BalanceSchema,
   StorySchema,
+  UndergroundSchema,
   SpotsSchema,
+  FolkloreSchema,
+  HeartSchema,
+  OLD_FOREST_LOTS,
   BuildingSchema,
   CropsSchema,
   ItemsSchema,
@@ -58,7 +65,7 @@ import {
 } from './schema';
 
 export type { NpcActivity, NpcStop, RequestDef, RequestRules } from './schema';
-export type { SpotsDef, StoryDef, AnimalDef, AnimalsDef, Balance, BeesDef, SurpriseDef, WildSpeciesDef, MapMood, WeaponDef, EnemyDef, NestDef, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
+export type { FolkloreDef, SpotsDef, StoryDef, AnimalDef, AnimalsDef, Balance, BeesDef, SurpriseDef, WildSpeciesDef, MapMood, WeaponDef, EnemyDef, NestDef, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {
   balance: unknown;
@@ -87,6 +94,11 @@ export interface RawContent {
   enemies: unknown;
   story: unknown;
   spots: unknown;
+  /** v0.4 stage 4 (optional: older test fixtures leave it out and get the defaults). */
+  folklore?: unknown;
+  heart?: unknown;
+  /** v0.4 stage 5 (optional like folklore). */
+  underground?: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -116,6 +128,9 @@ export const bundledContent: RawContent = {
   enemies: enemiesJson,
   story: storyJson,
   spots: spotsJson,
+  folklore: folkloreJson,
+  heart: heartJson,
+  underground: undergroundJson,
 };
 
 export class ContentError extends Error {}
@@ -308,6 +323,16 @@ export function loadContent(raw: RawContent = bundledContent): Content {
       needObject('regions.json', f.object);
       if (!items.has(f.item)) throw new ContentError(`regions.json: forage ${f.object} gives unknown item ${f.item}`);
     }
+    // the old Codru's own objects (v0.4 stage 6)
+    const of = b.oldForest?.objects;
+    if (of) {
+      for (const o of [of.cauldron, ...of.giants.map(([g]) => g), ...of.trees.map(([t]) => t), ...of.scatter.map((x) => x.object)]) needObject('regions.json', o);
+    }
+    // the village's own objects (v0.4 stage 4)
+    for (const v of Object.values(b.village?.objects ?? {})) {
+      if (typeof v === 'string') needObject('regions.json', v);
+      else if (Array.isArray(v)) for (const [o] of v) needObject('regions.json', o);
+    }
   }
   const allMaps = new Set([...world.maps.map((m) => m.id), ...regions.keys()]);
   // Cooking: stations are objects with a lit look that picks up as the same item; recipes name stations that exist.
@@ -371,7 +396,20 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     if (p.to?.map && !allMaps.has(p.to.map)) throw new ContentError(`places.json: ${p.id} leads to unknown map ${p.to.map}`);
     if (p.kind === 'repair' && (!p.becomes || !p.cost)) throw new ContentError(`places.json: repair ${p.id} needs "becomes" and "cost"`);
     if (p.kind === 'chest' && (!p.key || !p.becomes)) throw new ContentError(`places.json: chest ${p.id} needs "key" and "becomes"`);
+    if (p.kind === 'gate' && (!p.key || !p.becomes)) throw new ContentError(`places.json: gate ${p.id} needs "key" and "becomes"`);
+    const onLot = p.spot?.where === 'village' || p.spot?.where === 'oldForest';
+    if (onLot !== !!p.spot?.lot) throw new ContentError(`places.json: ${p.id} needs a lot exactly when it stands in the village or the old Codru`);
+    if (p.spot?.where === 'oldForest' && (!biomes.get(regions.get(p.map)!.biome)!.oldForest || !(OLD_FOREST_LOTS as readonly string[]).includes(p.spot.lot!)))
+      throw new ContentError(`places.json: ${p.id} stands on ${p.spot.lot}, which the old Codru of ${p.map} does not have`);
+    if (p.spot?.where === 'village' && (OLD_FOREST_LOTS as readonly string[]).includes(p.spot.lot!)) throw new ContentError(`places.json: ${p.id}: ${p.spot.lot} is not a village lot`);
+    if (p.spot?.where === 'village' && !biomes.get(regions.get(p.map)!.biome)!.village) throw new ContentError(`places.json: ${p.id} stands in the village, but ${p.map} has none`);
   }
+  const lots = new Set<string>();
+  for (const p of places.values())
+    if (p.spot?.lot) {
+      if (lots.has(`${p.map}:${p.spot.lot}`)) throw new ContentError(`places.json: two places on the village lot ${p.spot.lot}`);
+      lots.add(`${p.map}:${p.spot.lot}`);
+    }
   for (const r of placesFile.relics.items) needItem('places.json', r);
   for (const [o] of placesFile.cave.ores) needObject('places.json', o);
   if (!allMaps.has(placesFile.cave.map)) throw new ContentError(`places.json: cave map ${placesFile.cave.map} is unknown`);
@@ -430,6 +468,30 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     if (e.pack && e.pack.circle[0] > e.pack.circle[1]) throw new ContentError(`enemies.json: ${e.id} circles inside out`);
     for (const d of e.thief?.bonus.items ?? []) needItem('enemies.json', d.item);
   }
+  // creatures of the night and the bosses of v0.4 stage 4: what they use exists
+  for (const e of enemies.values()) {
+    if (e.boss && !places.has(e.boss.place)) throw new ContentError(`enemies.json: boss ${e.id} lives at unknown place ${e.boss.place}`);
+    if (e.boss?.lamps) for (const o of [e.boss.lamps.object, e.boss.lamps.lit]) needObject('enemies.json', o);
+    for (const c of e.boss?.lamps?.cost ?? []) needItem('enemies.json', c.item);
+    for (const call of [e.boss?.call, ...(e.boss?.phases ?? []).map((ph) => ph.call)])
+      for (const who of call ? [call.enemy, ...call.also.map((a) => a.enemy)] : [])
+        if (!enemies.has(who)) throw new ContentError(`enemies.json: ${e.id} calls unknown ${who}`);
+    // phases go down in health; roots attacks say where they burst
+    const phases = e.boss?.phases ?? [];
+    for (let i = 1; i < phases.length; i++)
+      if (phases[i]!.below >= phases[i - 1]!.below) throw new ContentError(`enemies.json: ${e.id}'s phases must come at lower health one after another`);
+    for (const a of [e.attack, ...e.attacks, ...phases.flatMap((ph) => [ph.attack, ...(ph.attacks ?? [])])])
+      if (a?.kind === 'roots' && (!a.pattern || !a.count || !a.spacing || !a.burst)) throw new ContentError(`enemies.json: ${e.id} has a roots attack without pattern, count, spacing and burst`);
+    const grabs = e.attack.kind === 'grab' || e.attacks.some((a) => a.kind === 'grab');
+    if (grabs !== !!e.grab) throw new ContentError(`enemies.json: ${e.id} needs "grab" exactly when it has a grab attack`);
+  }
+  // v0.4 stage 5: other forms, lairs on drawn maps
+  for (const e of enemies.values()) for (const f of e.boss?.forms ?? []) if (f.attack.kind === 'grab' || f.attacks.some((a) => a.kind === 'grab')) throw new ContentError(`enemies.json: ${e.id} grabs in another form`);
+  for (const l of enemiesFile.lairs) {
+    if (!enemies.has(l.enemy)) throw new ContentError(`enemies.json: lair of unknown enemy ${l.enemy}`);
+    if (!world.maps.some((m) => m.id === l.map)) throw new ContentError(`enemies.json: lair on ${l.map}, which is not a drawn map`);
+    if (l.count[0] > l.count[1]) throw new ContentError(`enemies.json: lair ${l.zone} counts backwards`);
+  }
   for (const n of enemiesFile.nests) {
     needObject('enemies.json', n.object);
     if (!enemies.has(n.enemy)) throw new ContentError(`enemies.json: nest of unknown enemy ${n.enemy}`);
@@ -454,6 +516,11 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   }
   for (const p of pageIds) if (!inChapter.has(p)) throw new ContentError(`story.json: ${p} is in no chapter`);
   for (const p of story.start) if (!pageIds.has(p)) throw new ContentError(`story.json: start page ${p} is not in pages`);
+  for (const l of story.letters) {
+    needItem('story.json', l.id);
+    if (items.get(l.id)!.category !== 'letter') throw new ContentError(`story.json: ${l.id} is not a letter item`);
+  }
+  for (const i of items.values()) if (i.category === 'letter' && !story.letters.some((l) => l.id === i.id)) throw new ContentError(`items.json: letter ${i.id} is not in story.json letters`);
   // Spots: their objects and loot exist; hidden pages are pages, in a kind that exists.
   const spots = parse('spots.json', SpotsSchema, raw.spots);
   if (!regions.has(spots.map)) throw new ContentError(`spots.json: ${spots.map} is not a generated region`);
@@ -540,7 +607,28 @@ export function loadContent(raw: RawContent = bundledContent): Content {
   }
   for (const l of world.links)
     for (const end of [l.from, l.to]) if (!allMaps.has(end.map)) throw new ContentError(`world.json: link to unknown map ${end.map}`);
-  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, requests, requestRules: questsFile.requestRules, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests }, story, spots };
+  const folklore = parse('folklore.json', FolkloreSchema, raw.folklore ?? {});
+  for (const g of folklore.garlic) needItem('folklore.json', g.item);
+  for (const k of folklore.debugKit) needItem('folklore.json', k.item);
+  for (const pair of folklore.blessing.lantern) for (const i of pair) needItem('folklore.json', i);
+  // the heart of the Codru (v0.4 stage 6)
+  const heart = raw.heart ? parse('heart.json', HeartSchema, raw.heart) : null;
+  if (heart) {
+    if (!regions.has(heart.map) || !biomes.get(regions.get(heart.map)!.biome)!.oldForest) throw new ContentError(`heart.json: ${heart.map} has no old forest`);
+    for (const i of [heart.mist.key, heart.iele.ward, ...heart.candle]) needItem('heart.json', i);
+    for (const k of [...heart.debug.mistKit, ...heart.debug.ieleKit, ...heart.debug.bossKit]) needItem('heart.json', k.item);
+    if (!places.has(heart.iele.place)) throw new ContentError(`heart.json: unknown place ${heart.iele.place}`);
+    if (!enemies.get(heart.ending.boss)?.boss) throw new ContentError(`heart.json: ${heart.ending.boss} is not a boss`);
+  }
+  const underground = parse('underground.json', UndergroundSchema, raw.underground ?? {});
+  for (const d of underground.dark) if (!world.maps.some((m) => m.id === d.map)) throw new ContentError(`underground.json: ${d.map} is not a drawn map`);
+  if (underground.webs) {
+    for (const o of [underground.webs.floor, underground.webs.tunnel]) needObject('underground.json', o);
+    for (const b of underground.webs.blades) needItem('underground.json', b);
+    needItem('underground.json', underground.webs.silk.item);
+  }
+  for (const k of underground.debugKit) needItem('underground.json', k.item);
+  return { balance, objects, world, items, obstacles, trees, crops, recipes, shops, building, tasks, animals, animalHomes, animalRules: animalsFile.rules, regions, biomes, fishing, fish, stations, npcs, npcRules: npcsFile.rules, quests, requests, requestRules: questsFile.requestRules, places, placeRules: placesFile.rules, relics: placesFile.relics, cave: placesFile.cave, bees, surprises, wildlife: { rules: wildFile.rules, species }, encyclopedia, weapons: { rules: weaponsFile.rules, byItem: weapons }, enemies: { rules: enemiesFile.rules, byId: enemies, nests: enemiesFile.nests, lairs: enemiesFile.lairs }, story, spots, folklore, heart, underground };
 }
 
 /** Stack limit of an item: tools never stack. */
@@ -560,3 +648,4 @@ export function isEdible(content: Content, itemId: string): boolean {
 export function moodOf(content: Content, mapId: string): MapMood {
   return content.world.maps.find((m) => m.id === mapId)?.mood ?? content.regions.get(mapId)?.mood ?? {};
 }
+export { VILLAGE_LOTS, OLD_FOREST_LOTS } from './schema';

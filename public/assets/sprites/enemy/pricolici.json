@@ -1,0 +1,15 @@
+{
+  "frame": [
+    48,
+    32
+  ],
+  "mirrorLeft": true,
+  "rows": [
+    "idle-right",
+    "prowl-right",
+    "lunge-right",
+    "hit",
+    "dead",
+    "change"
+  ]
+}

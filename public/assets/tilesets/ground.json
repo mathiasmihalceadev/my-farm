@@ -1871,6 +1871,18 @@
       "id": 192,
       "type": "mud-2",
       "properties": []
+    },
+    {
+      "id": 197,
+      "type": "oldforest-moss"
+    },
+    {
+      "id": 198,
+      "type": "oldforest-moss-2"
+    },
+    {
+      "id": 199,
+      "type": "oldforest-leaves"
     }
   ]
 }

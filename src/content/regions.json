@@ -533,6 +533,181 @@
         "north": 0.1,
         "scale": 0.06,
         "threshold": 0.56
+      },
+      "village": {
+        "size": [
+          46,
+          54
+        ],
+        "margin": 3,
+        "bend": 3,
+        "objects": {
+          "fence": "object.village-fence",
+          "brokenFence": "object.fence-broken",
+          "lamp": "object.street-lamp",
+          "well": "object.well-sweep",
+          "table": "object.table-laid",
+          "bench": "object.village-bench",
+          "hayCart": "object.hay-cart",
+          "haystack": "object.haystack-old",
+          "kennel": "object.dog-house",
+          "bundle": "object.bundle",
+          "cemeteryFence": "object.cemetery-fence",
+          "cemeteryGate": "object.cemetery-gate",
+          "crosses": [
+            [
+              "object.grave-cross-wood",
+              3
+            ],
+            [
+              "object.grave-cross-stone",
+              2
+            ]
+          ],
+          "graves": [
+            [
+              "object.grave-mound",
+              4
+            ],
+            [
+              "object.grave-open",
+              1
+            ]
+          ],
+          "trees": [
+            [
+              "object.tree-oak",
+              2
+            ],
+            [
+              "object.tree-beech-old-1",
+              1
+            ],
+            [
+              "object.tree-birch",
+              1
+            ],
+            [
+              "object.tree-dead",
+              1
+            ]
+          ],
+          "weeds": [
+            [
+              "object.grass-tall",
+              4
+            ],
+            [
+              "object.nettle",
+              3
+            ],
+            [
+              "object.weed",
+              2
+            ],
+            [
+              "object.bush-round",
+              1
+            ]
+          ],
+          "weedDensity": 0.07
+        },
+        "mood": {
+          "music": "music_village",
+          "ambDay": "amb_forest",
+          "ambNight": "amb_village_night"
+        }
+      },
+      "oldForest": {
+        "radius": [
+          30,
+          24
+        ],
+        "band": 3,
+        "gap": 9,
+        "arena": 10,
+        "clearing": 5,
+        "ground": {
+          "moss": [
+            [
+              "oldforest-moss",
+              3
+            ],
+            [
+              "oldforest-moss-2",
+              2
+            ]
+          ],
+          "path": "oldforest-leaves"
+        },
+        "objects": {
+          "giants": [
+            [
+              "object.oak-giant",
+              3
+            ],
+            [
+              "object.beech-giant",
+              2
+            ],
+            [
+              "object.dead-giant",
+              1
+            ]
+          ],
+          "trees": [
+            [
+              "object.tree-beech-old-1",
+              3
+            ],
+            [
+              "object.tree-beech-old-2",
+              3
+            ],
+            [
+              "object.tree-oak",
+              2
+            ],
+            [
+              "object.tree-hornbeam",
+              1
+            ],
+            [
+              "object.tree-dead",
+              0.5
+            ]
+          ],
+          "cell": 4,
+          "keep": 0.85,
+          "cauldron": "object.cauldron-fire",
+          "scatter": [
+            {
+              "object": "object.fern-old",
+              "density": 0.1
+            },
+            {
+              "object": "object.glow-mushrooms",
+              "density": 0.03
+            },
+            {
+              "object": "object.glow-mushrooms-big",
+              "density": 0.012
+            },
+            {
+              "object": "object.mossy-roots",
+              "density": 0.014
+            },
+            {
+              "object": "object.fallen-trunk",
+              "density": 0.005
+            }
+          ]
+        },
+        "mood": {
+          "music": "music_old_forest",
+          "ambDay": "amb_forest",
+          "ambNight": "amb_night"
+        }
       }
     }
   ]

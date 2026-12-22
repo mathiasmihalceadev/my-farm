@@ -1,0 +1,18 @@
+{
+  "frame": [
+    48,
+    64
+  ],
+  "mirrorLeft": true,
+  "rows": [
+    "idle-down",
+    "idle-up",
+    "idle-right",
+    "walk-right",
+    "walk-down",
+    "roots",
+    "call",
+    "tired",
+    "hit"
+  ]
+}

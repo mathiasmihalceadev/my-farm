@@ -67,7 +67,10 @@ imports one back. Code: `src/sim/systems/save` (format, migrations) and `src/gam
   writes the current one) and a test that loads it.
 - **Generated maps.** `worldgen` (top level) is the world generator version. Generated regions are rebuilt
   from `seed` on load; if `worldgen` differs from the running generator, their saved chunks are dropped
-  (warning) and a player standing in one wakes up at home.
+  (warning) and a player standing in one wakes up at home. Places and spots are then set up again (what was
+  found, repaired or opened stays so: an opened village gate comes back open). Generator 8 (v0.4 stage 4, the
+  village) and 9 (stage 6, the old Codru) seed their noise like generator 7, so old worlds keep their forest;
+  only the north changed. The `heart` slice (stage 6) is new: saves without it get a fresh one.
 - **History.** 1 → 2 (v0.2): the farm map grew from 32×18 to 64×48 tiles with the v0.1 farm placed at
   `FARM_V1_OFFSET` (16,12); the migration moves the player and every entry of `map.farm` by that offset
   and re-chunks them. Authored object IDs of the v0.1 farm did not change, so `removed` lists still apply.

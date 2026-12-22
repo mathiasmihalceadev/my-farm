@@ -1261,6 +1261,53 @@
         }
       ],
       "station": "station.campfire"
+    },
+    {
+      "id": "recipe.hand-lantern",
+      "output": {
+        "item": "tool.lantern",
+        "count": 1
+      },
+      "inputs": [
+        {
+          "item": "item.bar-iron",
+          "count": 1
+        },
+        {
+          "item": "item.candle",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "recipe.garlic-braid",
+      "output": {
+        "item": "item.garlic-braid",
+        "count": 1
+      },
+      "inputs": [
+        {
+          "item": "crop.garlic",
+          "count": 3
+        },
+        {
+          "item": "item.fiber",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "recipe.rope",
+      "output": {
+        "item": "item.rope",
+        "count": 1
+      },
+      "inputs": [
+        {
+          "item": "product.spider-silk",
+          "count": 3
+        }
+      ]
     }
   ]
 }

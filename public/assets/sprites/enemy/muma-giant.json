@@ -1,0 +1,15 @@
+{
+  "frame": [
+    80,
+    96
+  ],
+  "mirrorLeft": true,
+  "rows": [
+    "idle",
+    "step",
+    "sweep",
+    "slam",
+    "hit",
+    "shrink"
+  ]
+}

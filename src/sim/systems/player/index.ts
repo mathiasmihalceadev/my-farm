@@ -43,6 +43,8 @@ declare module '../../core/types' {
      * later gates and chests) sets `outcome.handled`; otherwise the command is rejected.
      */
     tileInteracted: { mapId: string; tile: TilePos; outcome: { handled: boolean } };
+    /** v0.4 stage 5: emitted every step the farmer walks; a system that slows him multiplies `outcome.multiplier`. */
+    playerPacing: { mapId: string; x: number; y: number; outcome: { multiplier: number } };
     playerTeleported: { mapId: string; x: number; y: number };
     /** Running used up energy (every `balance.player.runEnergyEverySeconds` of running). */
     playerExerted: { energyCost: number };
@@ -157,7 +159,8 @@ export function createPlayerSystem(): System {
       const p = c.state.player;
       const dir = normalizeDir(p.input);
       // No walking during a tool swing, while the fishing line is out, during a weapon swing or roll, or while pushed by a hit.
-      const fighting = !!c.state.combat?.swing || !!c.state.combat?.dodge || !!c.state.health?.knock;
+      // ... nor while a strigoi holds him (v0.4 stage 4), nor in the iele's dance (stage 6)
+      const fighting = !!c.state.combat?.swing || !!c.state.combat?.dodge || !!c.state.health?.knock || !!c.state.enemies?.hold || !!c.state.heart?.dance;
       p.moving = (dir.x !== 0 || dir.y !== 0) && !c.state.tools?.action && !c.state.fishing?.action && !fighting;
       if (!p.moving) return;
       p.facing = facingFromDir(dir, p.facing);
@@ -173,7 +176,10 @@ export function createPlayerSystem(): System {
           c.events.emit('playerExerted', { energyCost: cfg.runEnergyCost });
         }
       }
-      const speed = cfg.speed * speedMultiplier(map, p, cfg.collider, cfg.pathSpeedMultiplier) * pace;
+      // v0.4 stage 5: other systems may slow the farmer here (a web, the pitch dark)
+      const pacing = { multiplier: 1 };
+      c.events.emit('playerPacing', { mapId: p.mapId, x: p.x, y: p.y, outcome: pacing });
+      const speed = cfg.speed * speedMultiplier(map, p, cfg.collider, cfg.pathSpeedMultiplier) * pace * pacing.multiplier;
       // the swamp stops a farmer without swamp boots (but never traps one already in it)
       const blockSwamp = !canWade(c) && !inSwamp(map, p, cfg.collider);
       const next = moveWithCollision(map, p, dir.x * speed * dt, dir.y * speed * dt, cfg.collider, blockSwamp);

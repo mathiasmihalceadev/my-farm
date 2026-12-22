@@ -26,6 +26,8 @@ declare module '../../core/types' {
     healthChanged: { current: number; max: number };
     /** The player was hit: half-hearts taken, by what, from where. */
     playerHurt: { amount: number; source: string; x: number; y: number };
+    /** A hit is about to land: a system may set `outcome.absorbed` (the troiță's shield takes it instead). */
+    playerHitting: { amount: number; source: string; outcome: { absorbed: boolean } };
     playerHealed: { amount: number };
     poisoned: { seconds: number };
     curedOf: { condition: 'poison' };
@@ -70,6 +72,12 @@ export function hurtPlayer(ctx: SimContext, amount: number, source: string, from
   const h = ctx.state.health;
   const cfg = ctx.content.balance.health;
   if (h.invulnerable > 0 || h.current <= 0 || amount <= 0) return false;
+  const guard = { absorbed: false };
+  ctx.events.emit('playerHitting', { amount, source, outcome: guard });
+  if (guard.absorbed) {
+    h.invulnerable = cfg.invulnerableSeconds;
+    return false;
+  }
   const p = ctx.state.player;
   setHealth(ctx, h.current - amount);
   h.invulnerable = cfg.invulnerableSeconds;

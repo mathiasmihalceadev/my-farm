@@ -1,0 +1,271 @@
+[
+ {
+  "file": "sprites/oldforest/oak-giant.png",
+  "kind": "sprite",
+  "size": [
+   96,
+   128
+  ],
+  "source": "v04_31_old_forest.jpg row 1 #1",
+  "notes": "scale 0.1541"
+ },
+ {
+  "file": "sprites/oldforest/beech-giant.png",
+  "kind": "sprite",
+  "size": [
+   96,
+   128
+  ],
+  "source": "v04_31_old_forest.jpg row 1 #2",
+  "notes": "scale 0.1541"
+ },
+ {
+  "file": "sprites/oldforest/dead-giant.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   112
+  ],
+  "source": "v04_31_old_forest.jpg row 1 #3",
+  "notes": "scale 0.1438"
+ },
+ {
+  "file": "sprites/oldforest/mossy-roots.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   16
+  ],
+  "source": "v04_31_old_forest.jpg row 2 #1",
+  "notes": "scale 0.1096"
+ },
+ {
+  "file": "sprites/oldforest/fallen-trunk.png",
+  "kind": "sprite",
+  "size": [
+   96,
+   32
+  ],
+  "source": "v04_31_old_forest.jpg row 2 #2",
+  "notes": "scale 0.1368"
+ },
+ {
+  "file": "sprites/oldforest/glow-mushrooms.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_31_old_forest.jpg row 2 #3",
+  "notes": "scale 0.1013"
+ },
+ {
+  "file": "sprites/oldforest/glow-mushrooms-big.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   16
+  ],
+  "source": "v04_31_old_forest.jpg row 2 #4",
+  "notes": "scale 0.1032"
+ },
+ {
+  "file": "sprites/oldforest/fern.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_31_old_forest.jpg row 2 #5",
+  "notes": "scale 0.0842"
+ },
+ {
+  "file": "sprites/oldforest/idol.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_31_old_forest.jpg row 2 #6",
+  "notes": "scale 0.1391"
+ },
+ {
+  "file": "sprites/oldforest/glow-mushrooms.light.png",
+  "kind": "light",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_31_old_forest.jpg",
+  "notes": "the caps"
+ },
+ {
+  "file": "sprites/oldforest/glow-mushrooms-big.light.png",
+  "kind": "light",
+  "size": [
+   32,
+   16
+  ],
+  "source": "v04_31_old_forest.jpg",
+  "notes": "the caps"
+ },
+ {
+  "file": "sprites/journal/mist.png",
+  "kind": "sprite",
+  "size": [
+   84,
+   56
+  ],
+  "source": "v04_31_old_forest.jpg",
+  "notes": "ink at scale 0.0736"
+ },
+ {
+  "file": "sprites/journal/hut.png",
+  "kind": "sprite",
+  "size": [
+   84,
+   56
+  ],
+  "source": "v04_31_fix_hut.jpg",
+  "notes": "ink at scale 0.0298"
+ },
+ {
+  "file": "sprites/journal/people.png",
+  "kind": "sprite",
+  "size": [
+   84,
+   56
+  ],
+  "source": "v04_31_old_forest.jpg",
+  "notes": "ink at scale 0.2205"
+ },
+ {
+  "file": "sprites/enemy/muma-padurii.png",
+  "kind": "sheet",
+  "size": [
+   192,
+   576
+  ],
+  "source": "v04_32_muma_padurii.jpg",
+  "notes": "rows 1-6, scale 0.2105"
+ },
+ {
+  "file": "sprites/enemy/muma-giant.png",
+  "kind": "sheet",
+  "size": [
+   320,
+   576
+  ],
+  "source": "v04_32_muma_padurii.jpg",
+  "notes": "rows 7-8, scale 0.3552 (shrink 0.305, 0.260, 0.211)"
+ },
+ {
+  "file": "sprites/enemy/muma-peace.png",
+  "kind": "sheet",
+  "size": [
+   192,
+   128
+  ],
+  "source": "v04_32_muma_padurii.jpg",
+  "notes": "row 9, scale 0.2105"
+ },
+ {
+  "file": "sprites/enemy/muma-root.png",
+  "kind": "sheet",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_32_muma_padurii.jpg",
+  "frames": 4,
+  "notes": "row 10 #1, rising by rows"
+ },
+ {
+  "file": "sprites/enemy/muma-wisp.png",
+  "kind": "sheet",
+  "size": [
+   8,
+   8
+  ],
+  "source": "v04_32_muma_padurii.jpg",
+  "frames": 2,
+  "notes": "row 10 #2-3"
+ },
+ {
+  "file": "sprites/oldforest/muma-hut.png",
+  "kind": "sprite",
+  "size": [
+   96,
+   96
+  ],
+  "source": "v04_31_fix_hut.jpg (strip below row 1896 cut)",
+  "notes": "scale 0.0469"
+ },
+ {
+  "file": "sprites/oldforest/muma-hut.light.png",
+  "kind": "light",
+  "size": [
+   96,
+   96
+  ],
+  "source": "v04_31_fix_hut.jpg",
+  "notes": "the window"
+ },
+ {
+  "file": "sprites/oldforest/stone-ring.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   48
+  ],
+  "source": "v04_31_fix_stone_ring.jpg",
+  "notes": "scale 0.0294"
+ },
+ {
+  "file": "sprites/oldforest/cauldron.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v04_31_old_forest.jpg row 3 #2",
+  "notes": "scale 0.1070"
+ },
+ {
+  "file": "sprites/oldforest/cauldron.light.png",
+  "kind": "light",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v04_31_old_forest.jpg",
+  "notes": "the fire"
+ },
+ {
+  "file": "sprites/people/villagers-mist.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   32
+  ],
+  "source": "v04_31_old_forest.jpg row 5 #1",
+  "notes": "scale 0.1538"
+ },
+ {
+  "file": "sprites/people/grandfather.png",
+  "kind": "sheet",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v04_31_old_forest.jpg row 5 #2-3",
+  "frames": 2,
+  "notes": "scale 0.1481"
+ },
+ {
+  "file": "tilesets/ground.png",
+  "kind": "tiles",
+  "source": "v04_31_old_forest.jpg",
+  "notes": "oldforest-moss, oldforest-moss-2, oldforest-leaves (ids 197-199)"
+ }
+]

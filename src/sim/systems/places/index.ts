@@ -11,7 +11,7 @@ import { reachableTiles, spotFits } from '../npcs';
 import { isAdjacent, playerTile } from '../player/targeting';
 import { moveToMap } from '../travel';
 import { addObject, isFreeGround, objectAt, objectById, objectsOf, removeObject, removeObjects, replaceObject, type WorldObject } from '../world';
-import { RegionShape } from '../worldgen';
+import { RegionShape, type OldForestLot, type VillageLot } from '../worldgen';
 
 export interface PlacesState {
   /** Where each generated place stands: its object on its map. */
@@ -49,6 +49,8 @@ declare module '../../core/types' {
     placeBlessed: { place: string };
     placeFound: { place: string; items: { item: string; count: number }[]; money: number };
     placeRepaired: { place: string };
+    /** A locked gate opened with its key (for good). */
+    placeOpened: { place: string };
     lookoutClimbed: { place: string; cells: number };
     treasureRevealed: { place: string; mapId: string; tile: TilePos };
     relicsCompleted: { money: number };
@@ -68,7 +70,18 @@ export function placeOfObject(ctx: SimContext, mapId: string, object: WorldObjec
 export function placePosition(ctx: SimContext, place: string): { mapId: string; x: number; y: number } | null {
   const at = ctx.state.places?.at[place];
   const o = at && objectById(ctx, at.mapId, at.objectId);
-  return at && o ? { mapId: at.mapId, x: o.x, y: o.y } : null;
+  if (at && o) return { mapId: at.mapId, x: o.x, y: o.y };
+  // v0.4 stage 5: a place drawn on its map (the deep cave's): its object there
+  const drawn = drawnPlaceObject(ctx, place);
+  return drawn ? { mapId: drawn.mapId, x: drawn.object.x, y: drawn.object.y } : null;
+}
+
+/** The object of a place drawn on a map (no `spot`): the first object of its type (or `becomes`) there. */
+function drawnPlaceObject(ctx: SimContext, place: string): { mapId: string; object: WorldObject } | null {
+  const p = ctx.content.places.get(place);
+  if (!p || p.spot || !ctx.state.world?.maps[p.map]) return null;
+  const o = objectsOf(ctx, p.map).find((x) => x.type === p.object || x.type === p.becomes);
+  return o ? { mapId: p.map, object: o } : null;
 }
 
 /** Special places: set up once in the Codru from the seed, then blessings, finds, repairs, travel, a treasure. */
@@ -90,8 +103,8 @@ export function createPlacesSystem(): System {
 
   function setUp(p: PlaceDef): void {
     if (!p.spot || ctx.state.places.at[p.id] || !ctx.maps.has(p.map)) return;
-    // a place already repaired (on a map made anew) comes back repaired
-    const type = p.becomes && ctx.state.places.repaired.includes(p.id) ? p.becomes : p.object;
+    // a place already repaired or opened (on a map made anew) comes back repaired or open
+    const type = p.becomes && (ctx.state.places.repaired.includes(p.id) || (p.kind === 'gate' && visited(p.id))) ? p.becomes : p.object;
     const region = ctx.content.regions.get(p.map);
     const biome = region && ctx.content.biomes.get(region.biome);
     if (!region || !biome) return;
@@ -103,6 +116,7 @@ export function createPlacesSystem(): System {
     const def = ctx.content.objects.get(p.object)!;
     const wt = Math.max(1, Math.ceil(def.collision.w / TILE));
     const ht = Math.max(1, Math.ceil(def.collision.h / TILE));
+    if (p.spot.where === 'village' || p.spot.where === 'oldForest') return setUpInVillage(p, shape, type, wt, ht);
     const reach = reachCache.get(map.id) ?? reachableTiles(map);
     reachCache.set(map.id, reach);
     const entry = { x: shape.entryAt, y: map.height - 1 };
@@ -122,12 +136,16 @@ export function createPlacesSystem(): System {
         if (others.some((o) => Math.hypot(o.x / TILE - cx, o.y / TILE - (y + ht)) < 16)) continue;
         // reachable from the way in: some tile along its front (south side) or its sides; across the stream
         // (reached over the bridge, or through the swamp) the front only has to be open ground
-        const across = where === 'eastBank' || where === 'beyondSwamp';
+        const across = where === 'eastBank' || where === 'beyondSwamp' || where === 'swamp';
         const open = across ? (i: number) => !map.blocked[i] && !water(i % map.width, Math.floor(i / map.width)) : (i: number) => !!reach[i];
         let ok = false;
         for (let k = -1; k <= wt && !ok; k++) ok = open((y + ht) * map.width + x + k);
         for (let k = 0; k < ht && !ok; k++) ok = open((y + k) * map.width + x - 1) || open((y + k) * map.width + x + wt);
         if (!ok || !fits(shape, map, where, x, y, wt, ht, water)) continue;
+        // the village keeps its own ground: its places stand on its lots
+        if (shape.nearVillage(x, y, 2) || shape.nearVillage(x + wt - 1, y + ht - 1, 2)) continue;
+        // and so does the old Codru (v0.4 stage 6)
+        if (shape.nearOldForest(x, y, 2) || shape.nearOldForest(x + wt - 1, y + ht - 1, 2)) continue;
         if (p.spot.southOfSwamp) {
           const band = shape.swampBand(x + Math.floor(wt / 2));
           if (band && y < band.bottom + 8) continue;
@@ -141,6 +159,21 @@ export function createPlacesSystem(): System {
     const object = addObject(ctx, p.map, type, tile, { overWater: where === 'streamCrossing' });
     if (object) ctx.state.places.at[p.id] = { mapId: p.map, objectId: object.id };
     if (object && p.guard && !visited(p.id)) ring(p.map, object, p.guard.object, p.guard.radius);
+  }
+
+  /**
+   * A place of the village (v0.4 stage 4) or the old Codru (stage 6) stands on its lot of the layout: its footprint centred on
+   * the lot, bottoms aligned. The generator kept the lot free, so only a boss's glade is cleared.
+   */
+  function setUpInVillage(p: PlaceDef, shape: RegionShape, type: string, wt: number, ht: number): void {
+    const name = p.spot?.lot;
+    const lot = name && (p.spot?.where === 'oldForest' ? shape.oldForest?.lots.get(name as OldForestLot) : shape.village?.lots.get(name as VillageLot));
+    if (!lot) return;
+    const tile = { x: lot.x + Math.floor((lot.w - wt) / 2), y: lot.y + lot.h - ht };
+    const map = ctx.maps.get(p.map);
+    if (p.glade) clearFor(map, ctx.content.objects.get(type)!, tile, p.glade, false);
+    const object = addObject(ctx, p.map, type, tile);
+    if (object) ctx.state.places.at[p.id] = { mapId: p.map, objectId: object.id };
   }
 
   /**
@@ -188,14 +221,14 @@ export function createPlacesSystem(): System {
   }
 
   /** Removes what grows where the place will stand, and under its picture. */
-  function clearFor(map: GameMap, def: NonNullable<ReturnType<typeof ctx.content.objects.get>>, tile: TilePos, glade?: number): void {
+  function clearFor(map: GameMap, def: NonNullable<ReturnType<typeof ctx.content.objects.get>>, tile: TilePos, glade?: number, picture = true): void {
     const at = anchorForTile(tile, TILE, def);
     // and a band in front (south), where crowns would hide it
     const box = { left: at.x - def.size[0] / 2 - 8, right: at.x + def.size[0] / 2 + 8, top: at.y - def.size[1] - 4, bottom: at.y + 40 };
     const foot = new Set(footprintTiles(map.width, map.height, TILE, at, def));
     const gone = new Set<number>();
     for (const i of foot) if (map.occupant[i]) gone.add(map.occupant[i]!);
-    for (const o of objectsOf(ctx, map.id)) if (o.x >= box.left && o.x <= box.right && o.y >= box.top && o.y <= box.bottom) gone.add(o.id);
+    if (picture) for (const o of objectsOf(ctx, map.id)) if (o.x >= box.left && o.x <= box.right && o.y >= box.top && o.y <= box.bottom) gone.add(o.id);
     if (glade) {
       // an oval of open ground before it, a little wider than deep
       const cx = at.x;
@@ -248,6 +281,13 @@ export function createPlacesSystem(): System {
       if (o && at) {
         const f = frontOf(at.mapId, o);
         moveToMap(ctx, at.mapId, f.x, f.y, 'down');
+        return;
+      }
+      // a place drawn on a map (the deep cave's way back up to the hole in the cave)
+      const drawn = drawnPlaceObject(ctx, to.place);
+      if (drawn) {
+        const f = frontOf(drawn.mapId, drawn.object);
+        moveToMap(ctx, drawn.mapId, f.x, f.y, 'down');
       }
       return;
     }
@@ -319,7 +359,18 @@ export function createPlacesSystem(): System {
       case 'dig':
         return notice(p.id, 'dig');
       case 'den':
-        return notice(p.id, 'den');
+        return notice(p.id, p.notice ?? 'den');
+      case 'church':
+        return notice(p.id, 'church');
+      case 'gate':
+        // open, it is just a way through
+        if (object.type !== p.object) return;
+        if (!p.key || countOf(ctx.state.inventory.slots, p.key) < 1) return notice(p.id, 'gateLocked');
+        takeItems(ctx, [{ item: p.key, count: 1 }]);
+        replaceObject(ctx, mapId, object.id, p.becomes!);
+        visit(p.id);
+        ctx.events.emit('placeOpened', { place: p.id });
+        return;
     }
   }
 
@@ -409,9 +460,11 @@ export function createPlacesSystem(): System {
       ctx.commands.register('debugGoToPlace', ({ place }) => {
         const at = ctx.state.places.at[place];
         const o = at && objectById(ctx, at.mapId, at.objectId);
-        if (!at || !o) return reject('unknownPlace');
-        const f = frontOf(at.mapId, o);
-        moveToMap(ctx, at.mapId, f.x, f.y, 'up');
+        // or a place drawn on a map (v0.4 stage 5)
+        const spot = at && o ? { mapId: at.mapId, object: o } : drawnPlaceObject(ctx, place);
+        if (!spot) return reject('unknownPlace');
+        const f = frontOf(spot.mapId, spot.object);
+        moveToMap(ctx, spot.mapId, f.x, f.y, 'up');
         return OK;
       });
 

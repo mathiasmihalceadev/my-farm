@@ -4,7 +4,7 @@ const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}\\.[a-z0-9
 const minute = z.number().int().min(0).max(48 * 60);
 const chance01 = () => z.number().min(0).max(1);
 /** Any inventory item: materials, seeds, tools, food (later crops, placeables). */
-export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal|fish|dish|junk|relic|honey|weapon|pickup|gear|page)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
+export const itemId = z.string().regex(/^(item|tool|food|crop|seed|sapling|place|product|animal|fish|dish|junk|relic|honey|weapon|pickup|gear|page|letter)\.[a-z0-9-]+$/, 'must look like item.some-name, tool.some-name, ...');
 const objectId = id('object');
 const soundKey = z.string().regex(/^[a-z0-9_]+$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -23,6 +23,8 @@ export const BalanceSchema = z.object({
     seasons: z.number().int().positive(),
     daysPerSeason: z.number().int().positive(),
     debugTimeScales: z.array(z.number().positive()).min(1),
+    /** v0.4: days in one round of the moon's phases (new, waxing, full on the middle day, waning). */
+    moonDays: z.number().int().min(1).default(8),
   }),
   player: z.object({
     speed: z.number().positive(),
@@ -143,6 +145,9 @@ export const ObjectDefSchema = z.object({
   waterSource: z.boolean().optional(),
   /** The sprite has a `<sprite>.light.png` glow layer drawn at night. */
   light: z.boolean().optional(),
+  /** v0.4: tiles its light reaches in the simulation (else folklore.json `light.defaultRadius`); blessed light (a troiță). */
+  lightRadius: z.number().positive().optional(),
+  lightBlessed: z.boolean().optional(),
   /** false: the footprint (collision box) marks the tile as occupied but does not block movement. */
   solid: z.boolean().default(true),
   /** The sprite is a sheet of `frames` frames of `size`, left to right (fence connections, gate states, chest lid). */
@@ -175,7 +180,7 @@ export const ObjectsSchema = z.object({ objects: z.array(ObjectDefSchema) });
 export const ItemDefSchema = z.object({
   id: itemId,
   /** `pickup`: used up the moment it is touched on the ground (a heart), never carried. */
-  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable', 'product', 'animal', 'fish', 'relic', 'weapon', 'pickup', 'gear', 'page']),
+  category: z.enum(['material', 'seed', 'tool', 'food', 'crop', 'sapling', 'placeable', 'product', 'animal', 'fish', 'relic', 'weapon', 'pickup', 'gear', 'page', 'letter']),
   /** Groups for recipes that take "any fish", "any mushroom" (`{ tag, count }` inputs). */
   tags: z.array(tag).optional(),
   /**
@@ -196,6 +201,8 @@ export const ItemDefSchema = z.object({
   cures: z.array(z.enum(['poison'])).optional(),
   /** What carrying it lets the farmer do (gear, v0.4): wade = walk through the swamp. */
   lets: z.array(z.enum(['wade'])).optional(),
+  /** v0.4: carried, it lights the farmer (a lantern): tiles reached, brightness at its heart, blessed light. */
+  light: z.object({ radius: z.number().positive(), level: z.number().min(0).max(1), blessed: z.boolean().default(false) }).optional(),
   tool: z
     .object({
       animation: z.string().regex(/^[a-z]+$/),
@@ -498,6 +505,70 @@ export const BiomeSchema = z.object({
     })
     .optional(),
   /**
+   * The abandoned village (v0.4 stage 4): a fenced ring of `size` tiles where the trail ends in the north, entered
+   * through one gate (a place on lot `gate`). Inside: a street from the gate to the church square, lots for the
+   * houses and the church (places with `spot.where: "village"`), a cemetery beside the church. Trees and the
+   * biome's scatter keep `margin` tiles off the fence. `objects` names what the generator puts there itself;
+   * `mood` replaces the region's music and ambience while the farmer is inside.
+   */
+  village: z
+    .object({
+      size: z.tuple([z.number().int().min(40), z.number().int().min(44)]),
+      margin: z.number().int().min(0),
+      /** How far (tiles) the street bends either way. */
+      bend: z.number().int().min(0).max(4),
+      objects: z.object({
+        fence: objectId,
+        brokenFence: objectId,
+        lamp: objectId,
+        well: objectId,
+        table: objectId,
+        bench: objectId,
+        hayCart: objectId,
+        haystack: objectId,
+        kennel: objectId,
+        bundle: objectId,
+        cemeteryFence: objectId,
+        cemeteryGate: objectId,
+        crosses: weighted(objectId),
+        graves: weighted(objectId),
+        trees: weighted(objectId),
+        /** Weeds in the yards and gardens, and their share of the free tiles there. */
+        weeds: weighted(objectId),
+        weedDensity: chance,
+      }),
+      mood: MapMoodSchema.optional(),
+    })
+    .optional(),
+  /**
+   * The old Codru (v0.4 stage 6): an oval of ancient forest `radius` tiles across (half-widths x, y) in the north-west,
+   * `gap` tiles west of the village's fence, ringed by a band of mist `band` tiles thick that turns back whoever
+   * walks into it without the moonstone (heart.json). Inside: giant trees, roots, fallen trunks, glowing mushrooms,
+   * ferns on moss, a leafy path from the idol outside the mist (lot `idol`) past the iele's clearing (`iele`) and
+   * Muma Pădurii's hut (`hut`) to the ring of standing stones (`stones`), her arena. `mood` while inside.
+   */
+  oldForest: z
+    .object({
+      radius: z.tuple([z.number().int().min(16), z.number().int().min(16)]),
+      band: z.number().int().min(1),
+      gap: z.number().int().min(2),
+      /** Tiles of open glade kept round the stones (her arena) and the iele's ring. */
+      arena: z.number().int().min(4),
+      clearing: z.number().int().min(2),
+      ground: z.object({ moss: weighted(z.string()), path: z.string() }),
+      objects: z.object({
+        giants: weighted(objectId),
+        trees: weighted(objectId),
+        /** One tree candidate per `cell` tiles, kept with `keep`. */
+        cell: z.number().int().min(3),
+        keep: chance,
+        cauldron: objectId,
+        scatter: z.array(z.object({ object: objectId, density: chance })),
+      }),
+      mood: MapMoodSchema.optional(),
+    })
+    .optional(),
+  /**
    * Things to gather that come back every morning in new places (forage system): each morning yesterday's
    * leftovers go and `perDay` new ones appear in their zones, up to `maxOnMap`. `untilMinute`: gone at that
    * time of day (morning-only finds). Picked with a right click.
@@ -700,6 +771,11 @@ export const QuestsSchema = z.object({
   requestRules: RequestRulesSchema.default({ weekday: 0, penalty: 8 }),
 });
 
+/** Lots of the generated village (v0.4 stage 4) a place can stand on: the gate, the church, the mayor's house, seven houses. */
+export const VILLAGE_LOTS = ['gate', 'church', 'mayor', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'] as const;
+/** Lots of the old Codru (v0.4 stage 6): the idol outside the mist, the iele's clearing, Muma Pădurii's hut, the standing stones. */
+export const OLD_FOREST_LOTS = ['idol', 'iele', 'hut', 'stones'] as const;
+
 /** Special places (places.json): set up once in a region from the seed, or drawn in a map file (no `spot`). */
 export const PlaceDefSchema = z.object({
   id: id('site'),
@@ -707,14 +783,17 @@ export const PlaceDefSchema = z.object({
    * What right-clicking it does: cross (blessing, then fast travel home), find (something found once), repair
    * (materials turn it into `becomes`), cave and exit (go to `to`), lookout (clears the map's fog around),
    * camp (sleep there), night (a gift at night), dig (dig with a hoe), chest (opens with `key`),
-   * den (a boss lives there: see enemies.json `boss.place`).
+   * den (a boss lives there: see enemies.json `boss.place`), gate (a locked gate in a fence: opens for good with
+   * `key`, which it keeps, into `becomes`), church (closed; a boss may live there too).
    */
-  kind: z.enum(['cross', 'find', 'repair', 'cave', 'exit', 'lookout', 'camp', 'night', 'dig', 'chest', 'den']),
+  kind: z.enum(['cross', 'find', 'repair', 'cave', 'exit', 'lookout', 'camp', 'night', 'dig', 'chest', 'den', 'gate', 'church']),
   object: objectId,
   map: id('map'),
   spot: z
     .object({
-      where: z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket', 'streamCrossing', 'streamBank', 'eastBank', 'beyondSwamp']),
+      where: z.enum(['trail', 'lakeShore', 'clearing', 'deep', 'rocky', 'waterside', 'forest', 'thicket', 'streamCrossing', 'streamBank', 'eastBank', 'beyondSwamp', 'swamp', 'village', 'oldForest']),
+      /** `village`: the lot of the village layout it stands on (its footprint centred on the lot, bottoms aligned). */
+      lot: z.enum([...VILLAGE_LOTS, ...OLD_FOREST_LOTS]).optional(),
       /** Only south of the swamp's strip (a stream crossing that must not lead past the swamp). */
       southOfSwamp: z.boolean().optional(),
       distance: z.tuple([z.number().int().min(0), z.number().int().positive()]).default([16, 1000]),
@@ -736,6 +815,8 @@ export const PlaceDefSchema = z.object({
   to: z.object({ map: id('map').optional(), zone: z.string().optional(), place: id('site').optional() }).optional(),
   /** Hidden until the player has this item (the treasure, with the whole map). */
   revealedBy: itemId.optional(),
+  /** v0.4 stage 6: what a den says when right-clicked (`notice.place.<notice>`; default `den`). */
+  notice: z.string().regex(/^[a-zA-Z]+$/).optional(),
 });
 export const PlacesSchema = z.object({
   rules: z.object({
@@ -981,12 +1062,36 @@ export const SpotsSchema = z.object({
 });
 export type SpotsDef = z.infer<typeof SpotsSchema>;
 
+/**
+ * Before a series a boss may (`chance`) call `count` of `enemy` (bats), taking `seconds`; no more than `count` about.
+ * v0.4 stage 6: `also` = more kinds called with them (Muma Pădurii's spiriduș beside her wolves).
+ */
+const bossCall = z.object({
+  enemy: id('enemy'),
+  count: z.number().int().positive(),
+  chance: z.number().min(0).max(1),
+  seconds: z.number().positive(),
+  also: z.array(z.object({ enemy: id('enemy'), count: z.number().int().positive() })).default([]),
+});
+
 const enemyAttack = z.object({
   /**
    * charge: runs straight at where the player was; strike: lunges from where it is; sting: darts in from
-   * close; swipe: rears up, then strikes everything in front of it within `range`.
+   * close; swipe: rears up, then strikes everything in front of it within `range`; grab (v0.4, the strigoi):
+   * reaches out like a strike and, if it gets the farmer, holds him (see the enemy's `grab`).
+   * v0.4 stage 5: spit: a glob flies out like a strike's reach and webs the farmer (`slow`) instead of hurting;
+   * dust: like a swipe, it blinds the farmer for `blind` s; rocks: `count` rocks fall round the farmer after
+   * `delay` s of warning shadows, hurting within `area` px. v0.4 stage 6: roots: while it winds up, marks show
+   * where roots will burst (`pattern`: a `line` through the farmer, or a `ring` round him) and every mark hurts
+   * within `burst` px while the attack lasts. slam: with an `area` (stage 5) it hops at the farmer (up to
+   * `range`, at `speed`) and lands hurting all within `area` px; without one (stage 6) it stays put and hurts
+   * everything round it within `range` (no facing) while the attack lasts.
    */
-  kind: z.enum(['charge', 'strike', 'sting', 'swipe']),
+  kind: z.enum(['charge', 'strike', 'sting', 'swipe', 'grab', 'spit', 'dust', 'rocks', 'roots', 'slam']),
+  /** Roots: the shape of the marks, how many (`count`, below), px between them (a ring: its radius), and the px each one reaches. */
+  pattern: z.enum(['line', 'ring']).optional(),
+  spacing: z.number().positive().optional(),
+  burst: z.number().positive().optional(),
   /** Seconds of warning (it flashes), of the attack itself, and of rest after. */
   windup: z.number().positive(),
   active: z.number().positive(),
@@ -998,6 +1103,39 @@ const enemyAttack = z.object({
   damage: z.number().int().positive().optional(),
   /** Sheet rows for its warning and the attack (else the enemy's windup and attack rows). */
   rows: z.object({ windup: z.string().optional(), attack: z.string().optional() }).default({}),
+  /** v0.4 stage 5 (see `kind`): seconds blinded; rocks (or roots) and their warning; px of a landing's or rock's reach; the web's hold. */
+  blind: z.number().positive().optional(),
+  count: z.number().int().positive().optional(),
+  delay: z.number().positive().optional(),
+  area: z.number().positive().optional(),
+  slow: z.object({ multiplier: z.number().min(0.05).max(1), seconds: z.number().positive() }).optional(),
+});
+
+/** Sheet rows for each pose of an enemy (a boss's other form has its own). */
+const enemyRows = z.object({
+  idle: z.string(),
+  walk: z.string().optional(),
+  windup: z.string().optional(),
+  attack: z.string().optional(),
+  hit: z.string().optional(),
+  dead: z.string().optional(),
+  eat: z.string().optional(),
+  /** A boss: tired (the moment to strike) and calmed (beaten). */
+  tired: z.string().optional(),
+  calm: z.string().optional(),
+  /** Noticing the farmer (a leader's howl), and running away (a fleeing wolf, a thief). */
+  alert: z.string().optional(),
+  flee: z.string().optional(),
+  /** v0.4 stage 4: backing off from light, holding the farmer, gone into mist, calling, falling to dust. */
+  recoil: z.string().optional(),
+  hold: z.string().optional(),
+  mist: z.string().optional(),
+  call: z.string().optional(),
+  dust: z.string().optional(),
+  /** v0.4 stage 5: asleep (a roosting bat), changing form (a boss), resting after an attack (the toad's landing). */
+  sleep: z.string().optional(),
+  change: z.string().optional(),
+  recover: z.string().optional(),
 });
 
 export const EnemiesSchema = z.object({
@@ -1029,8 +1167,8 @@ export const EnemiesSchema = z.object({
       /** Share of knockback it ignores (a boar barely moves). */
       knockbackResist: z.number().min(0).max(1).default(0),
       flies: z.boolean().optional(),
-      /** Where and when it appears on its own (weight 0: only from a nest). */
-      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing', 'swamp'])).default([]),
+      /** Where and when it appears on its own (weight 0: only from a nest). `village`, `cemetery`: inside the village's fence. */
+      where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing', 'swamp', 'village', 'cemetery'])).default([]),
       hours: z.array(minutePair).default([]),
       weight: z.number().min(0),
       /** Tiles from the region's way in before it appears (danger grows the deeper you go). */
@@ -1060,8 +1198,105 @@ export const EnemiesSchema = z.object({
           tired: z.number().positive(),
           guard: z.number().min(0).max(1),
           reward: z.array(z.object({ item: itemId, count: z.number().int().positive() })).default([]),
+          /** v0.4 stage 4: money given when beaten; music played through the fight. */
+          money: z.number().int().min(0).default(0),
+          music: soundKey.optional(),
+          /** Only a blow struck while it stands in light of at least this level (lamps, fires; not the farmer's lantern) hurts it. */
+          lightOnly: z.number().min(0).max(1).optional(),
+          /**
+           * Lamps round its arena (`count` of `object`, `radius` tiles from where it waits), set up with it.
+           * Right click lights one (`lit`): free with a lantern, else `cost`. Every `snuff` seconds it puts one out.
+           */
+          lamps: z
+            .object({
+              object: objectId,
+              lit: objectId,
+              count: z.number().int().positive(),
+              radius: z.number().positive(),
+              cost: z.array(z.object({ item: itemId, count: z.number().int().positive() })).default([]),
+              snuff: z.tuple([z.number().positive(), z.number().positive()]),
+            })
+            .optional(),
+          /**
+           * After resting it vanishes into mist for `seconds` and comes back elsewhere in the dark of its arena.
+           * v0.4 stage 5: `water`: it sinks into water and comes out on a shore of its arena, where for `exposed`
+           * seconds a blow lands in full.
+           */
+          mist: z.object({ seconds: z.number().positive(), water: z.boolean().optional(), exposed: z.number().positive().optional() }).optional(),
+          /**
+           * v0.4 stage 5: other forms (Vâlva's stone toad). Once its strength is down to `hp` (share) it changes
+           * (`change` s, untouchable) into the form: its own sheet, speed, size, attacks and rows. Tired, it falls
+           * back to its first form (that is where a blow lands in full) and changes again when it rises.
+           */
+          forms: z
+            .array(
+              z.object({
+                hp: z.number().min(0).max(1),
+                sprite: z.string().min(1),
+                change: z.number().positive(),
+                speed: z.number().min(0),
+                radius: z.number().positive(),
+                attack: enemyAttack,
+                attacks: z.array(enemyAttack).default([]),
+                rows: enemyRows,
+              }),
+            )
+            .default([]),
+          /** Before a series it may (`chance`) call `count` of `enemy` (bats), taking `seconds`; no more than `count` about. */
+          call: bossCall.optional(),
+          /** Beaten, it stays calm this long, then fades away (a ghost); none: it stays (the bear). */
+          fade: z.number().positive().optional(),
+          /**
+           * v0.4 stage 6: phases. When its health falls to `below` (share of `hp`) it stops for `transition` s
+           * (nothing touches it), then fights with what the phase changes: another sheet (`sprite`, `rows`),
+           * size, speed, attacks, series, rest; `call` (helpers it calls before a series, after resting).
+           * Each phase changes the base entry, not the phase before it.
+           */
+          phases: z
+            .array(
+              z.object({
+                below: z.number().min(0).max(1),
+                transition: z.number().positive(),
+                sprite: z.string().min(1).optional(),
+                rows: z.record(z.string(), z.string()).optional(),
+                radius: z.number().positive().optional(),
+                speed: z.number().min(0).optional(),
+                attack: enemyAttack.optional(),
+                attacks: z.array(enemyAttack).optional(),
+                series: z.tuple([z.number().int().positive(), z.number().int().positive()]).optional(),
+                tired: z.number().positive().optional(),
+                call: bossCall.optional(),
+                /** Music from this phase on (else the fight's). */
+                music: soundKey.optional(),
+              }),
+            )
+            .default([]),
+          /** Beaten: it kneels on its own sheet (`sprite`, rows `kneel` and `leave`) for `kneel` s, then walks off at `walk` px/s while it fades. */
+          peace: z.object({ sprite: z.string().min(1), kneel: z.number().positive(), walk: z.number().positive() }).optional(),
         })
         .optional(),
+      /**
+       * v0.4 stage 4: creatures of the night. `light`: it will not step where the light is at least this
+       * bright and backs off (`recoil` s) when caught in it; in blessed light it `burn`s (hp/s, a strigoi) or
+       * flees and never leaps into it (`flee`, the pricolici). `garlic`: keeps off a farmer protected by garlic.
+       * `crumble`: by daylight or when its hours are over it falls to dust. `moon`: only at these phases.
+       */
+      night: z
+        .object({
+          light: z.number().min(0).max(1).optional(),
+          recoil: z.number().positive().default(0.8),
+          burn: z.number().min(0).default(0),
+          flee: z.boolean().default(false),
+          garlic: z.boolean().default(false),
+          crumble: z.boolean().default(false),
+          moon: z.array(z.enum(['new', 'waxing-crescent', 'first-quarter', 'waxing-gibbous', 'full', 'waning-gibbous', 'last-quarter', 'waning-crescent'])).optional(),
+        })
+        .optional(),
+      /**
+       * The strigoi's hold (attack kind `grab`): the farmer cannot move and loses `damage` half-hearts every
+       * `tick` s until he struggles free (`mashes` presses of attack or roll), or `seconds` pass.
+       */
+      grab: z.object({ tick: z.number().positive(), damage: z.number().int().positive(), mashes: z.number().int().positive(), seconds: z.number().positive() }).optional(),
       /**
        * A pack leader (v0.4, wolves): it comes with `size` of `member` around it. Roused, the pack
        * circles the farmer `circle` px away (inner, outer edge) going round at `orbit` rad/s, and every
@@ -1100,25 +1335,28 @@ export const EnemiesSchema = z.object({
           }),
         })
         .optional(),
+      /**
+       * v0.4 stage 5: a flock creature (bats). Spawned from a lair it sleeps hanging until the farmer comes within
+       * `wake` tiles (half that sneaking) or one of the flock is hit: then the whole flock wakes. It flies with a
+       * wobble of `jitter` px/s, and light of at least `light` where it is scatters it (`scatter` s away, then no
+       * more for `cooldown` s).
+       */
+      flock: z
+        .object({ wake: z.number().positive(), light: z.number().min(0).max(1), scatter: z.number().positive(), cooldown: z.number().min(0), jitter: z.number().min(0).default(0) })
+        .optional(),
       drops: z.array(z.object({ item: itemId, chance: z.number().min(0).max(1), min: z.number().int().min(1).default(1), max: z.number().int().min(1).default(1) })),
       /** Sheet rows for each pose. */
-      rows: z.object({
-        idle: z.string(),
-        walk: z.string().optional(),
-        windup: z.string().optional(),
-        attack: z.string().optional(),
-        hit: z.string().optional(),
-        dead: z.string().optional(),
-        eat: z.string().optional(),
-        /** A boss: tired (the moment to strike) and calmed (beaten). */
-        tired: z.string().optional(),
-        calm: z.string().optional(),
-        /** Noticing the farmer (a leader's howl), and running away (a fleeing wolf, a thief). */
-        alert: z.string().optional(),
-        flee: z.string().optional(),
-      }),
+      rows: enemyRows,
     }),
   ),
+  /**
+   * v0.4 stage 5: where creatures live on drawn maps (a Tiled zone of type `lair`, by name): `count` of `enemy`
+   * come out on its floor when the farmer is within `trigger` tiles of it. All of them beaten, the lair stays
+   * empty until the next day; gone away (the farmer left), they come back when he returns.
+   */
+  lairs: z
+    .array(z.object({ map: id('map'), zone: z.string().min(1), enemy: id('enemy'), count: z.tuple([z.number().int().positive(), z.number().int().positive()]), trigger: z.number().positive() }))
+    .default([]),
   /** Nests that let out their swarm when the player comes near or hits them. */
   nests: z.array(
     z.object({
@@ -1158,8 +1396,111 @@ export const StorySchema = z.object({
     )
     .min(1),
   pages: z.array(z.object({ id: itemId, sketch: z.string().regex(/^[a-z0-9-]+$/) })).min(1),
+  /**
+   * Letters of the vanished people (v0.4 stage 4): items `letter.*` found in the village that go into the
+   * journal's letters section, in this order; words: journal.letter.<name>.title / .text.
+   */
+  letters: z.array(z.object({ id: itemId })).default([]),
 });
 export type StoryDef = z.infer<typeof StorySchema>;
+
+/**
+ * Folklore (folklore.json, v0.4 stage 4): light in the simulation, the troiță's blessing and garlic.
+ */
+export const FolkloreSchema = z.object({
+  light: z
+    .object({
+      /** Tiles reached by an object with `light` and no `lightRadius`. */
+      defaultRadius: z.number().positive().default(3),
+      /** Blessed light counts where it is at least this bright. */
+      blessedMin: z.number().min(0).max(1).default(0.15),
+    })
+    .default({ defaultRadius: 3, blessedMin: 0.15 }),
+  /** Right click on a wayside cross: from `fromMinute` it shields the farmer (`shield` hits) until morning; a lantern carried there is blessed. */
+  blessing: z
+    .object({ fromMinute: minute.default(1080), shield: z.number().int().min(0).default(1), lantern: z.array(z.tuple([itemId, itemId])).default([]) })
+    .default({ fromMinute: 1080, shield: 1, lantern: [] }),
+  /** Eaten, these keep the strigoi off for some game minutes. */
+  garlic: z.array(z.object({ item: itemId, minutes: z.number().int().positive() })).default([]),
+  /** Developer menu: the blessed lantern, candles, garlic. */
+  debugKit: z.array(z.object({ item: itemId, count: z.number().int().positive() })).default([]),
+});
+export type FolkloreDef = z.infer<typeof FolkloreSchema>;
+
+/**
+ * The heart of the Codru (heart.json, v0.4 stage 6): the mist round the old Codru, the iele and the ending.
+ */
+export const HeartSchema = z.object({
+  /** The region the old Codru lies in (regions.json biome `oldForest`). */
+  map: id('map'),
+  /** Walking into the mist without `key` turns the farmer round: he comes out `push` tiles outside it. */
+  mist: z.object({ key: itemId, push: z.number().int().min(1) }),
+  /**
+   * The iele dance at night (`hours`) on their ring (`place`): `count` of them `radius` px round its middle, going
+   * round at `speed` rad/s. Whoever steps within `catchRadius` px of the middle is caught in the dance (no control,
+   * spun round `dance.radius` px at `dance.spin` rad/s, `dance.energy` energy lost every `dance.tick` s) until he
+   * breaks free (`dance.mashes` presses) or the night ends; freed, he is set outside the ring and left alone for
+   * `dance.grace` s. Carrying `ward` (the blessed candle) they cannot touch him: standing in the ring for
+   * `trial` s with it passes their trial, and they give their blessing once: `blessing.hearts` more half-hearts
+   * of health (up to balance.health.maxMax).
+   */
+  iele: z.object({
+    place: id('site'),
+    hours: z.array(minutePair).min(1),
+    count: z.number().int().positive(),
+    radius: z.number().positive(),
+    speed: z.number().positive(),
+    catchRadius: z.number().positive(),
+    beckon: z.number().positive(),
+    ward: itemId,
+    dance: z.object({
+      radius: z.number().positive(),
+      spin: z.number().positive(),
+      energy: z.number().int().positive(),
+      tick: z.number().positive(),
+      mashes: z.number().int().positive(),
+      grace: z.number().positive(),
+    }),
+    trial: z.number().positive(),
+    blessing: z.object({ hearts: z.number().int().min(0) }),
+  }),
+  /** The troiță blesses one `from` into `to` (a candle) when the farmer carries no `to` yet. */
+  candle: z.tuple([itemId, itemId]),
+  /** Calming `boss` ends v0.4's story: the ending scene plays (`seconds` after the fight), then free play goes on. */
+  ending: z.object({ boss: id('enemy'), delay: z.number().min(0) }),
+  /** Developer menu: what each heart entry hands over. */
+  debug: z.object({ mistKit: z.array(itemCount), ieleKit: z.array(itemCount), bossKit: z.array(itemCount) }),
+});
+export type HeartDef = z.infer<typeof HeartSchema>;
+
+/**
+ * Underground (underground.json, v0.4 stage 5): the pitch dark of the deep cave and the spiders' webs.
+ */
+export const UndergroundSchema = z.object({
+  /**
+   * Maps in pitch darkness: the screen is nearly black (`shade`) outside light, and a farmer without a light
+   * of his own walks at `slow` of his pace (he feels his way).
+   */
+  dark: z.array(z.object({ map: id('map'), shade: z.number().min(0).max(1), slow: z.number().min(0.1).max(1) })).default([]),
+  /**
+   * Webs: walking through a floor web slows to `slow`; a web across a tunnel blocks the way. A blow of a blade
+   * (`blades`, or a scythe: obstacles.json) cuts either and gives `silk`; right click with a light carried
+   * burns it (no silk).
+   */
+  webs: z
+    .object({
+      floor: objectId,
+      tunnel: objectId,
+      slow: z.number().min(0.1).max(1),
+      blades: z.array(itemId).default([]),
+      silk: z.object({ item: itemId, min: z.number().int().min(0), max: z.number().int().min(0) }),
+    })
+    .optional(),
+  /** Developer menu: what the way down needs (a lantern, the iron pickaxe, a sword). */
+  debugKit: z.array(z.object({ item: itemId, count: z.number().int().positive() })).default([]),
+});
+export type UndergroundDef = z.infer<typeof UndergroundSchema>;
+export type LairDef = z.infer<typeof EnemiesSchema>['lairs'][number];
 
 export type EnemyDef = z.infer<typeof EnemiesSchema>['enemies'][number];
 export type NestDef = z.infer<typeof EnemiesSchema>['nests'][number];
@@ -1239,7 +1580,12 @@ export interface Content {
   wildlife: { rules: WildlifeDef['rules']; species: ReadonlyMap<string, WildSpeciesDef> };
   encyclopedia: EncyclopediaDef['categories'];
   weapons: { rules: z.infer<typeof WeaponsSchema>['rules']; byItem: ReadonlyMap<string, WeaponDef> };
-  enemies: { rules: z.infer<typeof EnemiesSchema>['rules']; byId: ReadonlyMap<string, EnemyDef>; nests: readonly NestDef[] };
+  enemies: { rules: z.infer<typeof EnemiesSchema>['rules']; byId: ReadonlyMap<string, EnemyDef>; nests: readonly NestDef[]; lairs: readonly LairDef[] };
   story: StoryDef;
   spots: SpotsDef;
+  folklore: FolkloreDef;
+  /** v0.4 stage 6: the heart of the Codru (null when the content has none). */
+  heart: HeartDef | null;
+  /** v0.4 stage 5 */
+  underground: UndergroundDef;
 }

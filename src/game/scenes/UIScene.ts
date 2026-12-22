@@ -2,12 +2,15 @@ import Phaser from 'phaser';
 import type { Content } from '../../content';
 import type { I18n, I18nKey } from '../../i18n';
 import { calendarOf, formatClock, heldWeapon, questProgress, requestDaysLeft, requestProgress, taskProgress, windFromVector, WIND_DIRS, type Simulation } from '../../sim';
+import { daylightOf, isWarded, moonPhase } from '../../sim';
+import { LANGUAGES } from '../../i18n';
 import { playSfx } from '../audio';
 import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
 import { ChestView } from '../ui/chestView';
 import { CookingView } from '../ui/cookingView';
 import { DialogView } from '../ui/dialogView';
+import { EndingOverlay } from '../ui/endingOverlay';
 import { FishingView } from '../ui/fishingView';
 import { MapView } from '../ui/mapView';
 import { BookView } from '../ui/bookView';
@@ -62,6 +65,11 @@ export class UIScene extends Phaser.Scene {
   private heartsPanel!: Phaser.GameObjects.Graphics;
   private heartsAt = { x: 0, y: 0 };
   private poisonIcon!: Phaser.GameObjects.Image;
+  /** v0.4 stage 4: the troiță's shield and garlic, beside the poison icon; the moon in the clock at night. */
+  private wardIcons: { blessed: Phaser.GameObjects.Image; garlic: Phaser.GameObjects.Image; slowed: Phaser.GameObjects.Image } | null = null;
+  private moonIcon!: Phaser.GameObjects.Graphics;
+  private shownMoon = '';
+  private shownNight = '';
   private shownHealth = '';
   private heartFlashUntil = 0;
   private weaponHintShown = false;
@@ -76,6 +84,7 @@ export class UIScene extends Phaser.Scene {
   private dialog!: Phaser.GameObjects.Container;
   private debugMenu!: Phaser.GameObjects.Container;
   private debugItems: DebugItem[] = [];
+  private debugBg: Phaser.GameObjects.Graphics | null = null;
   private notice!: Phaser.GameObjects.Container;
   private noticeText!: Phaser.GameObjects.Text;
   private noticeTimer: Phaser.Time.TimerEvent | undefined;
@@ -87,6 +96,8 @@ export class UIScene extends Phaser.Scene {
   private map!: MapView;
   private book!: BookView;
   private diary!: JournalView;
+  /** v0.4 stage 6: the words of the ending. */
+  private endingOverlay!: EndingOverlay;
   /** The boss's health bar across the top of the screen while a fight is on. */
   private bossBar: { id: number; enemy: string; root: Phaser.GameObjects.Container; fill: Phaser.GameObjects.Rectangle; lost: Phaser.GameObjects.Rectangle; width: number; shown: number } | null = null;
   /** The "press B" hint is shown once, at the first encyclopedia entry. */
@@ -151,6 +162,7 @@ export class UIScene extends Phaser.Scene {
     this.map = new MapView(kit, this.sim, this.i18n, this.content);
     this.book = new BookView(kit, this.sim, this.i18n, this.content);
     this.diary = new JournalView(kit, this.sim, this.i18n, this.content);
+    this.endingOverlay = new EndingOverlay(kit);
     this.cooking = new CookingView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.talk = new DialogView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.fishing = new FishingView(kit, this.sim, (x, y) => {
@@ -245,6 +257,13 @@ export class UIScene extends Phaser.Scene {
         const title = this.i18n.t(`journal.page.${e.page.replace(/^page\./, '')}.title` as I18nKey);
         this.time.delayedCall(2400, () => this.showNotice(this.i18n.t('notice.pageFound', { title })));
       }),
+      // the village (v0.4 stage 4): a letter comes with the house's own notice, after it
+      this.sim.events.on('letterFound', (e) => {
+        if (e.quiet) return;
+        const title = this.i18n.t(`journal.letter.${e.letter.replace(/^letter\./, '')}.title` as I18nKey);
+        this.time.delayedCall(2400, () => this.showNotice(this.i18n.t('notice.letterFound', { title })));
+      }),
+      this.sim.events.on('placeOpened', (e) => this.showNotice(this.i18n.t(`notice.opened.${e.place}` as I18nKey))),
       this.sim.events.on('chapterCompleted', (e) =>
         this.time.delayedCall(3200, () => this.showNotice(this.i18n.t('notice.chapterDone', { chapter: this.i18n.t(`journal.chapter.${e.chapter}` as I18nKey) }))),
       ),
@@ -268,10 +287,57 @@ export class UIScene extends Phaser.Scene {
       this.sim.events.on('bossTired', () => this.showNotice(this.i18n.t('notice.bossTired'))),
       this.sim.events.on('bossEnded', (e) => {
         this.hideBossBar();
-        if (e.beaten) this.showNotice(this.i18n.t('notice.bossBeaten', { boss: this.i18n.t(`enemy.${e.enemy}` as I18nKey) }));
+        // a boss that fades away (a ghost) has its own words
+        const b = this.content.enemies.byId.get(e.enemy)?.boss;
+        const beaten = b?.peace ? 'notice.bossPeace' : b?.fade ? 'notice.bossFaded' : 'notice.bossBeaten';
+        if (e.beaten) this.showNotice(this.i18n.t(beaten, { boss: this.i18n.t(`enemy.${e.enemy}` as I18nKey) }));
         else if (e.retry) this.showNotice(this.i18n.t('notice.bossRetry'));
       }),
+      // creatures of the night (v0.4 stage 4)
+      this.sim.events.on('troitaBlessed', (e) => {
+        const msg = this.i18n.t(e.lantern ? (e.shield ? 'notice.troitaBoth' : 'notice.troitaLantern') : 'notice.troitaShield');
+        // the cross's own notice (first blessing) comes right after this event: say both
+        const before = this.notice.visible ? this.noticeText.text : '';
+        this.time.delayedCall(0, () => {
+          const now = this.notice.visible ? this.noticeText.text : '';
+          this.showNotice(now && now !== before ? `${now} ${msg}` : msg);
+        });
+      }),
+      this.sim.events.on('shieldBroken', () => this.showNotice(this.i18n.t('notice.shieldBroken'))),
+      this.sim.events.on('wardGained', () => this.showNotice(this.i18n.t('notice.garlic'))),
+      this.sim.events.on('wardLost', () => this.showNotice(this.i18n.t('notice.garlicGone'))),
+      this.sim.events.on('playerGrabbed', (e) => this.showNotice(this.i18n.t('notice.grabbed', { left: e.mashes }))),
+      this.sim.events.on('grabStruggled', (e) => e.left > 0 && this.showNotice(this.i18n.t('notice.grabbed', { left: e.left }))),
+      this.sim.events.on('grabReleased', (e) => this.showNotice(this.i18n.t(e.broken ? 'notice.grabBroken' : 'notice.grabLet'))),
+      this.sim.events.on('lampLit', () => this.showNotice(this.i18n.t('notice.lampLit'))),
+      this.sim.events.on('lampSnuffed', () => this.showNotice(this.i18n.t('notice.lampSnuffed'))),
+      this.sim.events.on('lampNeedsLight', () => this.showNotice(this.i18n.t('notice.lampNeedsLight'))),
+      this.sim.events.on('bossWarded', () => this.showNotice(this.i18n.t('notice.onlyInLight'))),
+      this.sim.events.on('bossCalled', (e) => e.count > 0 && this.showNotice(this.i18n.t('notice.batsCalled'))),
+      // the deep cave (v0.4 stage 5)
+      this.sim.events.on('darknessEntered', (e) => this.showNotice(this.i18n.t(e.lit ? 'notice.deepDarkLit' : 'notice.deepDark'))),
+      this.sim.events.on('webTouched', () => this.showNotice(this.i18n.t('notice.webTouched'))),
+      this.sim.events.on('webBurned', () => this.showNotice(this.i18n.t('notice.webBurned'))),
+      this.sim.events.on('playerWebbed', () => this.showNotice(this.i18n.t('notice.webbed'))),
+      this.sim.events.on('playerBlinded', () => this.showNotice(this.i18n.t('notice.blinded'))),
+      this.sim.events.on('bossChanging', (e) => this.showNotice(this.i18n.t(`notice.changing.${e.enemy}` as I18nKey))),
+      this.sim.events.on('moonChanged', (e) => this.showNotice(this.i18n.t('notice.moon', { moon: this.i18n.t(`moon.${e.phase}` as I18nKey) }))),
+      // at dusk on a full moon: a warning
+      this.sim.events.on('timeTick', (e) => {
+        if (e.minute === this.content.balance.dayNight.duskStartMinute && moonPhase(this.sim) === 'full') this.showNotice(this.i18n.t('notice.fullMoon'));
+      }),
       // wolves and the spiriduș (v0.4 stage 3)
+      // the heart of the Codru (v0.4 stage 6)
+      this.sim.events.on('mistTurned', () => this.showNotice(this.i18n.t('notice.mistTurned'))),
+      this.sim.events.on('mistParted', () => this.showNotice(this.i18n.t('notice.mistParted'))),
+      this.sim.events.on('candleBlessed', () => this.time.delayedCall(1800, () => this.showNotice(this.i18n.t('notice.candleBlessed')))),
+      this.sim.events.on('ieleCaught', (e) => this.showNotice(this.i18n.t('notice.ieleCaught', { left: e.mashes }))),
+      this.sim.events.on('ieleStruggled', (e) => e.left > 0 && this.showNotice(this.i18n.t('notice.ieleCaught', { left: e.left }))),
+      this.sim.events.on('ieleReleased', (e) => this.showNotice(this.i18n.t(e.broken ? 'notice.ieleBroken' : 'notice.ieleLet'))),
+      this.sim.events.on('ieleWarded', () => this.showNotice(this.i18n.t('notice.ieleWarded'))),
+      this.sim.events.on('ieleBlessed', () => this.showNotice(this.i18n.t('notice.ieleBlessed'))),
+      this.sim.events.on('bossPhase', (e) => this.showNotice(this.i18n.t(`notice.bossPhase.${e.enemy}.${e.phase}` as I18nKey))),
+      this.sim.events.on('storyCompleted', () => this.time.delayedCall(1500, () => this.showNotice(this.i18n.t('notice.storyComplete')))),
       this.sim.events.on('packHowl', (e) => this.showNotice(this.i18n.t(e.formed ? 'notice.packHowl' : 'notice.packHurt'))),
       this.sim.events.on('packRouted', (e) => this.showNotice(this.i18n.t(e.fled > 0 ? 'notice.packRouted' : 'notice.packBeaten'))),
       this.sim.events.on('itemStolen', (e) => this.showNotice(this.i18n.t('notice.itemStolen', { item: this.stackText(e.item, e.count) }))),
@@ -349,11 +415,15 @@ export class UIScene extends Phaser.Scene {
       ...this.peopleNotices(),
       this.sim.events.on('inventoryChanged', () => (this.tasksDirty = true)),
       this.sim.events.on('placeAsked', (e) => this.askPlace(e.place, e.question, e.cost)),
-      this.sim.events.on('placeNotice', (e) => this.showNotice(this.i18n.t(`notice.place.${e.notice}` as I18nKey))),
+      this.sim.events.on('placeNotice', (e) => {
+        // a place may have words of its own for it (v0.4 stage 5: Vâlva's shore is no bear's den)
+        const own = `notice.place.${e.notice}.${e.place}`;
+        this.showNotice(this.i18n.t((own in LANGUAGES.ro ? own : `notice.place.${e.notice}`) as I18nKey));
+      }),
       this.sim.events.on('placeBlessed', () => this.showNotice(this.i18n.t('notice.blessed'))),
       this.sim.events.on('placeRepaired', (e) => this.showNotice(this.i18n.t(`notice.repaired.${e.place}` as I18nKey))),
       this.sim.events.on('placeFound', (e) => {
-        const nightly = e.place === 'site.fairy-ring' && this.sim.state.places.visited.includes(e.place) && e.items.length === 1;
+        const nightly = this.content.places.get(e.place)?.kind === 'night' && this.sim.state.places.visited.includes(e.place) && e.items.length === 1;
         const item = e.items[0] ? this.i18n.t(`items.${e.items[0].item}` as I18nKey) : '';
         this.showNotice(nightly ? this.i18n.t('notice.nightGift', { item }) : this.i18n.t(`notice.found.${e.place}` as I18nKey, { money: e.money }));
       }),
@@ -467,6 +537,13 @@ export class UIScene extends Phaser.Scene {
       },
       lastSavedDay: () => (this.registry.get(REG.lastSavedDay) as number | null | undefined) ?? null,
       requestRows: () => (this.tasksPanel.visible ? this.requestsShown.map((r) => ({ ...r })) : []),
+      night: () => ({
+        moon: this.shownMoon || null,
+        shield: !!this.wardIcons?.blessed.visible,
+        garlic: !!this.wardIcons?.garlic.visible,
+        held: this.sim.state.enemies.hold?.left ?? null,
+      }),
+      endingShown: () => this.endingOverlay.isOpen,
     });
 
     if (data.reopen === 'settings') {
@@ -573,6 +650,14 @@ export class UIScene extends Phaser.Scene {
     this.heartsAt = { x, y: hy };
     this.heartsPanel = this.add.graphics();
     this.poisonIcon = this.add.image(x - 3, hy + 7, textureKey.ui('status'), 0).setOrigin(1, 0.5).setVisible(false);
+    // status frames: 1 blessed, 4 garlic
+    this.wardIcons = {
+      blessed: this.add.image(x - 3, hy + 7, textureKey.ui('status'), 1).setOrigin(1, 0.5).setVisible(false).setDepth(1),
+      garlic: this.add.image(x - 3, hy + 7, textureKey.ui('status'), 4).setOrigin(1, 0.5).setVisible(false).setDepth(1),
+      // v0.4 stage 5: webbed by a spider (frame 2, slowed)
+      slowed: this.add.image(x - 3, hy + 7, textureKey.ui('status'), 2).setOrigin(1, 0.5).setVisible(false).setDepth(1),
+    };
+    this.moonIcon = this.add.graphics().setDepth(1);
     // the wind vane: an arrow the way the wind blows, and where it blows from
     const vx = x - 26;
     const vanePanel = this.panel(vx, y, 23, 30);
@@ -615,6 +700,55 @@ export class UIScene extends Phaser.Scene {
     // the ochre part shows what was just lost, then follows down
     const lostW = Math.max(b.fill.width, b.lost.width - 1.2);
     b.lost.setSize(lostW, 6);
+  }
+
+  /**
+   * v0.4 stage 4: the troiță's shield and garlic as status icons left of the hearts (after poison), and
+   * the moon's phase in the clock panel while it is dark outside.
+   */
+  private refreshNight(): void {
+    const s = this.sim.state;
+    const icons = this.wardIcons;
+    if (icons) {
+      const poison = this.poisonIcon.visible;
+      const shield = s.folklore.shield > 0;
+      const garlic = isWarded(this.sim, 'garlic');
+      const slowed = (s.underground?.webbed ?? 0) > 0;
+      const key = `${poison}/${shield}/${garlic}/${slowed}`;
+      if (key !== this.shownNight) {
+        this.shownNight = key;
+        let ix = this.poisonIcon.x - (poison ? 14 : 0);
+        for (const [img, on] of [[icons.blessed, shield], [icons.garlic, garlic], [icons.slowed, slowed]] as const) {
+          img.setVisible(on).setX(ix);
+          if (on) ix -= 14;
+        }
+      }
+    }
+    const dark = !this.content.world.maps.find((m) => m.id === s.player.mapId)?.dark && daylightOf(this.sim, s.player.mapId) < 0.6;
+    const phase = dark ? moonPhase(this.sim) : '';
+    if (phase === this.shownMoon) return;
+    this.shownMoon = phase;
+    const g = this.moonIcon;
+    g.clear();
+    if (!phase) return;
+    // a small moon right of the clock: lit part by phase (waxing from the right)
+    const cx = this.clockText.x + 31;
+    const cy = this.clockText.y + 7;
+    const i = ['new', 'waxing-crescent', 'first-quarter', 'waxing-gibbous', 'full', 'waning-gibbous', 'last-quarter', 'waning-crescent'].indexOf(phase);
+    g.fillStyle(0x3a3448, 1).fillCircle(cx, cy, 4);
+    if (i === 4) g.fillStyle(0xf4ecc8, 1).fillCircle(cx, cy, 4);
+    else if (i > 0) {
+      const lit = i < 4 ? i / 4 : (8 - i) / 4;
+      const right = i < 4;
+      g.fillStyle(0xf4ecc8, 1);
+      for (let y = -4; y <= 4; y++) {
+        const half = Math.sqrt(Math.max(0, 16 - y * y));
+        const edge = half * (1 - 2 * lit);
+        const x0 = right ? cx + edge : cx - half;
+        const x1 = right ? cx + half : cx - edge;
+        if (x1 > x0) g.fillRect(Math.round(x0), cy + y, Math.max(1, Math.round(x1 - x0)), 1);
+      }
+    }
   }
 
   /** In a region with game (where hunting rules apply). */
@@ -718,6 +852,7 @@ export class UIScene extends Phaser.Scene {
     this.refreshHearts();
     this.refreshBossBar();
     this.refreshWind();
+    this.refreshNight();
 
     const g = this.energyBar;
     const bx = this.energyLabel.x + 30;
@@ -1124,6 +1259,52 @@ export class UIScene extends Phaser.Scene {
       // people (v0.4 stage 3)
       { label: () => this.i18n.t('debug.offerRequests'), run: () => this.sim.dispatch({ type: 'debugOfferRequests' }) },
       { label: () => this.i18n.t('debug.toHermit'), run: () => this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.hermit-hut' }) },
+      // the village (v0.4 stage 4): outside its gate; the key from the swamp and its page
+      { label: () => this.i18n.t('debug.toVillage'), run: () => this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.village-gate' }) },
+      {
+        label: () => this.i18n.t('debug.villageKey'),
+        run: () => this.sim.dispatch({ type: 'debugGiveItems', items: [{ item: 'item.swamp-key', count: 1 }, { item: 'page.swamp-key', count: 1 }] }),
+      },
+      // creatures of the night (v0.4 stage 4); those that need the dark bring the night first
+      { label: () => this.i18n.t('debug.folkloreKit'), run: () => this.sim.dispatch({ type: 'debugFolkloreKit' }) },
+      {
+        label: () => this.i18n.t('debug.spawnStrigoi'),
+        run: () => {
+          this.toNight();
+          this.sim.dispatch({ type: 'debugSpawnEnemy', enemy: 'enemy.strigoi', dx: 72 });
+        },
+      },
+      {
+        label: () => this.i18n.t('debug.fullMoon', { moon: this.i18n.t(`moon.${moonPhase(this.sim)}` as I18nKey) }),
+        run: () => this.sim.dispatch({ type: 'debugSetMoon', phase: 'full' }),
+      },
+      {
+        label: () => this.i18n.t('debug.toMayor'),
+        run: () => {
+          this.toNight();
+          this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.belfry' });
+        },
+      },
+      // the heart of the Codru (v0.4 stage 6)
+      { label: () => this.i18n.t('debug.oldForest'), run: () => this.sim.dispatch({ type: 'debugHeart', what: 'mist' }) },
+      { label: () => this.i18n.t('debug.iele'), run: () => this.sim.dispatch({ type: 'debugHeart', what: 'iele' }) },
+      { label: () => this.i18n.t('debug.muma'), run: () => this.sim.dispatch({ type: 'debugHeart', what: 'boss' }) },
+      { label: () => this.i18n.t('debug.ending'), run: () => this.sim.dispatch({ type: 'debugHeart', what: 'ending' }) },
+      // v0.4 stage 5: the way down (a lantern, the iron pickaxe, a sword) and Vâlva's shore
+      {
+        label: () => this.i18n.t('debug.toDeepCave'),
+        run: () => {
+          this.sim.dispatch({ type: 'debugUndergroundKit' });
+          this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.cave-deep' });
+        },
+      },
+      {
+        label: () => this.i18n.t('debug.toValva'),
+        run: () => {
+          this.sim.dispatch({ type: 'debugUndergroundKit' });
+          if (this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.valva' }).ok) this.sim.dispatch({ type: 'debugTeleport', x: this.sim.state.player.x, y: this.sim.state.player.y + 16 * 5 });
+        },
+      },
     ];
     // columns: the hotbar keys, then Shift + the same keys, then mouse-only items
     const x = 6;
@@ -1135,6 +1316,7 @@ export class UIScene extends Phaser.Scene {
     const h = 20 + Math.min(rows, items.length) * 13;
     this.debugRect = { x, y, w, h };
     const bg = this.panel(x, y, w, h);
+    this.debugBg = bg;
     const title = this.text(x + 6, y + 4, this.i18n.t('debug.title'), 7);
     const children: Phaser.GameObjects.GameObject[] = [bg, title];
     this.debugItems = items.map((item, i) => {
@@ -1155,8 +1337,51 @@ export class UIScene extends Phaser.Scene {
     this.refreshDebug();
   }
 
+  /**
+   * v0.4's ending (stage 6): the words over the world scene's pictures; `done` after the last line. False if
+   * something else holds the screen (it waits then).
+   */
+  playEnding(done: () => void): boolean {
+    if (this.endingOverlay.isOpen) return false;
+    this.debugMenu.setVisible(false);
+    const lines = [1, 2, 3, 4, 5].map((i) => this.i18n.t(`ending.line.${i}` as I18nKey));
+    this.endingOverlay.play(this.i18n.t('ending.title'), lines, this.i18n.t('ending.next'), done);
+    return true;
+  }
+
+  /** Developer menu: on to 22:00 if it is earlier (the creatures of the night need the dark). */
+  private toNight(): void {
+    const m = this.sim.state.time.minute;
+    if (m < 22 * 60) this.sim.dispatch({ type: 'debugAdvanceTime', minutes: 22 * 60 - m });
+  }
+
   private refreshDebug(): void {
     this.debugItems.forEach((item, i) => item.text.setText(`${DEBUG_KEYS[i] ?? ''}  ${item.label()}`));
+    this.layoutDebug();
+  }
+
+  /** Each column of the developer menu as wide as its longest label (when they all fit; else equal columns). */
+  private layoutDebug(): void {
+    const rows = HOTBAR_KEYS.length;
+    const n = Math.ceil(this.debugItems.length / rows);
+    const r = this.debugRect;
+    const widths = Array.from({ length: n }, (_, c) => Math.ceil(Math.max(0, ...this.debugItems.slice(c * rows, (c + 1) * rows).map((d) => d.text.displayWidth))) + 10);
+    const room = GAME_WIDTH - 2 * r.x - 4;
+    const total = widths.reduce((a, b) => a + b, 0);
+    if (total > room) return;
+    // share what is left between the columns
+    const extra = Math.min(40, Math.floor((room - total) / n));
+    let left = r.x + 8;
+    widths.forEach((cw, c) => {
+      this.debugItems.slice(c * rows, (c + 1) * rows).forEach((d) => d.text.setX(left));
+      left += cw + extra;
+    });
+    const w = left - extra - r.x + 2;
+    if (w === r.w || !this.debugBg) return;
+    this.debugRect = { ...r, w };
+    const bg = this.panel(r.x, r.y, w, r.h);
+    this.debugMenu.replace(this.debugBg, bg, true);
+    this.debugBg = bg;
   }
 
   private toggleDebug(): void {

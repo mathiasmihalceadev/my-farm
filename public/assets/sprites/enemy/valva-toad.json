@@ -1,0 +1,16 @@
+{
+  "frame": [
+    64,
+    48
+  ],
+  "mirrorLeft": true,
+  "rows": [
+    "idle-right",
+    "hop-right",
+    "slam-right",
+    "hit"
+  ],
+  "fps": {
+    "tool": 6
+  }
+}

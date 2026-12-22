@@ -1,0 +1,24 @@
+{
+  "map": "map.codru",
+  "mist": { "key": "item.moonstone", "push": 2 },
+  "iele": {
+    "place": "site.iele-clearing",
+    "hours": [[1320, 1440], [0, 300]],
+    "count": 3,
+    "radius": 30,
+    "speed": 0.9,
+    "catchRadius": 22,
+    "beckon": 72,
+    "ward": "item.candle-blessed",
+    "dance": { "radius": 16, "spin": 2.4, "energy": 2, "tick": 0.5, "mashes": 14, "grace": 6 },
+    "trial": 8,
+    "blessing": { "hearts": 2 }
+  },
+  "candle": ["item.candle", "item.candle-blessed"],
+  "ending": { "boss": "enemy.muma-padurii", "delay": 5.5 },
+  "debug": {
+    "mistKit": [{ "item": "item.moonstone", "count": 1 }, { "item": "weapon.sword-iron", "count": 1 }],
+    "ieleKit": [{ "item": "item.candle-blessed", "count": 1 }],
+    "bossKit": [{ "item": "weapon.sword-iron", "count": 1 }, { "item": "item.moonstone", "count": 1 }, { "item": "dish.honey-pie", "count": 3 }]
+  }
+}

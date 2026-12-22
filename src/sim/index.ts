@@ -43,12 +43,16 @@ import { createSpotsSystem } from './systems/spots';
 import { createQuestsSystem } from './systems/quests';
 import { createRequestsSystem } from './systems/requests';
 import { createPerksSystem } from './systems/perks';
+import { createLightSystem } from './systems/light';
+import { createFolkloreSystem } from './systems/folklore';
+import { createHeartSystem } from './systems/heart';
+import { createUndergroundSystem } from './systems/underground';
 
 export { Simulation, SAVE_VERSION, STEP_MS } from './core/simulation';
 export type { SimContext, System } from './core/system';
 export * from './core/types';
 export * from './systems/map/map';
-export { calendarOf, formatClock, type CalendarDate, type DayChangeCause } from './systems/time';
+export { calendarOf, formatClock, moonPhase, moonPhaseOf, MOON_PHASES, type CalendarDate, type DayChangeCause, type MoonPhase } from './systems/time';
 export { targetTile, playerTile, frontTile, isAdjacent } from './systems/player';
 export { objectAt, objectsOf, objectTile, isFreeGround, type WorldObject, type WorldState } from './systems/world';
 export { countOf, type ItemStack, type GroundItem, type InventoryState } from './systems/inventory';
@@ -87,6 +91,8 @@ export {
 export {
   CHUNK,
   GENERATOR_VERSION,
+  areaAt,
+  regionShape,
   generateRegion,
   generateRegions,
   type TilesetJson,
@@ -118,7 +124,8 @@ export { heldWeapon, isFighting, type CombatState, type Projectile, type Swing }
 export { hasPage, bossBeaten, currentChapter, recordBoss, type StoryState } from './systems/story';
 export { canWade } from './systems/player';
 export { spotOf, type SpotsState } from './systems/spots';
-export { enemyAbout, type Enemy, type EnemyMode, type EnemiesState } from './systems/enemies';
+export { enemyAbout, enemyDefOf, enemyForm, enemyLook, rootMarks, type Enemy, type EnemyMode, type EnemiesState, type FallingRock } from './systems/enemies';
+export { ieleNight, ieleRing, type HeartDebug, type HeartState, type Iele } from './systems/heart';
 export {
   isRequestOfferable,
   isRequestReady,
@@ -182,6 +189,10 @@ export {
   type SaveData,
 } from './systems/save';
 
+export { carriedLight, daylightOf, lightAt, type LightSample } from './systems/light';
+export { gameMinute, isWarded, type FolkloreState } from './systems/folklore';
+export { pitchDark, type UndergroundState } from './systems/underground';
+
 /** The systems of the game, in step order. New systems are appended here. */
 export function defaultSystems(): System[] {
   return [
@@ -218,11 +229,18 @@ export function defaultSystems(): System[] {
     createForageSystem(),
     createHazardsSystem(),
     createWildlifeSystem(),
+    // Light and folk protections (v0.4 stage 4): read by the enemies of the night.
+    createLightSystem(),
+    createFolkloreSystem(),
+    // The deep cave (v0.4 stage 5): its pitch dark and webs; before the enemies, whose spit webs the farmer.
+    createUndergroundSystem(),
     // After the player moved: swings, rolls and shots, then the enemies they hit.
     createCombatSystem(),
     createEnemiesSystem(),
     // Hunting: arrows that missed the enemies may strike game.
     createHuntingSystem(),
+    // The heart of the Codru (v0.4 stage 6): the mist, the iele, the ending.
+    createHeartSystem(),
     createExplorationSystem(),
     createFishingSystem(),
     createFarmingSystem(),

@@ -2,6 +2,7 @@
   "objects": [
     {
       "id": "object.house",
+      "lightRadius": 4,
       "sprite": "house",
       "size": [
         96,
@@ -568,6 +569,7 @@
     },
     {
       "id": "object.lantern-small",
+      "lightRadius": 3,
       "sprite": "decor/lantern-small",
       "size": [
         16,
@@ -584,6 +586,7 @@
     },
     {
       "id": "object.lantern-post",
+      "lightRadius": 5,
       "sprite": "decor/lantern-post",
       "size": [
         16,
@@ -604,6 +607,7 @@
     },
     {
       "id": "object.lantern-street",
+      "lightRadius": 6,
       "sprite": "decor/lantern-street",
       "size": [
         16,
@@ -1807,6 +1811,7 @@
     },
     {
       "id": "object.campfire-lit",
+      "lightRadius": 5,
       "sprite": "cooking/campfire-lit",
       "size": [
         32,
@@ -1847,6 +1852,7 @@
     },
     {
       "id": "object.oven-lit",
+      "lightRadius": 3,
       "sprite": "cooking/oven-lit",
       "size": [
         32,
@@ -1910,6 +1916,7 @@
     },
     {
       "id": "object.furnace-lit",
+      "lightRadius": 3,
       "sprite": "cave/furnace-lit",
       "size": [
         32,
@@ -1987,6 +1994,7 @@
     },
     {
       "id": "object.lantern-iron",
+      "lightRadius": 4.5,
       "sprite": "decor/lantern-iron",
       "size": [
         16,
@@ -2083,6 +2091,8 @@
     },
     {
       "id": "object.troita",
+      "lightBlessed": true,
+      "lightRadius": 4,
       "sprite": "places/troita",
       "size": [
         32,
@@ -2213,6 +2223,7 @@
     },
     {
       "id": "object.fairy-ring",
+      "lightRadius": 2.5,
       "sprite": "places/fairy-ring",
       "size": [
         48,
@@ -2404,6 +2415,7 @@
     },
     {
       "id": "object.crystal-1",
+      "lightRadius": 2,
       "sprite": "cave/crystal-1",
       "size": [
         16,
@@ -2419,6 +2431,7 @@
     },
     {
       "id": "object.crystal-2",
+      "lightRadius": 2,
       "sprite": "cave/crystal-2",
       "size": [
         16,
@@ -2490,6 +2503,7 @@
     },
     {
       "id": "object.glow-mushrooms",
+      "lightRadius": 1.5,
       "sprite": "cave/glow-mushrooms",
       "size": [
         16,
@@ -2989,6 +3003,850 @@
         "h": 16
       },
       "solid": false
+    },
+    {
+      "id": "object.village-fence",
+      "sprite": "fence-wattle-auto",
+      "size": [
+        16,
+        32
+      ],
+      "frames": 16,
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "connect": "fence"
+    },
+    {
+      "id": "object.fence-broken",
+      "sprite": "barriers/fence-broken",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.gate-locked",
+      "sprite": "barriers/gate-locked",
+      "size": [
+        64,
+        48
+      ],
+      "collision": {
+        "x": -32,
+        "y": -16,
+        "w": 64,
+        "h": 16
+      },
+      "fenceJoin": true
+    },
+    {
+      "id": "object.gate-unlocked",
+      "sprite": "barriers/gate-open",
+      "size": [
+        64,
+        48
+      ],
+      "collision": {
+        "x": -32,
+        "y": -16,
+        "w": 64,
+        "h": 16
+      },
+      "solid": false,
+      "fenceJoin": true
+    },
+    {
+      "id": "object.church",
+      "sprite": "village/church",
+      "size": [
+        96,
+        128
+      ],
+      "collision": {
+        "x": -48,
+        "y": -48,
+        "w": 96,
+        "h": 48
+      },
+      "shadow": [
+        96,
+        10
+      ]
+    },
+    {
+      "id": "object.house-porch",
+      "sprite": "village/house-porch",
+      "size": [
+        64,
+        64
+      ],
+      "collision": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 32
+      },
+      "shadow": [
+        64,
+        8
+      ]
+    },
+    {
+      "id": "object.house-blue-door",
+      "sprite": "village/house-blue-door",
+      "size": [
+        48,
+        64
+      ],
+      "collision": {
+        "x": -24,
+        "y": -32,
+        "w": 48,
+        "h": 32
+      },
+      "shadow": [
+        48,
+        8
+      ]
+    },
+    {
+      "id": "object.house-caved",
+      "sprite": "village/house-caved",
+      "size": [
+        64,
+        64
+      ],
+      "collision": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 32
+      },
+      "shadow": [
+        64,
+        8
+      ]
+    },
+    {
+      "id": "object.house-mayor",
+      "sprite": "village/house-mayor",
+      "size": [
+        96,
+        80
+      ],
+      "collision": {
+        "x": -48,
+        "y": -32,
+        "w": 96,
+        "h": 32
+      },
+      "shadow": [
+        96,
+        10
+      ]
+    },
+    {
+      "id": "object.grave-cross-wood",
+      "sprite": "village/grave-cross-wood",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        10,
+        4
+      ]
+    },
+    {
+      "id": "object.grave-cross-stone",
+      "sprite": "village/grave-cross-stone",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "object.grave-mound",
+      "sprite": "village/grave-mound",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false,
+      "flat": true
+    },
+    {
+      "id": "object.grave-open",
+      "sprite": "village/grave-open",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "flat": true
+    },
+    {
+      "id": "object.cemetery-fence",
+      "sprite": "village/cemetery-fence",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "frames": 16,
+      "connect": "cemetery-fence"
+    },
+    {
+      "id": "object.cemetery-gate",
+      "sprite": "village/cemetery-gate",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "solid": false,
+      "fenceJoin": true
+    },
+    {
+      "id": "object.well-sweep",
+      "sprite": "village/well-sweep",
+      "size": [
+        64,
+        64
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "waterSource": true,
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.street-lamp",
+      "sprite": "village/street-lamp",
+      "size": [
+        16,
+        48
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        12,
+        6
+      ]
+    },
+    {
+      "id": "object.table-laid",
+      "sprite": "village/table-laid",
+      "size": [
+        32,
+        24
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.village-bench",
+      "sprite": "decor/bench-beech",
+      "size": [
+        32,
+        16
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        28,
+        5
+      ]
+    },
+    {
+      "id": "object.hay-cart",
+      "sprite": "village/hay-cart",
+      "size": [
+        48,
+        40
+      ],
+      "collision": {
+        "x": -24,
+        "y": -16,
+        "w": 48,
+        "h": 16
+      },
+      "shadow": [
+        44,
+        8
+      ]
+    },
+    {
+      "id": "object.haystack-old",
+      "sprite": "haystack",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.dog-house",
+      "sprite": "village/dog-house",
+      "size": [
+        24,
+        24
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        16,
+        5
+      ]
+    },
+    {
+      "id": "object.bundle",
+      "sprite": "places/bundle",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false,
+      "flat": true
+    },
+    {
+      "id": "object.cart-overturned",
+      "sprite": "places/cart-overturned",
+      "size": [
+        48,
+        32
+      ],
+      "collision": {
+        "x": -24,
+        "y": -16,
+        "w": 48,
+        "h": 16
+      },
+      "shadow": [
+        44,
+        6
+      ]
+    },
+    {
+      "id": "object.belfry-lamp",
+      "sprite": "places/belfry-lamp",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -6,
+        "y": -12,
+        "w": 12,
+        "h": 12
+      },
+      "shadow": [
+        10,
+        4
+      ]
+    },
+    {
+      "id": "object.belfry-lamp-lit",
+      "sprite": "places/belfry-lamp-lit",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -6,
+        "y": -12,
+        "w": 12,
+        "h": 12
+      },
+      "shadow": [
+        10,
+        4
+      ],
+      "light": true,
+      "lightRadius": 4
+    },
+    {
+      "id": "object.oak-giant",
+      "sprite": "oldforest/oak-giant",
+      "size": [
+        96,
+        128
+      ],
+      "collision": {
+        "x": -24,
+        "y": -16,
+        "w": 48,
+        "h": 16
+      },
+      "shadow": [
+        84,
+        16
+      ]
+    },
+    {
+      "id": "object.beech-giant",
+      "sprite": "oldforest/beech-giant",
+      "size": [
+        96,
+        128
+      ],
+      "collision": {
+        "x": -24,
+        "y": -16,
+        "w": 48,
+        "h": 16
+      },
+      "shadow": [
+        84,
+        16
+      ]
+    },
+    {
+      "id": "object.dead-giant",
+      "sprite": "oldforest/dead-giant",
+      "size": [
+        64,
+        112
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        52,
+        12
+      ]
+    },
+    {
+      "id": "object.mossy-roots",
+      "sprite": "oldforest/mossy-roots",
+      "size": [
+        32,
+        16
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.fallen-trunk",
+      "sprite": "oldforest/fallen-trunk",
+      "size": [
+        96,
+        32
+      ],
+      "collision": {
+        "x": -48,
+        "y": -16,
+        "w": 96,
+        "h": 16
+      },
+      "shadow": [
+        90,
+        8
+      ]
+    },
+    {
+      "id": "object.glow-mushrooms-big",
+      "sprite": "oldforest/glow-mushrooms-big",
+      "size": [
+        32,
+        16
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "solid": false,
+      "light": true,
+      "lightRadius": 2.5
+    },
+    {
+      "id": "object.fern-old",
+      "sprite": "oldforest/fern",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.idol-wooden",
+      "sprite": "oldforest/idol",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        14,
+        5
+      ]
+    },
+    {
+      "id": "object.muma-hut",
+      "sprite": "oldforest/muma-hut",
+      "size": [
+        96,
+        96
+      ],
+      "collision": {
+        "x": -40,
+        "y": -32,
+        "w": 80,
+        "h": 32
+      },
+      "shadow": [
+        90,
+        14
+      ],
+      "light": true,
+      "lightRadius": 2
+    },
+    {
+      "id": "object.cauldron-fire",
+      "sprite": "oldforest/cauldron",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "light": true,
+      "lightRadius": 3,
+      "shadow": [
+        26,
+        6
+      ]
+    },
+    {
+      "id": "object.stone-ring",
+      "sprite": "oldforest/stone-ring",
+      "size": [
+        64,
+        48
+      ],
+      "collision": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 32
+      }
+    },
+    {
+      "id": "object.iele-ring",
+      "sprite": "places/iele-ring",
+      "size": [
+        48,
+        32
+      ],
+      "collision": {
+        "x": -24,
+        "y": -24,
+        "w": 48,
+        "h": 24
+      },
+      "solid": false,
+      "flat": true
+    },
+    {
+      "id": "object.rock-fall",
+      "sprite": "deepcave/rock-fall",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -32,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "id": "object.deep-hole",
+      "sprite": "cave/ladder-down",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.deep-crystal-big",
+      "sprite": "deepcave/crystal-big",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "light": true,
+      "lightRadius": 4
+    },
+    {
+      "id": "object.deep-crystal-small",
+      "sprite": "deepcave/crystal-small",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "light": true,
+      "lightRadius": 2.5
+    },
+    {
+      "id": "object.stalactites",
+      "sprite": "deepcave/stalactites",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.cave-column",
+      "sprite": "deepcave/column",
+      "size": [
+        16,
+        48
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        12,
+        5
+      ]
+    },
+    {
+      "id": "object.mine-support",
+      "sprite": "deepcave/mine-support",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.deep-minecart",
+      "sprite": "deepcave/mine-cart",
+      "size": [
+        32,
+        24
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.web-floor",
+      "sprite": "deepcave/web-floor",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -32,
+        "w": 32,
+        "h": 32
+      },
+      "solid": false,
+      "flat": true
+    },
+    {
+      "id": "object.web-tunnel",
+      "sprite": "deepcave/web-tunnel",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.cocoon",
+      "sprite": "deepcave/cocoon",
+      "size": [
+        16,
+        24
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.valva-lantern",
+      "sprite": "deepcave/valva-lantern",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "light": true,
+      "lightRadius": 3
     }
   ]
 }

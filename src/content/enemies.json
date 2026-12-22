@@ -163,7 +163,7 @@
     {
       "id": "enemy.old-bear",
       "sprite": "enemy/old-bear",
-      "hp": 40,
+      "hp": 60,
       "damage": 3,
       "speed": 34,
       "radius": 15,
@@ -443,6 +443,666 @@
         "dead": "poof",
         "eat": "laugh-right"
       }
+    },
+    {
+      "id": "enemy.strigoi",
+      "sprite": "enemy/strigoi",
+      "hp": 12,
+      "damage": 1,
+      "speed": 24,
+      "radius": 7,
+      "knockbackResist": 0.6,
+      "where": [
+        "village",
+        "cemetery",
+        "deep"
+      ],
+      "hours": [
+        [
+          1290,
+          1440
+        ],
+        [
+          0,
+          360
+        ]
+      ],
+      "weight": 0.6,
+      "minDistance": 70,
+      "maxNear": 2,
+      "chance": 0.5,
+      "aggro": 7,
+      "attack": {
+        "kind": "grab",
+        "windup": 0.9,
+        "active": 0.3,
+        "recover": 1.2,
+        "range": 22
+      },
+      "grab": {
+        "tick": 1.5,
+        "damage": 1,
+        "mashes": 6,
+        "seconds": 9
+      },
+      "night": {
+        "light": 0.55,
+        "recoil": 0.9,
+        "burn": 2.5,
+        "garlic": true,
+        "crumble": true
+      },
+      "drops": [
+        {
+          "item": "product.bone-dust",
+          "chance": 1,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item": "relic.ring",
+          "chance": 0.04
+        },
+        {
+          "item": "relic.coin",
+          "chance": 0.05
+        }
+      ],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "glide-right",
+        "windup": "attack-right",
+        "attack": "attack-right",
+        "hold": "attack-right",
+        "recoil": "recoil",
+        "hit": "hit",
+        "dead": "dust",
+        "dust": "dust"
+      }
+    },
+    {
+      "id": "enemy.pricolici",
+      "sprite": "enemy/pricolici",
+      "hp": 18,
+      "damage": 3,
+      "speed": 80,
+      "radius": 10,
+      "knockbackResist": 0.5,
+      "where": [
+        "deep"
+      ],
+      "hours": [
+        [
+          1290,
+          1440
+        ],
+        [
+          0,
+          360
+        ]
+      ],
+      "weight": 0.8,
+      "minDistance": 90,
+      "maxNear": 1,
+      "chance": 0.35,
+      "aggro": 9,
+      "attack": {
+        "kind": "charge",
+        "windup": 1.2,
+        "active": 0.5,
+        "recover": 1.0,
+        "range": 120,
+        "speed": 250
+      },
+      "night": {
+        "flee": true,
+        "moon": [
+          "full"
+        ]
+      },
+      "drops": [
+        {
+          "item": "product.black-pelt",
+          "chance": 1
+        },
+        {
+          "item": "pickup.heart",
+          "chance": 0.5
+        }
+      ],
+      "rows": {
+        "idle": "idle-right",
+        "walk": "prowl-right",
+        "flee": "prowl-right",
+        "windup": "idle-right",
+        "attack": "lunge-right",
+        "hit": "hit",
+        "dead": "dead"
+      }
+    },
+    {
+      "id": "enemy.bat",
+      "sprite": "enemy/bat",
+      "hp": 2,
+      "damage": 1,
+      "speed": 64,
+      "radius": 5,
+      "flies": true,
+      "weight": 0,
+      "aggro": 10,
+      "attack": {
+        "kind": "sting",
+        "windup": 0.45,
+        "active": 0.25,
+        "recover": 0.8,
+        "range": 16,
+        "speed": 150
+      },
+      "drops": [
+        {
+          "item": "product.bat-wing",
+          "chance": 0.5
+        },
+        {
+          "item": "pickup.heart",
+          "chance": 0.15
+        }
+      ],
+      "rows": {
+        "idle": "fly",
+        "walk": "fly",
+        "windup": "fly",
+        "attack": "dive",
+        "hit": "hit",
+        "dead": "dead",
+        "sleep": "sleep"
+      },
+      "flock": {
+        "wake": 3.5,
+        "light": 0.4,
+        "scatter": 1.1,
+        "cooldown": 3.5,
+        "jitter": 38
+      }
+    },
+    {
+      "id": "enemy.strigoi-mayor",
+      "sprite": "enemy/strigoi-mayor",
+      "hp": 36,
+      "damage": 2,
+      "speed": 30,
+      "radius": 10,
+      "knockbackResist": 1,
+      "where": [],
+      "hours": [
+        [
+          1260,
+          1440
+        ],
+        [
+          0,
+          360
+        ]
+      ],
+      "weight": 0,
+      "aggro": 7,
+      "attack": {
+        "kind": "charge",
+        "windup": 0.9,
+        "active": 0.7,
+        "recover": 0.6,
+        "range": 110,
+        "speed": 170
+      },
+      "attacks": [
+        {
+          "kind": "strike",
+          "windup": 0.6,
+          "active": 0.25,
+          "recover": 0.5,
+          "range": 26,
+          "damage": 2,
+          "rows": {
+            "windup": "call",
+            "attack": "lunge-right"
+          }
+        }
+      ],
+      "boss": {
+        "place": "site.belfry",
+        "arena": 10,
+        "series": [
+          2,
+          3
+        ],
+        "tired": 3,
+        "guard": 0.35,
+        "reward": [
+          {
+            "item": "item.belltower-key",
+            "count": 1
+          },
+          {
+            "item": "page.mayor",
+            "count": 1
+          }
+        ],
+        "money": 600,
+        "music": "music_boss_strigoi",
+        "lightOnly": 0.3,
+        "lamps": {
+          "object": "object.belfry-lamp",
+          "lit": "object.belfry-lamp-lit",
+          "count": 4,
+          "radius": 5,
+          "cost": [
+            {
+              "item": "item.candle",
+              "count": 1
+            }
+          ],
+          "snuff": [
+            14,
+            22
+          ]
+        },
+        "mist": {
+          "seconds": 2.2
+        },
+        "call": {
+          "enemy": "enemy.bat",
+          "count": 3,
+          "chance": 0.5,
+          "seconds": 1.2
+        },
+        "fade": 3
+      },
+      "drops": [
+        {
+          "item": "product.bone-dust",
+          "chance": 1,
+          "min": 3,
+          "max": 4
+        }
+      ],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "glide-right",
+        "windup": "lunge-right",
+        "attack": "lunge-right",
+        "hit": "hit",
+        "tired": "tired",
+        "calm": "calm",
+        "dead": "fade",
+        "mist": "mist",
+        "call": "call"
+      }
+    },
+    {
+      "id": "enemy.muma-padurii",
+      "sprite": "enemy/muma-padurii",
+      "hp": 150,
+      "damage": 2,
+      "speed": 30,
+      "radius": 11,
+      "knockbackResist": 1,
+      "where": [],
+      "hours": [],
+      "weight": 0,
+      "aggro": 8,
+      "attack": {
+        "kind": "roots",
+        "pattern": "line",
+        "count": 7,
+        "spacing": 18,
+        "burst": 11,
+        "windup": 1.1,
+        "active": 0.55,
+        "recover": 0.7,
+        "range": 150,
+        "damage": 2,
+        "rows": {
+          "windup": "roots",
+          "attack": "roots"
+        }
+      },
+      "attacks": [
+        {
+          "kind": "roots",
+          "pattern": "ring",
+          "count": 7,
+          "spacing": 22,
+          "burst": 12,
+          "windup": 1.15,
+          "active": 0.55,
+          "recover": 0.7,
+          "range": 120,
+          "damage": 2,
+          "rows": {
+            "windup": "roots",
+            "attack": "roots"
+          }
+        }
+      ],
+      "boss": {
+        "place": "site.stone-ring",
+        "arena": 11,
+        "series": [
+          2,
+          3
+        ],
+        "tired": 3,
+        "guard": 0.2,
+        "reward": [
+          {
+            "item": "page.muma",
+            "count": 1
+          }
+        ],
+        "money": 800,
+        "music": "music_boss_muma",
+        "fade": 5,
+        "phases": [
+          {
+            "below": 0.66,
+            "transition": 1.6,
+            "call": {
+              "enemy": "enemy.wolf",
+              "count": 2,
+              "chance": 0.6,
+              "seconds": 1.4,
+              "also": [
+                {
+                  "enemy": "enemy.spiridus",
+                  "count": 1
+                }
+              ]
+            }
+          },
+          {
+            "below": 0.33,
+            "transition": 2.4,
+            "sprite": "enemy/muma-giant",
+            "radius": 18,
+            "speed": 24,
+            "series": [
+              3,
+              4
+            ],
+            "tired": 3.4,
+            "rows": {
+              "idle": "idle",
+              "walk": "step",
+              "windup": "sweep",
+              "attack": "sweep",
+              "hit": "hit",
+              "tired": "idle",
+              "call": "idle"
+            },
+            "attack": {
+              "kind": "swipe",
+              "windup": 0.9,
+              "active": 0.3,
+              "recover": 0.6,
+              "range": 44,
+              "damage": 3,
+              "rows": {
+                "windup": "sweep",
+                "attack": "sweep"
+              }
+            },
+            "attacks": [
+              {
+                "kind": "slam",
+                "windup": 1.2,
+                "active": 0.3,
+                "recover": 0.8,
+                "range": 50,
+                "damage": 4,
+                "rows": {
+                  "windup": "slam",
+                  "attack": "slam"
+                }
+              },
+              {
+                "kind": "roots",
+                "pattern": "line",
+                "count": 8,
+                "spacing": 18,
+                "burst": 11,
+                "windup": 1.0,
+                "active": 0.5,
+                "recover": 0.6,
+                "range": 160,
+                "damage": 2,
+                "rows": {
+                  "windup": "slam",
+                  "attack": "slam"
+                }
+              }
+            ],
+            "music": "music_boss_muma_giant"
+          }
+        ],
+        "peace": {
+          "sprite": "enemy/muma-peace",
+          "kneel": 2.4,
+          "walk": 18
+        }
+      },
+      "drops": [],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "walk-right",
+        "windup": "roots",
+        "attack": "roots",
+        "hit": "hit",
+        "tired": "tired",
+        "calm": "idle-down",
+        "call": "call"
+      }
+    },
+    {
+      "id": "enemy.spider",
+      "sprite": "enemy/spider",
+      "hp": 6,
+      "damage": 1,
+      "poison": 3,
+      "speed": 36,
+      "radius": 8,
+      "where": [],
+      "hours": [],
+      "weight": 0,
+      "aggro": 5,
+      "attack": {
+        "kind": "sting",
+        "windup": 0.55,
+        "active": 0.22,
+        "recover": 0.8,
+        "range": 24,
+        "speed": 150,
+        "rows": {
+          "windup": "rear-right",
+          "attack": "lunge-right"
+        }
+      },
+      "attacks": [
+        {
+          "kind": "spit",
+          "windup": 0.6,
+          "active": 0.35,
+          "recover": 0.9,
+          "range": 72,
+          "slow": {
+            "multiplier": 0.5,
+            "seconds": 3
+          },
+          "rows": {
+            "windup": "spit-right",
+            "attack": "spit-right"
+          }
+        }
+      ],
+      "night": {
+        "light": 0.5,
+        "recoil": 0.9
+      },
+      "drops": [
+        {
+          "item": "product.spider-silk",
+          "chance": 0.8,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item": "pickup.heart",
+          "chance": 0.12
+        }
+      ],
+      "rows": {
+        "idle": "idle-right",
+        "walk": "walk-right",
+        "windup": "rear-right",
+        "attack": "lunge-right",
+        "hit": "hit",
+        "dead": "dead",
+        "recoil": "rear-right"
+      }
+    },
+    {
+      "id": "enemy.valva-bailor",
+      "sprite": "enemy/valva",
+      "hp": 120,
+      "damage": 2,
+      "speed": 28,
+      "radius": 10,
+      "knockbackResist": 1,
+      "where": [],
+      "hours": [],
+      "weight": 0,
+      "aggro": 8,
+      "attack": {
+        "kind": "dust",
+        "windup": 0.8,
+        "active": 0.5,
+        "recover": 0.6,
+        "range": 60,
+        "blind": 4,
+        "rows": {
+          "windup": "dust-right",
+          "attack": "dust-right"
+        }
+      },
+      "attacks": [
+        {
+          "kind": "rocks",
+          "windup": 0.9,
+          "active": 0.4,
+          "recover": 0.7,
+          "range": 130,
+          "count": 4,
+          "delay": 1.3,
+          "area": 14,
+          "damage": 2,
+          "rows": {
+            "windup": "rocks",
+            "attack": "rocks"
+          }
+        }
+      ],
+      "boss": {
+        "place": "site.valva",
+        "arena": 9,
+        "series": [
+          3,
+          4
+        ],
+        "tired": 2.4,
+        "guard": 0.25,
+        "reward": [
+          {
+            "item": "item.moonstone",
+            "count": 1
+          },
+          {
+            "item": "item.gold-nugget",
+            "count": 5
+          },
+          {
+            "item": "page.valva",
+            "count": 1
+          }
+        ],
+        "music": "music_boss_valva",
+        "mist": {
+          "seconds": 1.8,
+          "water": true,
+          "exposed": 1.6
+        },
+        "forms": [
+          {
+            "hp": 0.5,
+            "sprite": "enemy/valva-toad",
+            "change": 1.2,
+            "speed": 40,
+            "radius": 16,
+            "attack": {
+              "kind": "slam",
+              "windup": 0.7,
+              "active": 0.55,
+              "recover": 0.8,
+              "range": 90,
+              "speed": 170,
+              "area": 26,
+              "damage": 3
+            },
+            "attacks": [
+              {
+                "kind": "rocks",
+                "windup": 0.9,
+                "active": 0.4,
+                "recover": 0.7,
+                "range": 130,
+                "count": 4,
+                "delay": 1.3,
+                "area": 14,
+                "damage": 2,
+                "rows": {
+                  "windup": "rocks",
+                  "attack": "rocks"
+                }
+              }
+            ],
+            "rows": {
+              "idle": "idle-right",
+              "walk": "hop-right",
+              "windup": "idle-right",
+              "attack": "hop-right",
+              "recover": "slam-right",
+              "hit": "hit"
+            }
+          }
+        ],
+        "fade": 3
+      },
+      "drops": [
+        {
+          "item": "product.stone-heart",
+          "chance": 1
+        }
+      ],
+      "rows": {
+        "idle": "idle-down",
+        "walk": "walk-right",
+        "windup": "dust-right",
+        "attack": "dust-right",
+        "hit": "hit",
+        "tired": "tired",
+        "calm": "calm",
+        "dead": "fade",
+        "mist": "change",
+        "change": "change"
+      }
     }
   ],
   "nests": [
@@ -469,6 +1129,48 @@
         "deep"
       ],
       "perMap": 14
+    }
+  ],
+  "lairs": [
+    {
+      "map": "map.cave-deep",
+      "zone": "roost",
+      "enemy": "enemy.bat",
+      "count": [
+        3,
+        6
+      ],
+      "trigger": 13
+    },
+    {
+      "map": "map.cave-deep",
+      "zone": "spider-den",
+      "enemy": "enemy.spider",
+      "count": [
+        2,
+        3
+      ],
+      "trigger": 10
+    },
+    {
+      "map": "map.cave-deep",
+      "zone": "spider-way",
+      "enemy": "enemy.spider",
+      "count": [
+        1,
+        2
+      ],
+      "trigger": 9
+    },
+    {
+      "map": "map.cave",
+      "zone": "bats",
+      "enemy": "enemy.bat",
+      "count": [
+        3,
+        4
+      ],
+      "trigger": 10
     }
   ]
 }

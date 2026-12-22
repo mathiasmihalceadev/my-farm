@@ -61,7 +61,7 @@ export function createSpotsSystem(): System {
   function groundOf(shape: RegionShape, x: number, y: number): Set<Ground> {
     const out = new Set<Ground>();
     const zone = shape.zone(x, y);
-    if (zone && zone !== 'swamp') out.add(zone);
+    if (zone && zone !== 'swamp' && zone !== 'village' && zone !== 'cemetery' && zone !== 'old') out.add(zone);
     // (a zone is only found on plain ground, so east-bank and beyond-swamp checks are needed only there)
     if (zone && shape.eastOfStream(x, y)) for (const g of ['eastBank', 'beyondSwamp'] as const) if (spotFits(shape, g, x, y)) out.add(g);
     return out;
@@ -109,6 +109,8 @@ export function createSpotsSystem(): System {
         const ok = tries.filter(
           (p) =>
             Math.hypot(p.x - entry.x, p.y - entry.y) >= d.awayFromEntry &&
+            !shape.nearVillage(p.x, p.y, 2) &&
+            !shape.nearOldForest(p.x, p.y, 2) &&
             places.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= d.awayFromPlaces),
         );
         // the ground of each try, worked out once (zones cost noise lookups)

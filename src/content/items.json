@@ -1256,6 +1256,187 @@
       "energy": 70,
       "health": 6,
       "sellPrice": 150
+    },
+    {
+      "id": "item.swamp-key",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.teacher",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.smith",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.widow",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.child",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.miller",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.shepherd",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "letter.bride",
+      "category": "letter",
+      "maxStack": 1
+    },
+    {
+      "id": "item.rag-doll",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.towel-embroidered",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.flute",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "page.swamp-key",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.village-night",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.mayor",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "tool.lantern",
+      "category": "gear",
+      "maxStack": 1,
+      "sellPrice": 120,
+      "light": {
+        "radius": 4,
+        "level": 0.45
+      }
+    },
+    {
+      "id": "gear.lantern-blessed",
+      "category": "gear",
+      "maxStack": 1,
+      "light": {
+        "radius": 4.5,
+        "level": 0.6,
+        "blessed": true
+      }
+    },
+    {
+      "id": "item.garlic-braid",
+      "category": "food",
+      "energy": 15,
+      "sellPrice": 220
+    },
+    {
+      "id": "product.bone-dust",
+      "category": "product",
+      "sellPrice": 45
+    },
+    {
+      "id": "product.black-pelt",
+      "category": "product",
+      "sellPrice": 420
+    },
+    {
+      "id": "item.belltower-key",
+      "category": "material",
+      "maxStack": 1
+    },
+    {
+      "id": "item.moonstone",
+      "category": "relic",
+      "maxStack": 1
+    },
+    {
+      "id": "item.candle-blessed",
+      "category": "gear",
+      "maxStack": 1,
+      "light": {
+        "radius": 3,
+        "level": 0.5,
+        "blessed": true
+      }
+    },
+    {
+      "id": "page.heart-mist",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.heart-bargain",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.muma",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "item.gold-nugget",
+      "category": "material",
+      "sellPrice": 150
+    },
+    {
+      "id": "product.bat-wing",
+      "category": "product",
+      "sellPrice": 18
+    },
+    {
+      "id": "product.spider-silk",
+      "category": "product",
+      "sellPrice": 12
+    },
+    {
+      "id": "product.stone-heart",
+      "category": "relic",
+      "maxStack": 1
+    },
+    {
+      "id": "item.rope",
+      "category": "material",
+      "sellPrice": 45
+    },
+    {
+      "id": "page.deep-cave",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.miners",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.valva",
+      "category": "page",
+      "maxStack": 1
     }
   ]
 }

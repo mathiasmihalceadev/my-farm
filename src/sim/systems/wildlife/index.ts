@@ -155,7 +155,8 @@ export function createWildlifeSystem(): System {
     if (tx < 2 || ty < 2 || tx >= map.width - 2 || ty >= map.height - 2) return;
     if (isBlocked(map, tx, ty) || isWater(map, tx, ty)) return;
     const zone = shape.zone(tx, ty);
-    const fits = about.filter((s) => zone && s.where.includes(zone));
+    // (no game in the village: none of its species lists it)
+    const fits = about.filter((s) => zone && (s.where as readonly string[]).includes(zone));
     if (!fits.length) return;
     let roll = ctx.rng.next() * fits.reduce((n, s) => n + s.weight, 0);
     const s = fits.find((x) => (roll -= x.weight) < 0) ?? fits[fits.length - 1]!;

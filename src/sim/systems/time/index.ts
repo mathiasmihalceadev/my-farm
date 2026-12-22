@@ -1,6 +1,7 @@
 import type { SimContext, System } from '../../core/system';
 import { OK, reject } from '../../core/types';
 import { isPlayerNearZone } from '../player';
+import { MOON_PHASES, moonPhaseOf, type MoonPhase } from './calendar';
 
 export type DayChangeCause = 'sleep' | 'passOut' | 'debug' | 'camp';
 
@@ -13,6 +14,13 @@ export interface TimeState {
   tickProgress: number;
   /** Debug time speed multiplier. */
   timeScale: number;
+  /** v0.4: days the moon's round is moved by (the developer menu's full moon); missing in older saves. */
+  moonShift?: number;
+}
+
+/** Tonight's moon. */
+export function moonPhase(ctx: SimContext): MoonPhase {
+  return moonPhaseOf(ctx.state.time.day, ctx.content.balance.time, ctx.state.time.moonShift ?? 0);
 }
 
 declare module '../../core/types' {
@@ -26,12 +34,15 @@ declare module '../../core/types' {
     debugAdvanceTime: { minutes: number };
     debugNextDay: NoPayload;
     setTimeScale: { scale: number };
+    /** Developer menu and tests: tonight's moon is this phase (the round goes on from it). */
+    debugSetMoon: { phase: string };
   }
   interface EventMap {
     timeTick: { day: number; minute: number };
     dayEnded: { day: number; cause: DayChangeCause };
     dayStarted: { day: number; cause: DayChangeCause };
     timeScaleChanged: { scale: number };
+    moonChanged: { phase: string };
   }
 }
 
@@ -86,6 +97,19 @@ export function createTimeSystem(): System {
         endDay('debug');
         return OK;
       });
+      ctx.commands.register('debugSetMoon', ({ phase }) => {
+        const want = MOON_PHASES.indexOf(phase as MoonPhase);
+        if (want < 0) return reject('unknownPhase');
+        const t = ctx.state.time;
+        const n = cfg().moonDays;
+        for (let shift = 0; shift < n; shift++) {
+          if (moonPhaseOf(t.day, cfg(), shift) !== phase) continue;
+          t.moonShift = shift;
+          ctx.events.emit('moonChanged', { phase });
+          return OK;
+        }
+        return reject('unknownPhase');
+      });
       ctx.commands.register('setTimeScale', ({ scale }) => {
         if (!(scale > 0) || scale > 1000) return reject('invalidScale');
         ctx.state.time.timeScale = scale;
@@ -105,4 +129,4 @@ export function createTimeSystem(): System {
   };
 }
 
-export { calendarOf, formatClock, type CalendarDate } from './calendar';
+export { calendarOf, formatClock, moonPhaseOf, MOON_PHASES, type CalendarDate, type MoonPhase } from './calendar';

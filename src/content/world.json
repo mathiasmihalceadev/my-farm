@@ -19,6 +19,16 @@
         "ambDay": "amb_cave",
         "ambNight": "amb_cave"
       }
+    },
+    {
+      "id": "map.cave-deep",
+      "file": "maps/cave-deep.json",
+      "dark": true,
+      "mood": {
+        "music": "music_cave",
+        "ambDay": "amb_deep_cave",
+        "ambNight": "amb_deep_cave"
+      }
     }
   ],
   "startMap": "map.farm",

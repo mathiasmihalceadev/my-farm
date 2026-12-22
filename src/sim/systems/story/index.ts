@@ -8,8 +8,11 @@ import { OK, reject } from '../../core/types';
  */
 export interface StoryState {
   pages: string[];
+  /** Pages and letters not opened yet. */
   unread: string[];
   bosses: string[];
+  /** Letters of the vanished people found (v0.4 stage 4), in the order found. */
+  letters: string[];
 }
 
 declare module '../../core/types' {
@@ -17,7 +20,7 @@ declare module '../../core/types' {
     story: StoryState;
   }
   interface CommandMap {
-    /** The page was opened in the journal. */
+    /** The page (or letter) was opened in the journal. */
     readPage: { page: string };
     debugGivePage: { page: string };
   }
@@ -26,6 +29,8 @@ declare module '../../core/types' {
     pageFound: { page: string; chapter: string; quiet: boolean };
     /** A chapter's boss was beaten. */
     chapterCompleted: { chapter: string };
+    /** A letter of the vanished people went into the journal. */
+    letterFound: { letter: string; quiet: boolean };
   }
 }
 
@@ -66,6 +71,15 @@ export function createStorySystem(): System {
     return true;
   }
 
+  function addLetter(letter: string, quiet: boolean): boolean {
+    const st = ctx.state.story;
+    if (st.letters.includes(letter) || !ctx.content.story.letters.some((l) => l.id === letter)) return false;
+    st.letters.push(letter);
+    if (!quiet) st.unread.push(letter);
+    ctx.events.emit('letterFound', { letter, quiet });
+    return true;
+  }
+
   /**
    * Pages a save made before the journal existed should already have: the start pages and those
    * from place rewards it collected.
@@ -74,24 +88,31 @@ export function createStorySystem(): System {
     for (const p of ctx.content.story.start) addPage(p, true);
     const visited = ctx.state.places?.visited ?? [];
     for (const place of ctx.content.places.values())
-      if (visited.includes(place.id)) for (const r of place.reward?.items ?? []) if (ctx.content.items.get(r.item)?.category === 'page') addPage(r.item, true);
+      if (visited.includes(place.id))
+        for (const r of place.reward?.items ?? []) {
+          const cat = ctx.content.items.get(r.item)?.category;
+          if (cat === 'page') addPage(r.item, true);
+          else if (cat === 'letter') addLetter(r.item, true);
+        }
   }
 
   return {
     id: 'story',
     init(c) {
       ctx = c;
-      ctx.state.story = { pages: [], unread: [], bosses: [] };
+      ctx.state.story = { pages: [], unread: [], bosses: [], letters: [] };
       // a new game: the first page lies in the house (unread, so the journal calls)
       for (const p of ctx.content.story.start) addPage(p, false);
       ctx.events.on('stateLoaded', catchUp);
       ctx.events.on('pickupCollected', ({ item }) => {
-        if (ctx.content.items.get(item)?.category === 'page') addPage(item, false);
+        const cat = ctx.content.items.get(item)?.category;
+        if (cat === 'page') addPage(item, false);
+        else if (cat === 'letter') addLetter(item, false);
       });
 
       ctx.commands.register('readPage', ({ page }) => {
         const st = ctx.state.story;
-        if (!st.pages.includes(page)) return reject('unknownPage');
+        if (!st.pages.includes(page) && !st.letters.includes(page)) return reject('unknownPage');
         st.unread = st.unread.filter((p) => p !== page);
         return OK;
       });
