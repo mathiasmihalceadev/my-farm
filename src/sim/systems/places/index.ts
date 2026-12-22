@@ -86,6 +86,8 @@ export function createPlacesSystem(): System {
   }
 
   /** Finds a spot of the place's kind, clears what grows there and sets the place up. */
+  const shapes = new Map<string, RegionShape>();
+
   function setUp(p: PlaceDef): void {
     if (!p.spot || ctx.state.places.at[p.id] || !ctx.maps.has(p.map)) return;
     // a place already repaired (on a map made anew) comes back repaired
@@ -94,7 +96,10 @@ export function createPlacesSystem(): System {
     const biome = region && ctx.content.biomes.get(region.biome);
     if (!region || !biome) return;
     const map = ctx.maps.get(p.map);
-    const shape = new RegionShape(region, biome, ctx.state.seed);
+    // one shape per map and seed: it remembers what it worked out (the swamp) for the next place
+    const sk = `${p.map}:${ctx.state.seed}`;
+    const shape = shapes.get(sk) ?? new RegionShape(region, biome, ctx.state.seed);
+    shapes.set(sk, shape);
     const def = ctx.content.objects.get(p.object)!;
     const wt = Math.max(1, Math.ceil(def.collision.w / TILE));
     const ht = Math.max(1, Math.ceil(def.collision.h / TILE));
@@ -146,6 +151,8 @@ export function createPlacesSystem(): System {
     const map = ctx.maps.get(mapId);
     const cx = around.x / TILE;
     const cy = around.y / TILE - 0.5;
+    const small: number[] = [];
+    const tiles: TilePos[] = [];
     for (let y = Math.floor(cy - radius - 2); y <= Math.ceil(cy + radius + 2); y++)
       for (let x = Math.floor(cx - radius - 2); x <= Math.ceil(cx + radius + 2); x++) {
         if (x < 1 || y < 1 || x >= map.width - 1 || y >= map.height - 1) continue;
@@ -157,11 +164,13 @@ export function createPlacesSystem(): System {
         const there = objectAt(ctx, mapId, { x, y });
         if (there) {
           if ((ctx.content.objects.get(there.type)?.collision.w ?? 0) > 0) continue;
-          removeObject(ctx, mapId, there.id);
+          small.push(there.id);
         }
-        if (map.blocked[i]) continue;
-        addObject(ctx, mapId, type, { x, y });
+        if (!map.blocked[i]) tiles.push({ x, y });
       }
+    // the small things go first (one rebuild for all), then the barrier takes their tiles
+    removeObjects(ctx, mapId, new Set(small));
+    for (const t of tiles) addObject(ctx, mapId, type, t);
   }
 
   function fits(shape: RegionShape, map: GameMap, where: string, x: number, y: number, wt: number, ht: number, water: (x: number, y: number) => boolean): boolean {

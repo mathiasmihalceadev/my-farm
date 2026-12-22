@@ -170,8 +170,9 @@ export class JournalView implements Panel {
     const key = def && textureKey.sprite(`journal/${def.sketch}`);
     if (key && s.textures.exists(key)) {
       // drawn at the screen's own pixels: fine ink lines, and room for the words below
-      this.page.add(s.add.image(cx, top, key).setOrigin(0.5, 0));
-      top += 42;
+      const img = s.add.image(cx, top, key).setOrigin(0.5, 0);
+      this.page.add(img);
+      top += img.height + 2;
     }
     const words = this.kit.text(this.px(RIGHT.x) + 4, top, this.i18n.t(`journal.page.${this.short(this.chosen)}.text` as I18nKey), 6, INK);
     words.setWordWrapWidth(RIGHT.w * SCALE - 8).setLineSpacing(1);

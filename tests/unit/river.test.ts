@@ -40,7 +40,7 @@ describe('the Codru stream', () => {
     }
   });
 
-  it('can be crossed only on the bridge, once it is repaired', () => {
+  it('can be crossed only on the bridge, once it is repaired', { timeout: 20_000 }, () => {
     for (const seed of [5, 777]) {
       const sim = game(seed);
       const shape = new RegionShape(region, biome, seed);

@@ -154,8 +154,22 @@ public/assets/
 
 ## The story and the zones (v0.4 stage 2)
 
-PLACEHOLDERS until Gemini sheets 19–23 (see the "Prompturi Gemini – v0.4" doc); each carries the magenta
-marker and is listed in `public/assets/placeholders.json`.
+From Gemini sheets 19–23 (`tools/art/gemini/import_v04_story.py`; the placeholders it replaced came from
+`tools/art/make_v04_stage2_placeholders.py`, which now leaves real art alone).
+
+- `sprites/enemy/old-bear` rows: `idle-*`, `walk-*`, `charge-right/down`, `rear-right/down`,
+  `swipe-right/down`, `roar-right/down`, `tired-right/down`, `hit-right/down`, `calm`. An enemy's side row
+  (`<row>-right`) turns to `<row>-down` / `<row>-up` when the sheet has it and the enemy goes mostly
+  up or down.
+- Farmer rows `bow-down/up/right`, `sneak-down/up/right` (sneaking is for hunting, stage 3).
+- `sprites/swamp/`: `willow-dead`, `alder-black` (64×80), `cattail-clump` (16×32), `tussock`, `duckweed`
+  (16×16), `log-rotten` (32×16) in the swamp; `watchtower-drowned` (48×96), `hermit-hut` (64×64),
+  boardwalks and stepping stones, tracks, claw marks kept for later stages.
+- `sprites/barriers/`: `boulder`, `rubble`, `gate-locked`, `gate-open`, `fence-broken` (later stages);
+  `sprites/places/house-abandoned-night`, `cart-overturned`, `bundle`.
+- `sprites/journal/`: also `tower`, `belltower`, `cave`, `tracks` for pages to come; `page-ground`, `page-thorn`.
+- The swamp water is laid out from the sheet's colours (its textures had rings and mud borders that
+  would repeat tile by tile); the mud is the sheet's, darker.
 
 - `sprites/enemy/old-bear.png` + `.json`: 64×48 frames; rows `idle-down`, `idle-up`, `walk-right`,
   `charge-right`, `angry-right`, `rear-right`, `swipe-right`, `tired-right`, `hit`, `calm` (sheet 19).

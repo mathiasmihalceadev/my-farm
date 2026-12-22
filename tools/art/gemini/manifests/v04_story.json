@@ -1,0 +1,615 @@
+[
+ {
+  "file": "sprites/farmer.png",
+  "kind": "sheet",
+  "size": [
+   32,
+   32
+  ],
+  "rows": [
+   "walk-down",
+   "walk-up",
+   "walk-right",
+   "hoe-down",
+   "hoe-up",
+   "hoe-right",
+   "axe-down",
+   "axe-up",
+   "axe-right",
+   "pickaxe-down",
+   "pickaxe-up",
+   "pickaxe-right",
+   "water-down",
+   "water-up",
+   "water-right",
+   "scythe-down",
+   "scythe-up",
+   "scythe-right",
+   "harvest",
+   "eat",
+   "sleep",
+   "walk-downright",
+   "walk-upright",
+   "sword-down",
+   "sword-up",
+   "sword-right",
+   "club-down",
+   "club-up",
+   "club-right",
+   "roll-down",
+   "roll-up",
+   "roll-right",
+   "sling-down",
+   "sling-up",
+   "sling-right",
+   "hurt",
+   "swordc-down",
+   "swordc-up",
+   "swordc-right",
+   "bow-down",
+   "bow-up",
+   "bow-right",
+   "sneak-down",
+   "sneak-up",
+   "sneak-right"
+  ],
+  "source": "v04_22_farmer_bow.png",
+  "notes": "bow rows at scale 0.0928, sneak rows at 0.1044; bow-right#1: bow shortened by 0 rows/3 cols; sneak-right#0: bow shortened by 0 rows/2 cols; sneak-right#2: bow shortened by 0 rows/1 cols"
+ },
+ {
+  "file": "sprites/enemy/old-bear.png",
+  "kind": "sheet",
+  "size": [
+   256,
+   912
+  ],
+  "source": "v04_19_bear.png",
+  "notes": "scale 0.2222, 64x48 frames"
+ },
+ {
+  "file": "sprites/places/bear-den.png",
+  "kind": "sprite",
+  "size": [
+   80,
+   64
+  ],
+  "source": "v04_19_bear.png (0,2112)",
+  "notes": "dome cut, scale 0.1806"
+ },
+ {
+  "file": "sprites/swamp/claw-marks.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_19_bear.png (497,2145)",
+  "notes": "scale 0.1368"
+ },
+ {
+  "file": "items/product.bear-claw.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_19_bear.png (638,2155)",
+  "notes": "scale 0.1414, colours hybrid"
+ },
+ {
+  "file": "items/product.bear-fur.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_19_bear.png (761,2172)",
+  "notes": "scale 0.1414, colours hybrid"
+ },
+ {
+  "file": "sprites/codru/thorn-hedge.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_21_barriers.png (0,237)",
+  "notes": "scale 0.1250, middle 16 px"
+ },
+ {
+  "file": "sprites/codru/thorn-cut.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_21_barriers.png (357,312)",
+  "notes": "middle 16 px"
+ },
+ {
+  "file": "sprites/barriers/boulder.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v04_21_barriers.png (761,202)",
+  "notes": "scale 0.1139"
+ },
+ {
+  "file": "sprites/barriers/rubble.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   16
+  ],
+  "source": "v04_21_barriers.png (1120,262)",
+  "notes": "scale 0.0879"
+ },
+ {
+  "file": "sprites/barriers/gate-locked.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   48
+  ],
+  "source": "v04_21_barriers.png (1505,85)",
+  "notes": "scale 0.1333"
+ },
+ {
+  "file": "sprites/barriers/gate-open.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   48
+  ],
+  "source": "v04_21_barriers.png (2056,85)",
+  "notes": "scale 0.1330"
+ },
+ {
+  "file": "sprites/places/house-abandoned.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   64
+  ],
+  "source": "v04_21_barriers.png (30,533)",
+  "notes": "scale 0.1194"
+ },
+ {
+  "file": "sprites/places/house-abandoned-night.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   64
+  ],
+  "source": "v04_21_barriers.png (635,532)",
+  "notes": "scale 0.1212"
+ },
+ {
+  "file": "sprites/places/shed-ruin.png",
+  "kind": "sprite",
+  "size": [
+   48,
+   48
+  ],
+  "source": "v04_21_barriers.png (1243,704)",
+  "notes": "scale 0.1224"
+ },
+ {
+  "file": "sprites/places/cart-overturned.png",
+  "kind": "sprite",
+  "size": [
+   48,
+   32
+  ],
+  "source": "v04_21_barriers.png (1729,777)",
+  "notes": "scale 0.1159"
+ },
+ {
+  "file": "sprites/barriers/fence-broken.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_21_barriers.png (2212,881)",
+  "notes": "scale 0.0502"
+ },
+ {
+  "file": "sprites/places/hollow-tree.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   48
+  ],
+  "source": "v04_21_barriers.png (38,1108)",
+  "notes": "scale 0.1168"
+ },
+ {
+  "file": "sprites/places/stone-pile.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v04_21_barriers.png (400,1242)",
+  "notes": "scale 0.1151"
+ },
+ {
+  "file": "sprites/swamp/tracks-hoof.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_21_barriers.png (757,1239)",
+  "notes": "scale 0.0958"
+ },
+ {
+  "file": "sprites/swamp/tracks-paw.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_21_barriers.png (1040,1239)",
+  "notes": "scale 0.0958"
+ },
+ {
+  "file": "sprites/places/camp-cold.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v04_21_barriers.png (1296,1207)",
+  "notes": "scale 0.0982"
+ },
+ {
+  "file": "sprites/places/bundle.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_21_barriers.png (1714,1265)",
+  "notes": "scale 0.1194"
+ },
+ {
+  "file": "items/page.leaving.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_23_journal.png (1058,68)",
+  "notes": "scale 0.0667, colours hybrid"
+ },
+ {
+  "file": "items/page.stana.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_23_journal.png",
+  "notes": "the same torn page as page.leaving"
+ },
+ {
+  "file": "items/page.oak.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_23_journal.png",
+  "notes": "the same torn page as page.leaving"
+ },
+ {
+  "file": "items/page.east-house.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_23_journal.png",
+  "notes": "the same torn page as page.leaving"
+ },
+ {
+  "file": "items/page.lost.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_23_journal.png",
+  "notes": "the same torn page as page.leaving"
+ },
+ {
+  "file": "items/page.bear.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_23_journal.png",
+  "notes": "the same torn page as page.leaving"
+ },
+ {
+  "file": "sprites/journal/page-ground.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_23_journal.png (1309,110)",
+  "notes": "scale 0.0734"
+ },
+ {
+  "file": "sprites/journal/page-thorn.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_23_journal.png (1568,63)",
+  "notes": "scale 0.0724"
+ },
+ {
+  "file": "sprites/journal/house.png",
+  "kind": "sprite",
+  "size": [
+   84,
+   56
+  ],
+  "source": "v04_23_journal.png (521,379)",
+  "notes": "ink at scale 0.1803"
+ },
+ {
+  "file": "sprites/journal/stana.png",
+  "kind": "sprite",
+  "size": [
+   84,
+   56
+  ],
+  "source": "v04_23_journal.png (1052,359)",
+  "notes": "ink at scale 0.1728"
+ },
+ {
+  "file": "sprites/journal/bridge.png",
+  "kind": "sprite",
+  "size": [
+   84,
+   56
+  ],
+  "source": "v04_23_journal.png (1583,360)",
+  "notes": "ink at scale 0.1734"
+ },
+ {
+  "file": "sprites/journal/bear.png",
+  "kind": "sprite",
+  "size": [
+   84,
+   56
+  ],
+  "source": "v04_23_journal.png (345,732)",
+  "notes": "ink at scale 0.1795"
+ },
+ {
+  "file": "sprites/journal/tower.png",
+  "kind": "sprite",
+  "size": [
+   84,
+   56
+  ],
+  "source": "v04_23_journal.png (788,738)",
+  "notes": "ink at scale 0.1801"
+ },
+ {
+  "file": "sprites/journal/belltower.png",
+  "kind": "sprite",
+  "size": [
+   84,
+   56
+  ],
+  "source": "v04_23_journal.png (1322,754)",
+  "notes": "ink at scale 0.1818"
+ },
+ {
+  "file": "sprites/journal/cave.png",
+  "kind": "sprite",
+  "size": [
+   84,
+   56
+  ],
+  "source": "v04_23_journal.png (1851,723)",
+  "notes": "ink at scale 0.1739"
+ },
+ {
+  "file": "sprites/journal/iele.png",
+  "kind": "sprite",
+  "size": [
+   84,
+   56
+  ],
+  "source": "v04_23_journal.png (521,1083)",
+  "notes": "ink at scale 0.1745"
+ },
+ {
+  "file": "sprites/journal/map.png",
+  "kind": "sprite",
+  "size": [
+   84,
+   56
+  ],
+  "source": "v04_23_journal.png (1050,1083)",
+  "notes": "ink at scale 0.1761"
+ },
+ {
+  "file": "sprites/journal/tracks.png",
+  "kind": "sprite",
+  "size": [
+   84,
+   56
+  ],
+  "source": "v04_23_journal.png (1580,1080)",
+  "notes": "ink at scale 0.1739"
+ },
+ {
+  "file": "tilesets/ground.png",
+  "kind": "tiles",
+  "source": "v04_20_swamp.png",
+  "notes": "swamp-0..15, mud, mud-2 replaced"
+ },
+ {
+  "file": "sprites/swamp/boardwalk-lr.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_20_swamp.png (682,275)",
+  "notes": "scale 0.0914"
+ },
+ {
+  "file": "sprites/swamp/boardwalk-ud-src.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_20_swamp.png (1026,275)",
+  "notes": "scale 0.0914"
+ },
+ {
+  "file": "sprites/swamp/boardwalk-broken.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_20_swamp.png (1370,275)",
+  "notes": "scale 0.0914"
+ },
+ {
+  "file": "sprites/swamp/stepping-stones.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_20_swamp.png (1712,274)",
+  "notes": "scale 0.0909"
+ },
+ {
+  "file": "sprites/swamp/boardwalk-ud.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_20_swamp.png",
+  "notes": "the left-right planks turned"
+ },
+ {
+  "file": "sprites/swamp/cattail-clump.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   32
+  ],
+  "source": "v04_20_swamp.png (688,494)",
+  "notes": "scale 0.0988"
+ },
+ {
+  "file": "sprites/swamp/tussock.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_20_swamp.png (1031,555)",
+  "notes": "scale 0.0941"
+ },
+ {
+  "file": "sprites/swamp/duckweed.png",
+  "kind": "sprite",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_20_swamp.png (1380,594)",
+  "notes": "scale 0.0958"
+ },
+ {
+  "file": "sprites/swamp/log-rotten.png",
+  "kind": "sprite",
+  "size": [
+   32,
+   16
+  ],
+  "source": "v04_20_swamp.png (1690,572)",
+  "notes": "scale 0.1000"
+ },
+ {
+  "file": "sprites/swamp/willow-dead.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   80
+  ],
+  "source": "v04_20_swamp.png (315,780)",
+  "notes": "scale 0.1739"
+ },
+ {
+  "file": "sprites/swamp/alder-black.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   80
+  ],
+  "source": "v04_20_swamp.png (839,756)",
+  "notes": "scale 0.1717"
+ },
+ {
+  "file": "sprites/swamp/watchtower-drowned.png",
+  "kind": "sprite",
+  "size": [
+   48,
+   96
+  ],
+  "source": "v04_20_swamp.png (1369,744)",
+  "notes": "scale 0.1667"
+ },
+ {
+  "file": "sprites/swamp/hermit-hut.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   64
+  ],
+  "source": "v04_20_swamp.png (1800,818)",
+  "notes": "scale 0.1404"
+ },
+ {
+  "file": "items/gear.swamp-boots.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_20_swamp.png (1032,1258)",
+  "notes": "scale 0.0833, colours hybrid"
+ },
+ {
+  "file": "items/item.swamp-key.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_20_swamp.png (1377,1258)",
+  "notes": "scale 0.0833, colours hybrid"
+ }
+]

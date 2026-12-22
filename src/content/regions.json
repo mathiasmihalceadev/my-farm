@@ -145,11 +145,11 @@
             "keep": 0.16,
             "types": [
               [
-                "object.tree-willow",
+                "object.willow-dead",
                 3
               ],
               [
-                "object.tree-dead",
+                "object.alder-black",
                 3
               ]
             ]
@@ -158,33 +158,38 @@
       },
       "scatter": [
         {
-          "object": "object.cattail",
+          "object": "object.duckweed",
           "density": 0.05,
           "where": "swamp"
         },
         {
           "object": "object.lily",
-          "density": 0.03,
+          "density": 0.025,
           "where": "swamp"
         },
         {
-          "object": "object.reeds",
+          "object": "object.tussock",
           "density": 0.04,
           "where": "swamp"
         },
         {
-          "object": "object.log-floating",
+          "object": "object.cattail-clump",
+          "density": 0.035,
+          "where": "swamp"
+        },
+        {
+          "object": "object.log-rotten",
           "density": 0.006,
           "where": "swamp"
         },
         {
           "object": "object.reeds",
-          "density": 0.06,
+          "density": 0.05,
           "where": "mud"
         },
         {
-          "object": "object.cattail-big",
-          "density": 0.02,
+          "object": "object.cattail-clump",
+          "density": 0.03,
           "where": "mud"
         },
         {
