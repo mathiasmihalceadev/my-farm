@@ -244,10 +244,6 @@ export class OldForestLayout {
     out.push({ type: o.cauldron, x: cauldron.x, y: cauldron.y });
     reserve({ x: cauldron.x - 1, y: cauldron.y - 2, w: 3, h: 4 });
 
-    // the mist: a bank every other tile of the band
-    for (let y = this.y0; y < this.y0 + this.h; y++)
-      for (let x = this.x0; x < this.x0 + this.w; x++) if ((x + y) % 2 === 0 && y % 2 === 0 && this.inMist(x, y)) out.push({ type: o.mist, x, y });
-
     // giant trees, one candidate per cell of twice the usual size; then the old trees between them
     const big = o.cell * 2;
     for (let gy = this.y0; gy < this.y0 + this.h; gy += big)

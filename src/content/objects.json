@@ -3648,21 +3648,6 @@
       }
     },
     {
-      "id": "object.mist-bank",
-      "sprite": "oldforest/mist-bank",
-      "size": [
-        32,
-        32
-      ],
-      "collision": {
-        "x": -8,
-        "y": -16,
-        "w": 16,
-        "h": 16
-      },
-      "solid": false
-    },
-    {
       "id": "object.iele-ring",
       "sprite": "places/iele-ring",
       "size": [

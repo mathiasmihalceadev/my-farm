@@ -321,7 +321,7 @@ export function loadContent(raw: RawContent = bundledContent): Content {
     // the old Codru's own objects (v0.4 stage 6)
     const of = b.oldForest?.objects;
     if (of) {
-      for (const o of [of.mist, of.cauldron, ...of.giants.map(([g]) => g), ...of.trees.map(([t]) => t), ...of.scatter.map((x) => x.object)]) needObject('regions.json', o);
+      for (const o of [of.cauldron, ...of.giants.map(([g]) => g), ...of.trees.map(([t]) => t), ...of.scatter.map((x) => x.object)]) needObject('regions.json', o);
     }
     // the village's own objects (v0.4 stage 4)
     for (const v of Object.values(b.village?.objects ?? {})) {

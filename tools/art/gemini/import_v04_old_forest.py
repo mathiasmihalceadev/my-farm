@@ -12,7 +12,6 @@ Writes (public/assets/):
   sprites/oldforest/stone-ring.png (64x48)                                               fix sheet
   tilesets/ground.png tiles oldforest-moss, oldforest-moss-2, oldforest-leaves          row 4
   sprites/people/villagers-mist.png (64x32), sprites/people/grandfather.png (2 frames 32x32)   row 5
-  sprites/oldforest/mist-bank.png (32x32): a soft bank of mist, drawn here (not on the sheet)
   sprites/journal/{mist,hut,people}.png: ink sketches for chapter 5's pages, from the same art
   sprites/enemy/muma-padurii.png (48x64), muma-giant.png (80x96), muma-peace.png (48x64), muma-root.png
   (16x32 x4, a root rising), muma-wisp.png (8x8 x2), each with its .json rows        sheet 32
@@ -205,7 +204,7 @@ def ground():
     leaves = floor_tile(raw, b[2], 3, blot=.9, specks=orange.mean(0) if len(orange) else None)
 
     # a shade darker than the Codru's grass: the old forest lets little light through
-    def dim(t, k=.86):
+    def dim(t, k=.95):
         g = t.mean(axis=2, keepdims=True)
         return np.clip((g + (t - g) * .9) * k, 0, 255)
 
@@ -247,28 +246,10 @@ def people():
     sg = min(32 / max(g1.shape[1], g2.shape[1]), 32 / max(g1.shape[0], g2.shape[0]))
     frames = [bottom(trim(fit(g, sg, colours="own", k=16, line=.6)[0]), 32, 32) for g in (g1, g2)]
     gp = write(np.concatenate(frames, 1), "sprites/people/grandfather.png", "sheet", f"{SHEET} row 5 #2-3", f"scale {sg:.4f}", frames=2)
+    with open(os.path.join(ASSETS, "sprites", "people", "grandfather.json"), "w") as fh:
+        json.dump({"frame": [32, 32], "fps": {"tool": 2}, "rows": ["idle-down"]}, fh, indent=2)
+        fh.write("\n")
     show([[vil, gp]], "people", scale=4)
-
-
-# ================================================================= the mist bank (drawn here)
-def mist():
-    rng = np.random.default_rng(31)
-    n = ndimage.gaussian_filter(rng.normal(0, 1, (32, 32)), 3.0)
-    n = (n - n.min()) / (n.max() - n.min())
-    yy, xx = np.mgrid[0:32, 0:32]
-    # a low bank: thick at the bottom, frayed at the top, soft at the sides
-    shape = np.clip(1 - ((xx - 15.5) / 17) ** 2 - ((yy - 24) / 14) ** 2, 0, 1)
-    a = np.clip(shape * 1.4 * (0.55 + n * 0.6), 0, 1)
-    a = np.round(a * 4) / 4 * 0.78                        # four steps of alpha, never opaque: pixel-art mist
-    out = np.zeros((32, 32, 4), np.uint8)
-    tone = 196 + (n * 30).astype(int)
-    out[..., 0] = np.clip(tone - 6, 0, 255)
-    out[..., 1] = np.clip(tone, 0, 255)
-    out[..., 2] = np.clip(tone + 10, 0, 255)
-    out[..., 3] = (a * 255).astype(np.uint8)
-    save(out, f"{OUT}/mist-bank.png")
-    items.MAN.append({"file": f"{OUT}/mist-bank.png", "kind": "sprite", "source": "drawn (noise)", "size": [32, 32]})
-    show([[out]], "mist", scale=6)
 
 
 # ================================================================= journal sketches for chapter 5
@@ -445,7 +426,7 @@ def iele():
     show([[cell(f, 24, 32) for fs in rows_out for f in fs], rings], "iele", scale=4)
 
 
-STEPS = {"trees": trees, "floor": floor, "places": places, "ground": ground, "people": people, "mist": mist, "sketches": sketches, "muma": muma, "iele": iele}
+STEPS = {"trees": trees, "floor": floor, "places": places, "ground": ground, "people": people, "sketches": sketches, "muma": muma, "iele": iele}
 
 if __name__ == "__main__":
     os.makedirs(PREVIEW, exist_ok=True)

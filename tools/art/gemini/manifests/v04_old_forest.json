@@ -110,36 +110,6 @@
   "notes": "the caps"
  },
  {
-  "file": "sprites/people/villagers-mist.png",
-  "kind": "sprite",
-  "size": [
-   64,
-   32
-  ],
-  "source": "v04_31_old_forest.jpg row 5 #1",
-  "notes": "scale 0.1538"
- },
- {
-  "file": "sprites/people/grandfather.png",
-  "kind": "sheet",
-  "size": [
-   32,
-   32
-  ],
-  "source": "v04_31_old_forest.jpg row 5 #2-3",
-  "frames": 2,
-  "notes": "scale 0.1481"
- },
- {
-  "file": "sprites/oldforest/mist-bank.png",
-  "kind": "sprite",
-  "source": "drawn (noise)",
-  "size": [
-   32,
-   32
-  ]
- },
- {
   "file": "sprites/journal/mist.png",
   "kind": "sprite",
   "size": [
@@ -270,6 +240,27 @@
   ],
   "source": "v04_31_old_forest.jpg",
   "notes": "the fire"
+ },
+ {
+  "file": "sprites/people/villagers-mist.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   32
+  ],
+  "source": "v04_31_old_forest.jpg row 5 #1",
+  "notes": "scale 0.1538"
+ },
+ {
+  "file": "sprites/people/grandfather.png",
+  "kind": "sheet",
+  "size": [
+   32,
+   32
+  ],
+  "source": "v04_31_old_forest.jpg row 5 #2-3",
+  "frames": 2,
+  "notes": "scale 0.1481"
  },
  {
   "file": "tilesets/ground.png",

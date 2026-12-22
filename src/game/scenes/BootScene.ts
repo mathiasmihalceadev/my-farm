@@ -5,6 +5,7 @@ import { createSimulation, type MapSource } from '../../sim';
 import { assetPath, availableSounds, CharacterSheetSchema, fruitOverlaySprites, hasAsset, resolveAssetPath, textureKey, type CharacterSheet } from '../assets';
 import { createCharacterAnimations } from '../characters';
 import { FLYING_SHEETS } from '../wildView';
+import { HEART_IMAGES, HEART_SHEETS } from '../heartView';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
 import { ensurePlaceholderTextures } from '../placeholders';
 import { followZoom } from '../scaling';
@@ -37,6 +38,9 @@ function animalSheets(content: Content): string[] {
   for (const w of content.wildlife.species.values()) out.add(w.sprite);
   for (const f of FLYING_SHEETS) out.add(f);
   for (const e of content.enemies.byId.values()) out.add(e.sprite);
+  // v0.4 stage 6: a boss's other sheets (its phases, at peace), the iele, roots, wisps, grandfather
+  for (const e of content.enemies.byId.values()) for (const s of [...(e.boss?.phases ?? []).map((p) => p.sprite), e.boss?.peace?.sprite]) if (s) out.add(s);
+  for (const s of HEART_SHEETS) out.add(s);
   return [...out];
 }
 
@@ -130,6 +134,7 @@ export class BootScene extends Phaser.Scene {
     if (hasAsset(assetPath.sprite('fx/fish-shadow'))) this.load.image(textureKey.sprite('fx/fish-shadow'), assetPath.sprite('fx/fish-shadow'));
     // combat: things in flight, hearts and conditions
     for (const name of ['weapons/stone', 'weapons/arrow']) if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
+    for (const name of HEART_IMAGES) if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
     // the journal's ink sketches (v0.4)
     for (const p of this.content.story.pages) {
       const name = `journal/${p.sketch}`;

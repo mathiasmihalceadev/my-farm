@@ -136,6 +136,7 @@ export class TitleScene extends Phaser.Scene {
       bossBar: () => null,
       requestRows: () => [],
       night: () => ({ moon: null, shield: false, garlic: false, held: null }),
+      endingShown: () => false,
       cookingOpen: no,
       talkOpen: no,
       talkText: () => '',

@@ -52,6 +52,8 @@ export interface GameHook {
   requestRows: () => { npc: string; request: string; status: string; daysLeft: number }[];
   /** v0.4 stage 4: the moon shown in the clock (null by day), the shield and garlic icons, presses left to break a strigoi's hold (null: not held). */
   night: () => { moon: string | null; shield: boolean; garlic: boolean; held: number | null };
+  /** v0.4 stage 6: the ending's words are on screen. */
+  endingShown: () => boolean;
 }
 
 declare global {

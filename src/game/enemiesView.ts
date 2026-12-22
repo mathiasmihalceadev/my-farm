@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import type { Enemy, Simulation } from '../sim';
+import { enemyDefOf, enemyLook, type Enemy, type Simulation } from '../sim';
 import type { EnemyDef } from '../content';
 import { textureKey, type CharacterSheet } from './assets';
 import { DEPTH } from './config';
@@ -58,14 +58,16 @@ export class EnemiesView {
     const seen = new Set<number>();
     for (const e of this.sim.state.enemies.actors) {
       if (e.mapId !== this.mapId) continue;
-      const def = this.sim.content.enemies.byId.get(e.type);
-      if (!def) continue;
-      const sheet = this.scene.registry.get(`sheet:${def.sprite}`) as CharacterSheet | undefined;
-      if (!sheet || !this.scene.textures.exists(textureKey.character(def.sprite))) continue;
+      // a boss in a later phase or at peace looks different (v0.4 stage 6)
+      const def = enemyDefOf(this.sim.content, e);
+      const look = enemyLook(this.sim.content, e);
+      if (!def || !look) continue;
+      const sheet = this.scene.registry.get(`sheet:${look.sprite}`) as CharacterSheet | undefined;
+      if (!sheet || !this.scene.textures.exists(textureKey.character(look.sprite))) continue;
       seen.add(e.id);
       let v = this.views.get(e.id);
       if (!v) {
-        const sprite = this.scene.add.sprite(e.x, e.y, textureKey.character(def.sprite)).setOrigin(0.5, 1).setAlpha(0);
+        const sprite = this.scene.add.sprite(e.x, e.y, textureKey.character(look.sprite)).setOrigin(0.5, 1).setAlpha(0);
         this.scene.tweens.add({ targets: sprite, alpha: 1, duration: 300 });
         v = {
           sprite,
@@ -74,14 +76,19 @@ export class EnemiesView {
           bar: this.scene.add.rectangle(0, 0, 12, 1, 0xd04030).setOrigin(0, 0.5).setVisible(false),
           alert: null,
           flashUntil: 0,
-          sheet: def.sprite,
+          sheet: look.sprite,
           move: { x: 0, y: 0 },
         };
         this.views.set(e.id, v);
       }
+      if (v.sheet !== look.sprite) {
+        v.sheet = look.sprite;
+        v.sprite.setTexture(textureKey.character(look.sprite));
+        v.shadow.setSize(Math.max(6, sheet.frame[0] * 0.5), def.flies ? 3 : 4);
+      }
       // an attack of its own may have its own poses (a bear rears up before a swipe)
       const atk = (e.attackIx ?? -1) >= 0 ? def.attacks[e.attackIx!] : undefined;
-      this.pose(v, e, { ...def.rows, windup: atk?.rows.windup ?? def.rows.windup, attack: atk?.rows.attack ?? def.rows.attack }, time);
+      this.pose(v, e, { ...look.rows, windup: atk?.rows.windup ?? look.rows.windup, attack: atk?.rows.attack ?? look.rows.attack }, time);
       const lift = def.flies ? 10 + Math.round(Math.sin(time / 120 + e.id) * 1.5) : 0;
       const x = Math.round(e.x);
       const y = Math.round(e.y);
@@ -114,14 +121,14 @@ export class EnemiesView {
   private pose(v: EnemyView, e: Enemy, rows: EnemyDef['rows'], time: number): void {
     const moving = e.mode === 'wander' || e.mode === 'approach' || e.mode === 'leave' || e.mode === 'circle' || e.mode === 'recoil';
     const def = this.sim.content.enemies.byId.get(e.type);
-    const fading = e.mode === 'calm' && !!def?.boss?.fade && e.timer < 1.2;
+    const fading = e.mode === 'calm' && !!def?.boss?.fade && e.timer < 1.2 && !def.boss.peace;
     const row =
       e.mode === 'dead' ? (rows.dust ?? rows.dead ?? rows.idle)
       : fading ? (rows.dead ?? rows.calm ?? rows.idle)
       : e.mode === 'recoil' ? (rows.recoil ?? rows.hit ?? rows.idle)
       : e.mode === 'hold' ? (rows.hold ?? rows.attack ?? rows.idle)
       : e.mode === 'mist' ? (rows.mist ?? rows.idle)
-      : e.mode === 'call' ? (rows.call ?? rows.idle)
+      : e.mode === 'call' || e.mode === 'phase' ? (rows.call ?? rows.idle)
       : e.mode === 'leave' && rows.flee ? rows.flee
       : e.mode === 'alert' && rows.alert ? rows.alert
       : e.mode === 'calm' ? (rows.calm ?? rows.dead ?? rows.idle)
@@ -149,7 +156,7 @@ export class EnemiesView {
     const s = v.sprite;
     // side rows face right and are mirrored for the left; turned rows are not
     s.setFlipX(side && e.facing === 'left');
-    const once = e.mode === 'dead' || e.mode === 'hurt' || e.mode === 'calm' || e.mode === 'alert' || e.mode === 'call';
+    const once = e.mode === 'dead' || e.mode === 'hurt' || (e.mode === 'calm' && !def?.boss?.peace) || e.mode === 'alert' || e.mode === 'call';
     if (s.anims.currentAnim?.key !== key && this.scene.anims.exists(key)) s.play({ key, repeat: once ? 0 : -1 }, true);
   }
 

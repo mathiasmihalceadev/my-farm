@@ -9,6 +9,7 @@ import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
 import { ChestView } from '../ui/chestView';
 import { CookingView } from '../ui/cookingView';
 import { DialogView } from '../ui/dialogView';
+import { EndingOverlay } from '../ui/endingOverlay';
 import { FishingView } from '../ui/fishingView';
 import { MapView } from '../ui/mapView';
 import { BookView } from '../ui/bookView';
@@ -93,6 +94,8 @@ export class UIScene extends Phaser.Scene {
   private map!: MapView;
   private book!: BookView;
   private diary!: JournalView;
+  /** v0.4 stage 6: the words of the ending. */
+  private endingOverlay!: EndingOverlay;
   /** The boss's health bar across the top of the screen while a fight is on. */
   private bossBar: { id: number; enemy: string; root: Phaser.GameObjects.Container; fill: Phaser.GameObjects.Rectangle; lost: Phaser.GameObjects.Rectangle; width: number; shown: number } | null = null;
   /** The "press B" hint is shown once, at the first encyclopedia entry. */
@@ -157,6 +160,7 @@ export class UIScene extends Phaser.Scene {
     this.map = new MapView(kit, this.sim, this.i18n, this.content);
     this.book = new BookView(kit, this.sim, this.i18n, this.content);
     this.diary = new JournalView(kit, this.sim, this.i18n, this.content);
+    this.endingOverlay = new EndingOverlay(kit);
     this.cooking = new CookingView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.talk = new DialogView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.fishing = new FishingView(kit, this.sim, (x, y) => {
@@ -282,7 +286,8 @@ export class UIScene extends Phaser.Scene {
       this.sim.events.on('bossEnded', (e) => {
         this.hideBossBar();
         // a boss that fades away (a ghost) has its own words
-        const beaten = this.content.enemies.byId.get(e.enemy)?.boss?.fade ? 'notice.bossFaded' : 'notice.bossBeaten';
+        const b = this.content.enemies.byId.get(e.enemy)?.boss;
+        const beaten = b?.peace ? 'notice.bossPeace' : b?.fade ? 'notice.bossFaded' : 'notice.bossBeaten';
         if (e.beaten) this.showNotice(this.i18n.t(beaten, { boss: this.i18n.t(`enemy.${e.enemy}` as I18nKey) }));
         else if (e.retry) this.showNotice(this.i18n.t('notice.bossRetry'));
       }),
@@ -313,6 +318,17 @@ export class UIScene extends Phaser.Scene {
         if (e.minute === this.content.balance.dayNight.duskStartMinute && moonPhase(this.sim) === 'full') this.showNotice(this.i18n.t('notice.fullMoon'));
       }),
       // wolves and the spiriduș (v0.4 stage 3)
+      // the heart of the Codru (v0.4 stage 6)
+      this.sim.events.on('mistTurned', () => this.showNotice(this.i18n.t('notice.mistTurned'))),
+      this.sim.events.on('mistParted', () => this.showNotice(this.i18n.t('notice.mistParted'))),
+      this.sim.events.on('candleBlessed', () => this.time.delayedCall(1800, () => this.showNotice(this.i18n.t('notice.candleBlessed')))),
+      this.sim.events.on('ieleCaught', (e) => this.showNotice(this.i18n.t('notice.ieleCaught', { left: e.mashes }))),
+      this.sim.events.on('ieleStruggled', (e) => e.left > 0 && this.showNotice(this.i18n.t('notice.ieleCaught', { left: e.left }))),
+      this.sim.events.on('ieleReleased', (e) => this.showNotice(this.i18n.t(e.broken ? 'notice.ieleBroken' : 'notice.ieleLet'))),
+      this.sim.events.on('ieleWarded', () => this.showNotice(this.i18n.t('notice.ieleWarded'))),
+      this.sim.events.on('ieleBlessed', () => this.showNotice(this.i18n.t('notice.ieleBlessed'))),
+      this.sim.events.on('bossPhase', (e) => this.showNotice(this.i18n.t(`notice.bossPhase.${e.enemy}.${e.phase}` as I18nKey))),
+      this.sim.events.on('storyCompleted', () => this.time.delayedCall(1500, () => this.showNotice(this.i18n.t('notice.storyComplete')))),
       this.sim.events.on('packHowl', (e) => this.showNotice(this.i18n.t(e.formed ? 'notice.packHowl' : 'notice.packHurt'))),
       this.sim.events.on('packRouted', (e) => this.showNotice(this.i18n.t(e.fled > 0 ? 'notice.packRouted' : 'notice.packBeaten'))),
       this.sim.events.on('itemStolen', (e) => this.showNotice(this.i18n.t('notice.itemStolen', { item: this.stackText(e.item, e.count) }))),
@@ -394,7 +410,7 @@ export class UIScene extends Phaser.Scene {
       this.sim.events.on('placeBlessed', () => this.showNotice(this.i18n.t('notice.blessed'))),
       this.sim.events.on('placeRepaired', (e) => this.showNotice(this.i18n.t(`notice.repaired.${e.place}` as I18nKey))),
       this.sim.events.on('placeFound', (e) => {
-        const nightly = e.place === 'site.fairy-ring' && this.sim.state.places.visited.includes(e.place) && e.items.length === 1;
+        const nightly = this.content.places.get(e.place)?.kind === 'night' && this.sim.state.places.visited.includes(e.place) && e.items.length === 1;
         const item = e.items[0] ? this.i18n.t(`items.${e.items[0].item}` as I18nKey) : '';
         this.showNotice(nightly ? this.i18n.t('notice.nightGift', { item }) : this.i18n.t(`notice.found.${e.place}` as I18nKey, { money: e.money }));
       }),
@@ -514,6 +530,7 @@ export class UIScene extends Phaser.Scene {
         garlic: !!this.wardIcons?.garlic.visible,
         held: this.sim.state.enemies.hold?.left ?? null,
       }),
+      endingShown: () => this.endingOverlay.isOpen,
     });
 
     if (data.reopen === 'settings') {
@@ -1252,6 +1269,11 @@ export class UIScene extends Phaser.Scene {
           this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.belfry' });
         },
       },
+      // the heart of the Codru (v0.4 stage 6)
+      { label: () => this.i18n.t('debug.oldForest'), run: () => this.sim.dispatch({ type: 'debugHeart', what: 'mist' }) },
+      { label: () => this.i18n.t('debug.iele'), run: () => this.sim.dispatch({ type: 'debugHeart', what: 'iele' }) },
+      { label: () => this.i18n.t('debug.muma'), run: () => this.sim.dispatch({ type: 'debugHeart', what: 'boss' }) },
+      { label: () => this.i18n.t('debug.ending'), run: () => this.sim.dispatch({ type: 'debugHeart', what: 'ending' }) },
     ];
     // columns: the hotbar keys, then Shift + the same keys, then mouse-only items
     const x = 6;
@@ -1281,6 +1303,18 @@ export class UIScene extends Phaser.Scene {
     });
     this.debugMenu = this.add.container(0, 0, children).setDepth(80).setVisible(false);
     this.refreshDebug();
+  }
+
+  /**
+   * v0.4's ending (stage 6): the words over the world scene's pictures; `done` after the last line. False if
+   * something else holds the screen (it waits then).
+   */
+  playEnding(done: () => void): boolean {
+    if (this.endingOverlay.isOpen) return false;
+    this.debugMenu.setVisible(false);
+    const lines = [1, 2, 3, 4, 5].map((i) => this.i18n.t(`ending.line.${i}` as I18nKey));
+    this.endingOverlay.play(this.i18n.t('ending.title'), lines, this.i18n.t('ending.next'), done);
+    return true;
   }
 
   /** Developer menu: on to 22:00 if it is earlier (the creatures of the night need the dark). */

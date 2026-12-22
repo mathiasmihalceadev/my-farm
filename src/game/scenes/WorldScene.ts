@@ -47,6 +47,7 @@ import { AnimalsView } from '../animalsView';
 import { NpcsView } from '../npcsView';
 import { WildView } from '../wildView';
 import { EnemiesView } from '../enemiesView';
+import { HeartView } from '../heartView';
 import { WaterRipples } from '../waterFx';
 import { FishingFx } from '../fishingFx';
 import { ChunkedTileLayer, chunkKey, type MapTileset } from '../chunkedLayer';
@@ -162,6 +163,8 @@ export class WorldScene extends Phaser.Scene {
   private npcs: NpcsView | null = null;
   private wild: WildView | null = null;
   private enemies: EnemiesView | null = null;
+  /** v0.4 stage 6: the iele, roots, wisps, the old forest's shade and the ending. */
+  private heart: HeartView | null = null;
   /** The farmer was hit: he flashes red until then. */
   private hurtUntil = 0;
   /** Extra shade by day of the map shown (its mood). */
@@ -419,7 +422,10 @@ export class WorldScene extends Phaser.Scene {
       ev.on('bossStarted', (e) => {
         // the church bell tolls for the Mayor Strigoi; the bear roars
         if (e.enemy === 'enemy.strigoi-mayor') playSfx(this, 'sfx_bell', 0.9);
-        else {
+        else if (e.enemy === this.content.heart?.ending.boss) {
+          playSfx(this, 'sfx_roots', 0.9);
+          this.cameras.main.shake(260, 0.004);
+        } else {
           playSfx(this, 'sfx_bear_roar', 0.9);
           this.cameras.main.shake(260, 0.005);
         }
@@ -536,6 +542,8 @@ export class WorldScene extends Phaser.Scene {
       this.wild = null;
       this.enemies?.destroy();
       this.enemies = null;
+      this.heart?.destroy();
+      this.heart = null;
       this.fishingFx = null;
       this.animated.clear();
     });
@@ -624,6 +632,8 @@ export class WorldScene extends Phaser.Scene {
     this.wild?.destroy();
     this.enemies?.destroy();
     this.enemies = new EnemiesView(this, this.sim, this.map.id);
+    this.heart?.destroy();
+    this.heart = new HeartView(this, this.sim, this.map.id, { playEnding: (done) => this.ui()?.playEnding(done) ?? false, player: () => this.player ?? null });
     this.wild = new WildView(this, this.sim, this.map.id, { outdoor: !this.isDark(), fog: mood.fog ?? 0, wild: this.content.wildlife.rules.regions.includes(this.map.id) });
     this.areaKey = '';
     this.syncArea();
@@ -1214,7 +1224,13 @@ export class WorldScene extends Phaser.Scene {
 
   /** Held by a strigoi (v0.4 stage 4): a click or Space is a struggle to break free. */
   private struggle(): boolean {
-    if (this.sim.paused || !this.sim.state.enemies.hold) return false;
+    if (this.sim.paused) return false;
+    // ... or caught in the iele's dance (v0.4 stage 6)
+    if (this.sim.state.heart?.dance) {
+      this.sim.dispatch({ type: 'danceStruggle' });
+      return true;
+    }
+    if (!this.sim.state.enemies.hold) return false;
     this.sim.dispatch({ type: 'struggle' });
     return true;
   }
@@ -1324,6 +1340,7 @@ export class WorldScene extends Phaser.Scene {
     this.npcs?.sync(time);
     this.wild?.sync(time, delta);
     this.enemies?.sync(time);
+    this.heart?.sync(time, delta);
     this.glintSpots(time);
     if (time >= this.areaCheckAt) {
       this.areaCheckAt = time + 500;
@@ -1564,7 +1581,9 @@ export class WorldScene extends Phaser.Scene {
     const own = moodOf(this.content, this.map.id);
     const region = this.content.regions.get(this.map.id);
     const village = area === 'village' && region ? this.content.biomes.get(region.biome)?.village?.mood : undefined;
-    (this.registry.get(REG.audio) as AudioDirector | undefined)?.setMood({ ...own, ...village });
+    // the old Codru (v0.4 stage 6) has its own mood too
+    const old = area === 'oldForest' && region ? this.content.biomes.get(region.biome)?.oldForest?.mood : undefined;
+    (this.registry.get(REG.audio) as AudioDirector | undefined)?.setMood({ ...own, ...village, ...old });
   }
 
   private drawNight(): void {
@@ -1585,7 +1604,9 @@ export class WorldScene extends Phaser.Scene {
       .setScale(scale)
       .setAlpha(dark ? 1 : Math.min(1, f * 1.2))
       .setTint(lantern?.blessed ? 0xfff0b0 : 0xffffff);
-    for (const view of this.objectViews.values()) if (view.light) view.light.setAlpha(f * this.lightShown(view, p));
+    // in the dim old Codru (v0.4 stage 6) the glowing mushrooms show by day too
+    const glowFloor = this.areaKey.endsWith(':oldForest') ? 0.55 : 0;
+    for (const view of this.objectViews.values()) if (view.light) view.light.setAlpha(Math.max(f, glowFloor) * this.lightShown(view, p));
     // Music fades and birds give way to crickets with the same curve as the tint.
     (this.registry.get(REG.audio) as AudioDirector | undefined)?.setNight(f);
     setLoopVolume(this.rainSound, RAIN_VOLUME * effectsVolume());

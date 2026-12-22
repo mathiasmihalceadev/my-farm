@@ -557,7 +557,6 @@ export const BiomeSchema = z.object({
       clearing: z.number().int().min(2),
       ground: z.object({ moss: weighted(z.string()), path: z.string() }),
       objects: z.object({
-        mist: objectId,
         giants: weighted(objectId),
         trees: weighted(objectId),
         /** One tree candidate per `cell` tiles, kept with `keep`. */
@@ -1208,6 +1207,8 @@ export const EnemiesSchema = z.object({
                 series: z.tuple([z.number().int().positive(), z.number().int().positive()]).optional(),
                 tired: z.number().positive().optional(),
                 call: bossCall.optional(),
+                /** Music from this phase on (else the fight's). */
+                music: soundKey.optional(),
               }),
             )
             .default([]),

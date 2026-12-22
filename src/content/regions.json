@@ -631,21 +631,16 @@
           "moss": [
             [
               "oldforest-moss",
-              5
-            ],
-            [
-              "oldforest-moss-2",
               3
             ],
             [
-              "oldforest-leaves",
-              1
+              "oldforest-moss-2",
+              2
             ]
           ],
           "path": "oldforest-leaves"
         },
         "objects": {
-          "mist": "object.mist-bank",
           "giants": [
             [
               "object.oak-giant",
