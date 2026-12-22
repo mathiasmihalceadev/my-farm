@@ -48,6 +48,7 @@ import { NpcsView } from '../npcsView';
 import { WildView } from '../wildView';
 import { EnemiesView } from '../enemiesView';
 import { HeartView } from '../heartView';
+import { DeepCaveView } from '../deepCaveView';
 import { WaterRipples } from '../waterFx';
 import { FishingFx } from '../fishingFx';
 import { ChunkedTileLayer, chunkKey, type MapTileset } from '../chunkedLayer';
@@ -165,6 +166,8 @@ export class WorldScene extends Phaser.Scene {
   private enemies: EnemiesView | null = null;
   /** v0.4 stage 6: the iele, roots, wisps, the old forest's shade and the ending. */
   private heart: HeartView | null = null;
+  /** v0.4 stage 5: the pitch dark of the deep cave, falling rocks, cracks. */
+  private deepCave: DeepCaveView | null = null;
   /** The farmer was hit: he flashes red until then. */
   private hurtUntil = 0;
   /** Extra shade by day of the map shown (its mood). */
@@ -420,8 +423,9 @@ export class WorldScene extends Phaser.Scene {
       }),
       // the story (v0.4)
       ev.on('bossStarted', (e) => {
-        // the church bell tolls for the Mayor Strigoi; the bear roars
+        // the church bell tolls for the Mayor Strigoi, gold dust for Vâlva, roots for Muma Pădurii; the bear roars
         if (e.enemy === 'enemy.strigoi-mayor') playSfx(this, 'sfx_bell', 0.9);
+        else if (e.enemy === 'enemy.valva-bailor') playSfx(this, 'sfx_gold_dust', 0.9);
         else if (e.enemy === this.content.heart?.ending.boss) {
           playSfx(this, 'sfx_roots', 0.9);
           this.cameras.main.shake(260, 0.004);
@@ -453,10 +457,50 @@ export class WorldScene extends Phaser.Scene {
       ev.on('dayStarted', () => this.audio()?.setBossMusic(null)),
       ev.on('grabReleased', (e) => e.broken && playSfx(this, 'sfx_roll', 0.5)),
       ev.on('bossMisted', (e) => {
-        playSfx(this, 'sfx_mist', 0.8);
-        this.burst({ x: e.x, y: e.y - 20 }, 0xc8ccd8, 16);
+        // into the mist, or (v0.4 stage 5) under the water of the lake
+        const water = !!this.content.enemies.byId.get(e.enemy)?.boss?.mist?.water;
+        playSfx(this, water ? 'sfx_plop' : 'sfx_mist', 0.8);
+        this.burst({ x: e.x, y: e.y - 20 }, water ? 0x6a9aa8 : 0xc8ccd8, 16);
       }),
-      ev.on('bossAppeared', (e) => this.burst({ x: e.x, y: e.y - 20 }, 0xc8ccd8, 12)),
+      ev.on('bossAppeared', (e) => this.burst({ x: e.x, y: e.y - 20 }, this.content.enemies.byId.get(e.enemy)?.boss?.mist?.water ? 0x6a9aa8 : 0xc8ccd8, 12)),
+      // the deep cave (v0.4 stage 5)
+      ev.on('flockWoke', () => playSfx(this, 'sfx_bats', 0.7)),
+      ev.on('enemyScattered', (e) => this.burst({ x: e.x, y: e.y - 14 }, 0x5a4a44, 4)),
+      ev.on('playerWebbed', () => {
+        const p = this.sim.state.player;
+        this.burst({ x: p.x, y: p.y - 12 }, 0xe8e8ee, 10);
+      }),
+      ev.on('webCut', (e) => {
+        playSfx(this, 'sfx_scythe', 0.6);
+        this.burst({ x: e.x, y: e.y - 12 }, 0xe8e8ee, 12);
+      }),
+      ev.on('webBurned', (e) => {
+        playSfx(this, 'sfx_fire', 0.7);
+        this.burst({ x: e.x, y: e.y - 12 }, 0xffb060, 14);
+      }),
+      ev.on('playerBlinded', () => {
+        playSfx(this, 'sfx_gold_dust', 0.8);
+        this.cameras.main.flash(260, 255, 214, 120);
+      }),
+      ev.on('rocksWarned', () => playSfx(this, 'sfx_rock_fall', 0.35)),
+      ev.on('rockFell', (e) => {
+        this.fxOnce('fx/dust', e.x, e.y - 2, 3, 380);
+        this.burst({ x: e.x, y: e.y - 4 }, 0x6a6e78, 8);
+        playSfx(this, 'sfx_slam', e.hit ? 0.8 : 0.45);
+        if (e.hit) this.cameras.main.shake(140, 0.004);
+      }),
+      ev.on('bossSlammed', (e) => {
+        playSfx(this, 'sfx_slam', 1);
+        this.cameras.main.shake(220, 0.007);
+        this.deepCave?.cracks(e.x, e.y - 2);
+        this.fxOnce('fx/dust', e.x, e.y - 4, 3, 420);
+      }),
+      ev.on('bossChanging', (e) => {
+        playSfx(this, 'sfx_rock_fall', 0.7);
+        const b = this.sim.state.enemies.actors.find((a) => a.id === e.id);
+        if (b) this.burst({ x: b.x, y: b.y - 24 }, 0x8a8a90, 14);
+        this.cameras.main.shake(300, 0.003);
+      }),
       ev.on('bossCalled', () => playSfx(this, 'sfx_strigoi_hiss', 0.6)),
       ev.on('lampLit', (e) => {
         playSfx(this, 'sfx_fire', 0.7);
@@ -544,6 +588,8 @@ export class WorldScene extends Phaser.Scene {
       this.enemies = null;
       this.heart?.destroy();
       this.heart = null;
+      this.deepCave?.destroy();
+      this.deepCave = null;
       this.fishingFx = null;
       this.animated.clear();
     });
@@ -559,6 +605,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** (Re)builds every display object for the player's current map. */
   private buildMap(): void {
+    this.deepCave?.destroy();
     this.children.removeAll(true);
     this.objectViews.clear();
     this.groundViews.clear();
@@ -634,6 +681,7 @@ export class WorldScene extends Phaser.Scene {
     this.enemies = new EnemiesView(this, this.sim, this.map.id);
     this.heart?.destroy();
     this.heart = new HeartView(this, this.sim, this.map.id, { playEnding: (done) => this.ui()?.playEnding(done) ?? false, player: () => this.player ?? null });
+    this.deepCave = new DeepCaveView(this, this.sim, this.map.id);
     this.wild = new WildView(this, this.sim, this.map.id, { outdoor: !this.isDark(), fog: mood.fog ?? 0, wild: this.content.wildlife.rules.regions.includes(this.map.id) });
     this.areaKey = '';
     this.syncArea();
@@ -1341,6 +1389,7 @@ export class WorldScene extends Phaser.Scene {
     this.wild?.sync(time, delta);
     this.enemies?.sync(time);
     this.heart?.sync(time, delta);
+    this.deepCave?.sync(time);
     this.glintSpots(time);
     if (time >= this.areaCheckAt) {
       this.areaCheckAt = time + 500;
@@ -1592,7 +1641,8 @@ export class WorldScene extends Phaser.Scene {
     const f = dark ? 1 : nightFactor(this.sim.state.time.minute, cfg);
     // underground: a lighter shade than night, and the farmer's own small light
     // under the trees of the Codru it is darker by day too
-    this.night.setFillStyle(this.night.fillColor, dark ? CAVE_SHADE : 1 - (1 - f * cfg.nightMaxAlpha) * (1 - this.shade * (1 - f)));
+    // (the deep cave draws its own pitch dark, cut open by light)
+    this.night.setFillStyle(this.night.fillColor, dark ? (this.deepCave?.pitch ? 0 : CAVE_SHADE) : 1 - (1 - f * cfg.nightMaxAlpha) * (1 - this.shade * (1 - f)));
     const p = this.sim.state.player;
     // the farmer's own light: underground always; at night the lantern he carries (warmer, golden when blessed)
     const lantern = carriedLight(this.sim);
@@ -1602,7 +1652,8 @@ export class WorldScene extends Phaser.Scene {
       ?.setVisible(glow)
       .setPosition(Math.round(p.x), Math.round(p.y) - 12)
       .setScale(scale)
-      .setAlpha(dark ? 1 : Math.min(1, f * 1.2))
+      // (in the deep cave's pitch dark the lantern's own light cut through it is enough: a softer glow)
+      .setAlpha(dark ? (this.deepCave?.pitch ? 0.4 : 1) : Math.min(1, f * 1.2))
       .setTint(lantern?.blessed ? 0xfff0b0 : 0xffffff);
     // in the dim old Codru (v0.4 stage 6) the glowing mushrooms show by day too
     const glowFloor = this.areaKey.endsWith(':oldForest') ? 0.55 : 0;

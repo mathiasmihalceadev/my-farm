@@ -130,6 +130,15 @@ for (const [room, type, count] of scatter) {
   }
 }
 
+// v0.4 stage 5: from the west hall a tunnel goes down to a nook with a hole into the deep cave; a rock fall
+// chokes the tunnel (the iron pickaxe breaks it) and a miner's bundle lies before it. Added after everything
+// above, so the objects drawn before keep their ids (saves refer to them).
+tunnel(6, 21, 6, 27);
+chamber(6, 28, 2, 1);
+place('object.bundle', 7, 22);
+place('object.rock-fall', 6, 24, 2);
+place('object.deep-hole', 6, 28);
+
 // ground: floor variants; rock with a face where floor lies below it
 const ground = [];
 for (let y = 0; y < H; y++)
@@ -144,6 +153,8 @@ for (const room of ['west', 'northwest', 'east', 'crystals']) {
   const [cx, cy, rx, ry] = rooms[room];
   zones.push({ id: nextId++, name: `ore-${room}`, type: 'ore', x: (cx - rx + 1) * T, y: (cy - ry + 1) * T, width: (rx * 2 - 1) * T, height: (ry * 2 - 1) * T, rotation: 0, visible: true });
 }
+// v0.4 stage 5: a flock of bats hangs in the crystal chamber (enemies.json `lairs`)
+zones.push({ id: nextId++, name: 'bats', type: 'lair', x: 27 * T, y: 3 * T, width: 11 * T, height: 4 * T, rotation: 0, visible: true });
 
 const map = {
   type: 'map',

@@ -1370,7 +1370,7 @@
     },
     {
       "id": "item.moonstone",
-      "category": "material",
+      "category": "relic",
       "maxStack": 1
     },
     {
@@ -1395,6 +1395,46 @@
     },
     {
       "id": "page.muma",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "item.gold-nugget",
+      "category": "material",
+      "sellPrice": 150
+    },
+    {
+      "id": "product.bat-wing",
+      "category": "product",
+      "sellPrice": 18
+    },
+    {
+      "id": "product.spider-silk",
+      "category": "product",
+      "sellPrice": 12
+    },
+    {
+      "id": "product.stone-heart",
+      "category": "relic",
+      "maxStack": 1
+    },
+    {
+      "id": "item.rope",
+      "category": "material",
+      "sellPrice": 45
+    },
+    {
+      "id": "page.deep-cave",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.miners",
+      "category": "page",
+      "maxStack": 1
+    },
+    {
+      "id": "page.valva",
       "category": "page",
       "maxStack": 1
     }

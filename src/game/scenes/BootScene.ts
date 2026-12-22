@@ -41,6 +41,8 @@ function animalSheets(content: Content): string[] {
   // v0.4 stage 6: a boss's other sheets (its phases, at peace), the iele, roots, wisps, grandfather
   for (const e of content.enemies.byId.values()) for (const s of [...(e.boss?.phases ?? []).map((p) => p.sprite), e.boss?.peace?.sprite]) if (s) out.add(s);
   for (const s of HEART_SHEETS) out.add(s);
+  // v0.4 stage 5: a boss's other forms have their own sheets
+  for (const e of content.enemies.byId.values()) for (const f of e.boss?.forms ?? []) out.add(f.sprite);
   return [...out];
 }
 
@@ -135,6 +137,8 @@ export class BootScene extends Phaser.Scene {
     // combat: things in flight, hearts and conditions
     for (const name of ['weapons/stone', 'weapons/arrow']) if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
     for (const name of HEART_IMAGES) if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
+    // v0.4 stage 5: a spider's web glob in flight
+    for (const name of ['deepcave/web-glob']) if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
     // the journal's ink sketches (v0.4)
     for (const p of this.content.story.pages) {
       const name = `journal/${p.sketch}`;

@@ -1,0 +1,19 @@
+{
+  "frame": [
+    32,
+    32
+  ],
+  "mirrorLeft": true,
+  "rows": [
+    "idle-right",
+    "walk-right",
+    "rear-right",
+    "lunge-right",
+    "spit-right",
+    "hit",
+    "dead"
+  ],
+  "fps": {
+    "tool": 8
+  }
+}

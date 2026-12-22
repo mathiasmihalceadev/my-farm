@@ -3258,7 +3258,7 @@
       "id": "object.well-sweep",
       "sprite": "village/well-sweep",
       "size": [
-        32,
+        64,
         64
       ],
       "collision": {
@@ -3367,18 +3367,18 @@
       "id": "object.dog-house",
       "sprite": "village/dog-house",
       "size": [
-        32,
-        32
+        24,
+        24
       ],
       "collision": {
-        "x": -16,
+        "x": -8,
         "y": -16,
-        "w": 32,
+        "w": 16,
         "h": 16
       },
       "shadow": [
-        28,
-        6
+        16,
+        5
       ]
     },
     {
@@ -3662,6 +3662,191 @@
       },
       "solid": false,
       "flat": true
+    },
+    {
+      "id": "object.rock-fall",
+      "sprite": "deepcave/rock-fall",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -32,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "id": "object.deep-hole",
+      "sprite": "cave/ladder-down",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.deep-crystal-big",
+      "sprite": "deepcave/crystal-big",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "light": true,
+      "lightRadius": 4
+    },
+    {
+      "id": "object.deep-crystal-small",
+      "sprite": "deepcave/crystal-small",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "light": true,
+      "lightRadius": 2.5
+    },
+    {
+      "id": "object.stalactites",
+      "sprite": "deepcave/stalactites",
+      "size": [
+        16,
+        32
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.cave-column",
+      "sprite": "deepcave/column",
+      "size": [
+        16,
+        48
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "shadow": [
+        12,
+        5
+      ]
+    },
+    {
+      "id": "object.mine-support",
+      "sprite": "deepcave/mine-support",
+      "size": [
+        32,
+        48
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "solid": false
+    },
+    {
+      "id": "object.deep-minecart",
+      "sprite": "deepcave/mine-cart",
+      "size": [
+        32,
+        24
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      },
+      "shadow": [
+        28,
+        6
+      ]
+    },
+    {
+      "id": "object.web-floor",
+      "sprite": "deepcave/web-floor",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -32,
+        "w": 32,
+        "h": 32
+      },
+      "solid": false,
+      "flat": true
+    },
+    {
+      "id": "object.web-tunnel",
+      "sprite": "deepcave/web-tunnel",
+      "size": [
+        32,
+        32
+      ],
+      "collision": {
+        "x": -16,
+        "y": -16,
+        "w": 32,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.cocoon",
+      "sprite": "deepcave/cocoon",
+      "size": [
+        16,
+        24
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "id": "object.valva-lantern",
+      "sprite": "deepcave/valva-lantern",
+      "size": [
+        16,
+        16
+      ],
+      "collision": {
+        "x": -8,
+        "y": -16,
+        "w": 16,
+        "h": 16
+      },
+      "light": true,
+      "lightRadius": 3
     }
   ]
 }

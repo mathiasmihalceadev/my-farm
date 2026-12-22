@@ -1,0 +1,24 @@
+{
+  "frame": [
+    64,
+    64
+  ],
+  "mirrorLeft": true,
+  "rows": [
+    "idle-down",
+    "idle-up",
+    "idle-right",
+    "walk-right",
+    "walk-down",
+    "dust-right",
+    "rocks",
+    "change",
+    "tired",
+    "hit",
+    "calm",
+    "fade"
+  ],
+  "fps": {
+    "tool": 6
+  }
+}

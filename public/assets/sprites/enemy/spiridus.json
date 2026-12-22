@@ -3,10 +3,13 @@
     16,
     24
   ],
+  "fps": {
+    "tool": 8
+  },
   "mirrorLeft": true,
   "rows": [
     "idle-down",
-    "idle-up",
+    "idle-right",
     "sneak-right",
     "run-right",
     "grab-right",

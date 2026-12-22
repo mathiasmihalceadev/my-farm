@@ -184,65 +184,79 @@ From Gemini sheets 19–23 (`tools/art/gemini/import_v04_story.py`; the placehol
 
 ## Wolves and the spiriduș (v0.4 stage 3)
 
-PLACEHOLDER until Gemini sheet 24 (`tools/art/make_v04_stage3_enemies.py`, listed in `placeholders.json`):
+From Gemini sheets 24 and 25 (`tools/art/gemini/import_v04_people_village.py wolves|hunting|hermit`; the
+placeholders came from `tools/art/make_v04_stage3_*.py`, which leave real art alone):
 
-- `sprites/enemy/wolf.png` + `.json`: 32×24 frames, 4 per row; rows `idle-down`, `idle-up`, `idle-right`,
-  `howl-right`, `trot-right` (circling), `run-right` (fleeing), `crouch-right` (the warning), `leap-right`
-  (the lunge), `hit`, `dead`.
-- `sprites/enemy/wolf-leader.png` + `.json`: the same rows at 40×28, bigger and darker; `howl-right` plays
-  when the pack forms.
-- `sprites/enemy/spiridus.png` + `.json`: 16×24 frames; rows `idle-down`, `idle-up`, `sneak-right`,
-  `run-right`, `grab-right` (the snatch), `laugh-right`, `hit`, `poof` (it vanishes when caught).
-- Item icons `product.wolf-pelt`, `product.wolf-fang`.
+- `sprites/enemy/wolf.png` + `.json`: 32×24 frames, 4 per row, `fps.tool` 8; rows `idle-down`, `idle-up`, `idle-right`,
+  `howl-right` (sitting), `trot-right` (circling), `run-right` (fleeing), `crouch-right` (the growl before the leap),
+  `leap-right`, `hit`, `dead`, `run-down`, `trot-down` (turned rows when going mostly down).
+- `sprites/enemy/wolf-leader.png` + `.json`: the same rows at 40×28; his idle-right, howl, leap and beaten frames are
+  his own, the others are the grey wolf's frames recoloured to his dark coat.
+- `sprites/enemy/spiridus.png` + `.json`: 16×24 frames; rows `idle-down`, `idle-right`, `sneak-right`, `run-right`,
+  `grab-right`, `laugh-right`, `hit` (a shake), `poof` (grey smoke; Gemini's came pink).
+- Item icons `product.wolf-pelt`, `product.wolf-fang`, `food.venison`, `food.hare-meat`, `product.deer-hide`,
+  `product.hare-pelt`, `product.antlers`, `dish.venison-stew` (the roast on its plate) (sheet 25).
+- `sprites/wild/deer` rows `alert-right`, `bound-right`, `hit-right`, `ko-right` (sheet 25) after its v0.3 rows.
+- Kept for later (no object yet): `sprites/hunting/hide.png` (32×32), `snare.png` (16×16), `feeding-spot.png` (32×16),
+  `tracks-deer.png` (16×16).
+- Still PLACEHOLDER: `items/dish.roast-hare.png`.
 - Audio: `sfx_wolf_howl`, `sfx_wolf_growl`, `sfx_spiridus_laugh`, `sfx_poof` (`tools/art/make_audio_v04_enemies.py`).
+
 ## People (v0.4 stage 3)
 
 - `sprites/npc/hermit.png` + `.json` (32×32 frames, rows as the forester's: `idle-down`, `idle-up`, `idle-right`,
-  `walk-down`, `walk-up`, `walk-right`) and `ui/portraits/hermit.png` (48×48 neutral, happy, worried): PLACEHOLDERS
-  recoloured from the forester by `tools/art/make_v04_stage3_people.py`, until Gemini sheet 25.
+  `walk-down`, `walk-up`, `walk-right`, then `sit` (by his fire) and `pray`, not used yet) and
+  `ui/portraits/hermit.png` (48×48, from his standing figure; the same face for neutral, happy and worried) (sheet 25).
 - `sprites/swamp/hermit-hut.png` (64×64, sheet 20) is the hermit's hut (`object.hermit-hut`).
 - People at work use their idle rows; chopping and fishing show as wood chips and a splash drawn in code.
   Wanted later: `chop-right/down` and `fish-right/down` rows for the forester and the fisherman.
 
 ## The abandoned village (v0.4 stage 4)
 
-PLACEHOLDER until Gemini sheet 26 (`tools/art/make_v04_stage4_village.py`, listed in `placeholders.json`),
-built from the abandoned house, the sheepfold's log hut, the picket fence, the street lantern, the table,
-the well and the haystack:
+From Gemini sheet 26 and its redraws (`import_v04_people_village.py village|houses`; the placeholders came from
+`tools/art/make_v04_stage4_village.py`):
 
 - `sprites/village/`: `church` (96×128, the wooden church with its bell tower, `object.church` = `site.belfry`),
-  `house-porch`, `house-caved` (64×64), `house-blue-door` (48×64), `house-mayor` (96×80); `grave-cross-wood`,
-  `grave-cross-stone` (16×32), `grave-mound`, `grave-open` (16×16, flat), `cemetery-fence` (16×32, 16 connection
-  frames like the picket fence), `cemetery-gate` (32×32); `well-sweep` (32×64), `street-lamp` (16×48, unlit; no
-  light layer yet), `table-laid` (32×24), `hay-cart` (48×40), `dog-house` (32×32).
-- Item icons: `letter.teacher`, `letter.smith`, `letter.widow`, `letter.child`, `letter.miller`, `letter.shepherd`,
-  `letter.bride`; `item.rag-doll`, `item.towel-embroidered`, `item.flute`; `page.swamp-key`, `page.village-night`,
-  `page.mayor` (copies of the torn page).
+  `house-porch`, `house-caved` (64×64), `house-blue-door` (48×64) (front-facing redraws: the guide's ground line
+  is cut, a little dirt stays under the walls), `house-mayor` (96×80); `grave-cross-wood`, `grave-cross-stone`
+  (16×32), `grave-mound`, `grave-open` (16×16, flat), `cemetery-fence` (16×32, 16 connection frames N1 E2 S4 W8,
+  built from one stretch of the sheet's fence), `cemetery-gate` (32×32); `well-sweep` (64×64, the stone ring in the
+  middle), `street-lamp` (16×48, unlit, dark glass), `table-laid` (32×24), `hay-cart` (48×40), `dog-house` (24×24).
+  Not used yet: `bell` (16×16), `bench-gate` (32×32, a bench by a bit of fence).
+- `sprites/places/belfry-lamp.png`, `belfry-lamp-lit.png` + `.light.png` (16×32): the street lamp on a short post.
+- Item icons: `tool.lantern` (lit), `gear.lantern-blessed` (lit, golden glow), `item.garlic-braid`; files only:
+  `tool.lantern-unlit`, `item.holy-water`, `item.church-key`.
+- Still PLACEHOLDER: `letter.teacher`, `letter.smith`, `letter.widow`, `letter.child`, `letter.miller`,
+  `letter.shepherd`, `letter.bride`; `item.rag-doll`, `item.towel-embroidered`, `item.flute`; `page.swamp-key`,
+  `page.village-night`, `page.mayor` (copies of the torn page).
 - Existing art used as is: `barriers/gate-locked` and `gate-open` (the village gate), `barriers/fence-broken`,
   `fence-wattle-auto` (the village fence), `places/cart-overturned` (the key in the swamp), `places/bundle`,
   `haystack`, `decor/bench-beech`; journal sketches `tower`, `belltower`, `tracks` for the chapter 3 pages.
-- The village street uses the dirt path tiles; the cemetery the dark grass tile. Wanted later: packed earth
-  with cart ruts (an autotile set needs 16 tiles; the ground tileset has 7 free).
+- The village street uses the dirt path tiles; the cemetery the dark grass tile. Sheet 26's packed earth and
+  overgrown street textures wait in `tools/art/gemini/preview/v04p_village.png` (an autotile set needs 16 tiles;
+  the ground tileset has 7 free). No night variants of the village houses (nothing uses them).
 - Audio: `music_village` (a slow lament on a reedy flute over a drone, a far bell) and `amb_village_night`
   (wind, a creaking sign, a far bell, a shutter) (`tools/art/make_audio_v04_village.py`); by day the village
   keeps `amb_forest`.
 ## Creatures of the night (v0.4 stage 4)
 
-PLACEHOLDER until Gemini sheets 26–28 (`tools/art/make_v04_stage4_folklore.py`, listed in `placeholders.json`):
+From Gemini sheets 27 and 28 (`import_v04_people_village.py night|mayor`; placeholders came from
+`tools/art/make_v04_stage4_folklore.py`):
 
 - `sprites/enemy/strigoi.png` + `.json`: 24×32 frames; rows `idle-down`, `idle-up`, `idle-right`, `glide-right`,
-  `glide-down`, `attack-right` (arms raised: the warning, the grab and the hold), `recoil` (shrinking from light),
-  `hit`, `dust` (crumbling at dawn).
+  `glide-down`, `attack-right` (arms out: the warning, the grab and the hold), `recoil` (shrinking from light),
+  `hit`, `dust` (crumbling at dawn), `attack-down` (arms raised, facing us). Red eyes stamped back after the resample.
 - `sprites/enemy/pricolici.png` + `.json`: 48×32 frames; rows `idle-right` (also the crouch before the leap),
-  `prowl-right`, `lunge-right`, `hit`, `dead`.
+  `prowl-right`, `lunge-right`, `hit`, `dead`, `change` (the man turning into the beast, not used yet).
 - `sprites/enemy/strigoi-mayor.png` + `.json`: 48×64 frames; rows `idle-down`, `idle-up`, `idle-right`, `glide-right`,
-  `glide-down`, `lunge-right`, `lunge-down` (coat spread), `mist`, `call`, `tired` (kneeling), `hit`, `calm` (the
-  ghost), `fade`.
-- `sprites/enemy/bat.png` + `.json`: 16×16 frames; rows `sleep`, `fly`, `dive`, `hit`, `dead`.
-- `sprites/places/belfry-lamp.png`, `belfry-lamp-lit.png` + `belfry-lamp-lit.light.png` (16×32).
-- `sprites/places/church.png` (96×128): a stand-in for the village branch's church.
-- Item icons `tool.lantern`, `gear.lantern-blessed` (sheet 26 "hand lantern lit/unlit"), `item.garlic-braid`,
-  `product.bone-dust`, `product.black-pelt`, `item.belltower-key`.
+  `glide-down`, `lunge-right`, `lunge-down` (coat spread), `mist`, `call` (bats), `tired` (kneeling), `hit`, `calm`
+  (the ghost), `fade`. His sash is the tricolour (blue, yellow, red).
+- `sprites/enemy/iele.png` + `.json` (stage 6): 24×32 frames; rows `dance`, `beckon`, `vanish` (pale light).
+- `sprites/places/iele-ring.png`, `iele-ring-glow.png` (64×48): the mushroom ring cut out of its grass with a
+  dithered oval edge.
+- Item icons `tool.lantern`, `gear.lantern-blessed`, `item.garlic-braid` (sheet 26), `item.belltower-key` (sheet 28);
+  file only: `item.mayor-chain` (the chain of office).
+- Still PLACEHOLDER: `product.bone-dust`, `product.black-pelt`; `sprites/enemy/bat.png` (sheet 29, stage 5).
 - The HUD uses `ui/status.png` frames 1 (blessed: the troiță's shield) and 4 (garlic); the moon is drawn in code.
 - Audio: `sfx_strigoi_hiss`, `sfx_mist`, `sfx_bell`, `music_boss_strigoi` (`tools/art/make_audio_v04_folklore.py`).
 
@@ -290,3 +304,40 @@ Audio (`tools/art/make_audio_v04_heart.py`): `music_old_forest` (eerie: a deep d
 caval), `music_boss_muma` (a stamping 6/8 over low strings) and `music_boss_muma_giant` (the forest giant: faster,
 a drum on every beat, a wailing line), `music_ending` (warm: a major tune on the caval over plucked chords),
 `sfx_roots`, `sfx_iele`, `sfx_green_light`.
+## The deep cave and Vâlva Băilor (v0.4 stage 5)
+
+Real art from Gemini sheets 29 and 30 (`tools/art/gemini/import_v04_deep_cave.py`; sources
+`source/v04_29_deep_cave.jpg`, `source/v04_30_valva.jpg`, previews `preview/v04d_*.png`, manifest
+`manifests/v04_deep_cave.json`):
+
+- `tilesets/deep-cave.png` + `deep-cave.json`: the deep cave's own tileset (16×16, 8 columns): `deep-floor`,
+  `deep-floor-2`, `deep-floor-wet`, `deep-water` and `deep-water@1` (the lake, two frames, `water`), `deep-wall`,
+  `deep-wall-face`, `deep-wall-drip` (`collision`), `deep-shore-e/-w/-n/-s` (one painted shore turned four ways),
+  `deep-chasm` (`collision`), `deep-bridge` and `deep-bridge-v` (planks, `path`). Floors are the middle of the painted
+  squares, sharpened and made seamless, a touch darker than the sheet.
+- `sprites/deepcave/`: `crystal-big` (32×32) and `crystal-small` (16×16) with `.light.png` glows, `stalactites` (16×32),
+  `column` (16×48), `mine-support` (32×48), `mine-cart` (32×24), `rock-fall` (32×32, the whole tunnel mouth),
+  `web-tunnel` and `web-floor` (32×32: only the white threads, keyed off the dark stone they came on), `cocoon`
+  (16×24), `web-glob` (8×8, the spit in flight), `valva-lantern` (16×16 + `.light.png`, her lantern on the shore,
+  pink glass recoloured warm).
+- `sprites/enemy/bat.png` + `.json` (16×16, 6 frames a row): `sleep`, `fly`, `dive`, `hit`, `dead` (replaces the
+  stage 4 placeholder; same rows).
+- `sprites/enemy/spider.png` + `.json` (32×32 frames: the rearing pose needs the height): `idle-right`, `walk-right`,
+  `rear-right`, `lunge-right`, `spit-right`, `hit`, `dead`.
+- `sprites/enemy/valva.png` + `.json` (64×64; she stands 56 px, twice the farmer): `idle-down`, `idle-up`, `idle-right`,
+  `walk-right`, `walk-down`, `dust-right` (gold dust, its pink cast turned gold), `rocks`, `change` (woman, half
+  stone, toad), `tired` (kneeling, lantern recoloured), `hit`, `calm`, `fade`.
+- `sprites/enemy/valva-toad.png` + `.json` (64×48): `idle-right`, `hop-right`, `slam-right` (the purple cracks
+  recoloured grey-brown), `hit`.
+- Item icons: `item.gold-nugget`, `product.stone-heart` (sheet 30 row 9), `product.spider-silk` (the web glob),
+  `product.bat-wing` (one wing of a gliding bat); `page.deep-cave`, `page.miners`, `page.valva` (copies of the torn
+  page). Journal sketches `valva` and `mine` (ink from the sheets); `page.deep-cave` uses `cave`.
+- `object.deep-hole` uses `cave/ladder-down`; the miner's bundle by the rock fall uses `places/bundle`.
+
+PLACEHOLDER (`tools/art/make_v04_stage5_deep_cave.py`, listed in `placeholders.json`): `items/item.moonstone.png`
+(a drawn pale stone with a crescent sheen) and `items/item.rope.png` (a drawn coil). Wanted: a moonstone icon
+(stage 6 shows it again) and a silk rope.
+
+Audio (`tools/art/make_audio_v04_deep_cave.py`): `amb_deep_cave` (low rumble, ringing drips, far water), `sfx_bats`,
+`sfx_rock_fall`, `sfx_slam`, `sfx_gold_dust`, `music_boss_valva` (a drone, picks knocking in the rock, a
+phrygian motif). The deep cave keeps `music_cave`.

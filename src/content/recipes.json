@@ -1295,6 +1295,19 @@
           "count": 2
         }
       ]
+    },
+    {
+      "id": "recipe.rope",
+      "output": {
+        "item": "item.rope",
+        "count": 1
+      },
+      "inputs": [
+        {
+          "item": "product.spider-silk",
+          "count": 3
+        }
+      ]
     }
   ]
 }

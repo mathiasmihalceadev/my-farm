@@ -8,7 +8,8 @@ import { simOn, standOn } from './helpers';
  * everyone stands, who winds up, the marks of the roots, a boss leaning tired, which lamps are lit).
  *
  * Strategy with `dodge`: get out of the way of a warned attack (off the marks of the roots, out of reach of a
- * swipe or slam, aside from a charge, rolling when the blow is about to land); strike when the boss is tired,
+ * swipe or slam, aside from a charge, off the shadows of falling rocks, rolling when the blow is about to land);
+ * strike when the boss is tired (or rising from the water),
  * and the helpers that come too close; otherwise keep a few steps away. Without `dodge` it never steps aside:
  * it walks up to the boss and keeps swinging.
  */
@@ -146,6 +147,8 @@ export function fightBoss(o: BotOptions): BotResult {
         // a person needs a moment to see the warning
         if (missed(e) || (e.mode === 'windup' && atk.windup - e.timer < (o.react ?? 0.3))) continue;
         const soon = e.mode === 'attack' || e.timer < 0.25;
+        // the rocks' own shadows are dodged below
+        if (atk.kind === 'rocks') continue;
         if (atk.kind === 'roots') {
           const feet = { x: p.x, y: p.y - 3 };
           const near = (e.marks ?? []).filter((q) => Math.hypot(q.x - feet.x, q.y - feet.y) < (atk.burst ?? 10) + 10);
@@ -178,6 +181,16 @@ export function fightBoss(o: BotOptions): BotResult {
           urgent ||= soon;
         }
       }
+    // v0.4 stage 5: off the shadows of falling rocks
+    if (o.dodge && !flee) {
+      const feet = { x: p.x, y: p.y - 3 };
+      const near = (sim.state.enemies.rocks ?? []).filter((r) => r.mapId === p.mapId && Math.hypot(r.x - feet.x, r.y - feet.y) < r.area + 10);
+      if (near.length && rand() >= (o.slips ?? 0.3) / 4) {
+        const r = near.reduce((a, b) => (Math.hypot(a.x - feet.x, a.y - feet.y) <= Math.hypot(b.x - feet.x, b.y - feet.y) ? a : b));
+        flee = inArena(unit({ x: feet.x - r.x, y: feet.y - r.y }));
+        urgent = r.t < 0.25;
+      }
+    }
     if (flee) {
       move(flee);
       if (urgent && sim.state.combat.dodgeCooldown <= 0 && !sim.state.combat.dodge && sim.state.energy.current > 5) sim.dispatch({ type: 'dodge', dir: flee });
@@ -203,7 +216,8 @@ export function fightBoss(o: BotOptions): BotResult {
     // ---------------------------------------------------------------- strike
     const weaponReach = sim.content.weapons.byItem.get(o.weapon)!.reach! + enemyDefOf(sim.content, boss)!.radius;
     const helper = others.find((a) => a.mode !== 'windup' && Math.hypot(centre(a).x - m.x, centre(a).y - m.y) < 30);
-    const strikeBoss = !o.dodge || (boss.mode === 'tired' && lit);
+    // tired, or just risen from the water (Vâlva): a blow lands in full
+    const strikeBoss = !o.dodge || ((boss.mode === 'tired' || boss.mode === 'emerge') && lit);
     if (helper && !strikeBoss) {
       const c = centre(helper);
       move({ x: 0, y: 0 });

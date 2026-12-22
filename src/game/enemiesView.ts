@@ -25,6 +25,8 @@ interface EnemyView {
 export class EnemiesView {
   private views = new Map<number, EnemyView>();
   private shots = new Map<number, Phaser.GameObjects.Image>();
+  /** v0.4 stage 5: a spider's web glob in flight, by the spider's id. */
+  private globs = new Map<number, Phaser.GameObjects.Image>();
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -37,6 +39,8 @@ export class EnemiesView {
     this.views.clear();
     for (const s of this.shots.values()) s.destroy();
     this.shots.clear();
+    for (const g of this.globs.values()) g.destroy();
+    this.globs.clear();
   }
 
   /** A flash of white (hit) for an enemy. */
@@ -58,7 +62,7 @@ export class EnemiesView {
     const seen = new Set<number>();
     for (const e of this.sim.state.enemies.actors) {
       if (e.mapId !== this.mapId) continue;
-      // a boss in a later phase or at peace looks different (v0.4 stage 6)
+      // a boss in a later phase (v0.4 stage 6), in another form (stage 5) or at peace looks different
       const def = enemyDefOf(this.sim.content, e);
       const look = enemyLook(this.sim.content, e);
       if (!def || !look) continue;
@@ -82,20 +86,25 @@ export class EnemiesView {
         this.views.set(e.id, v);
       }
       if (v.sheet !== look.sprite) {
+        // it changed phase or form, or kneels at peace: the other sheet, its shadow resized
         v.sheet = look.sprite;
-        v.sprite.setTexture(textureKey.character(look.sprite));
+        v.sprite.anims.stop();
+        v.sprite.setTexture(textureKey.character(look.sprite), 0);
         v.shadow.setSize(Math.max(6, sheet.frame[0] * 0.5), def.flies ? 3 : 4);
       }
       // an attack of its own may have its own poses (a bear rears up before a swipe)
       const atk = (e.attackIx ?? -1) >= 0 ? def.attacks[e.attackIx!] : undefined;
       this.pose(v, e, { ...look.rows, windup: atk?.rows.windup ?? look.rows.windup, attack: atk?.rows.attack ?? look.rows.attack }, time);
-      const lift = def.flies ? 10 + Math.round(Math.sin(time / 120 + e.id) * 1.5) : 0;
+      // a roosting bat hangs still and higher up
+      const lift = e.mode === 'roost' ? 18 : def.flies ? 10 + Math.round(Math.sin(time / 120 + e.id) * 1.5) : 0;
       const x = Math.round(e.x);
       const y = Math.round(e.y);
       v.sprite.setPosition(x, y - lift).setDepth(DEPTH.objects + y + (def.flies ? 20 : 0));
       v.shadow.setPosition(x, y - 1).setVisible((e.mode !== 'dead' || v.sprite.alpha > 0.3) && e.mode !== 'mist');
       // v0.4 stage 4: in mist it is a faint shimmer; a calmed ghost fades at the end
-      if (e.mode === 'mist') v.sprite.setAlpha(0.18 + 0.08 * Math.sin(time / 90));
+      // (under water nothing shows; rising out of it, it comes up clear)
+      if (e.mode === 'mist') v.sprite.setAlpha(def.boss?.mist?.water ? 0 : 0.18 + 0.08 * Math.sin(time / 90));
+      else if (e.mode === 'emerge' && def.boss?.mist?.exposed) v.sprite.setAlpha(Math.min(1, 0.35 + (1 - e.timer / def.boss.mist.exposed) * 1.3));
       else if (e.mode === 'calm' && def.boss?.fade) v.sprite.setAlpha(Math.max(0, Math.min(0.85, e.timer / 1.2)));
       else if (e.mode !== 'dead' && v.sprite.alpha < 1 && !this.scene.tweens.isTweening(v.sprite)) v.sprite.setAlpha(1);
       // the warning: it flashes while getting ready; and a white flash when hit
@@ -116,6 +125,34 @@ export class EnemiesView {
       this.drop(v);
     }
     this.syncShots();
+    this.syncGlobs();
+  }
+
+  /** v0.4 stage 5: a spider's spit flies out along its aim, as far as the attack has come. */
+  private syncGlobs(): void {
+    const seen = new Set<number>();
+    const key = textureKey.sprite('deepcave/web-glob');
+    for (const e of this.sim.state.enemies.actors) {
+      if (e.mapId !== this.mapId || e.mode !== 'attack' || e.landed) continue;
+      const def = this.sim.content.enemies.byId.get(e.type);
+      const atk = def && (e.attackIx ?? -1) >= 0 ? def.attacks[e.attackIx!] : def?.attack;
+      if (!def || atk?.kind !== 'spit' || !this.scene.textures.exists(key)) continue;
+      seen.add(e.id);
+      const progress = 1 - Math.max(0, e.timer) / atk.active;
+      const x = e.x + e.dir.x * atk.range * progress;
+      const y = e.y - def.radius + e.dir.y * atk.range * progress;
+      let g = this.globs.get(e.id);
+      if (!g) {
+        g = this.scene.add.image(x, y, key);
+        this.globs.set(e.id, g);
+      }
+      g.setPosition(Math.round(x), Math.round(y)).setDepth(DEPTH.objects + y + 12).setRotation(progress * 6);
+    }
+    for (const [id, g] of this.globs) {
+      if (seen.has(id)) continue;
+      this.globs.delete(id);
+      g.destroy();
+    }
   }
 
   private pose(v: EnemyView, e: Enemy, rows: EnemyDef['rows'], time: number): void {
@@ -124,6 +161,10 @@ export class EnemiesView {
     const fading = e.mode === 'calm' && !!def?.boss?.fade && e.timer < 1.2 && !def.boss.peace;
     const row =
       e.mode === 'dead' ? (rows.dust ?? rows.dead ?? rows.idle)
+      : e.mode === 'roost' ? (rows.sleep ?? rows.idle)
+      : e.mode === 'change' ? (rows.change ?? rows.idle)
+      : e.mode === 'scatter' ? (rows.walk ?? rows.idle)
+      : e.mode === 'recover' && rows.recover ? rows.recover
       : fading ? (rows.dead ?? rows.calm ?? rows.idle)
       : e.mode === 'recoil' ? (rows.recoil ?? rows.hit ?? rows.idle)
       : e.mode === 'hold' ? (rows.hold ?? rows.attack ?? rows.idle)
@@ -156,7 +197,14 @@ export class EnemiesView {
     const s = v.sprite;
     // side rows face right and are mirrored for the left; turned rows are not
     s.setFlipX(side && e.facing === 'left');
-    const once = e.mode === 'dead' || e.mode === 'hurt' || (e.mode === 'calm' && !def?.boss?.peace) || e.mode === 'alert' || e.mode === 'call';
+    const once =
+      e.mode === 'dead' ||
+      e.mode === 'hurt' ||
+      (e.mode === 'calm' && !def?.boss?.peace) ||
+      e.mode === 'alert' ||
+      e.mode === 'call' ||
+      e.mode === 'change' ||
+      (e.mode === 'recover' && !!rows.recover);
     if (s.anims.currentAnim?.key !== key && this.scene.anims.exists(key)) s.play({ key, repeat: once ? 0 : -1 }, true);
   }
 

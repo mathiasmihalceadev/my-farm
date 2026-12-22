@@ -3,6 +3,7 @@ import type { Content } from '../../content';
 import type { I18n, I18nKey } from '../../i18n';
 import { calendarOf, formatClock, heldWeapon, questProgress, requestDaysLeft, requestProgress, taskProgress, windFromVector, WIND_DIRS, type Simulation } from '../../sim';
 import { daylightOf, isWarded, moonPhase } from '../../sim';
+import { LANGUAGES } from '../../i18n';
 import { playSfx } from '../audio';
 import { textureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
@@ -65,7 +66,7 @@ export class UIScene extends Phaser.Scene {
   private heartsAt = { x: 0, y: 0 };
   private poisonIcon!: Phaser.GameObjects.Image;
   /** v0.4 stage 4: the troiță's shield and garlic, beside the poison icon; the moon in the clock at night. */
-  private wardIcons: { blessed: Phaser.GameObjects.Image; garlic: Phaser.GameObjects.Image } | null = null;
+  private wardIcons: { blessed: Phaser.GameObjects.Image; garlic: Phaser.GameObjects.Image; slowed: Phaser.GameObjects.Image } | null = null;
   private moonIcon!: Phaser.GameObjects.Graphics;
   private shownMoon = '';
   private shownNight = '';
@@ -83,6 +84,7 @@ export class UIScene extends Phaser.Scene {
   private dialog!: Phaser.GameObjects.Container;
   private debugMenu!: Phaser.GameObjects.Container;
   private debugItems: DebugItem[] = [];
+  private debugBg: Phaser.GameObjects.Graphics | null = null;
   private notice!: Phaser.GameObjects.Container;
   private noticeText!: Phaser.GameObjects.Text;
   private noticeTimer: Phaser.Time.TimerEvent | undefined;
@@ -312,6 +314,13 @@ export class UIScene extends Phaser.Scene {
       this.sim.events.on('lampNeedsLight', () => this.showNotice(this.i18n.t('notice.lampNeedsLight'))),
       this.sim.events.on('bossWarded', () => this.showNotice(this.i18n.t('notice.onlyInLight'))),
       this.sim.events.on('bossCalled', (e) => e.count > 0 && this.showNotice(this.i18n.t('notice.batsCalled'))),
+      // the deep cave (v0.4 stage 5)
+      this.sim.events.on('darknessEntered', (e) => this.showNotice(this.i18n.t(e.lit ? 'notice.deepDarkLit' : 'notice.deepDark'))),
+      this.sim.events.on('webTouched', () => this.showNotice(this.i18n.t('notice.webTouched'))),
+      this.sim.events.on('webBurned', () => this.showNotice(this.i18n.t('notice.webBurned'))),
+      this.sim.events.on('playerWebbed', () => this.showNotice(this.i18n.t('notice.webbed'))),
+      this.sim.events.on('playerBlinded', () => this.showNotice(this.i18n.t('notice.blinded'))),
+      this.sim.events.on('bossChanging', (e) => this.showNotice(this.i18n.t(`notice.changing.${e.enemy}` as I18nKey))),
       this.sim.events.on('moonChanged', (e) => this.showNotice(this.i18n.t('notice.moon', { moon: this.i18n.t(`moon.${e.phase}` as I18nKey) }))),
       // at dusk on a full moon: a warning
       this.sim.events.on('timeTick', (e) => {
@@ -406,7 +415,11 @@ export class UIScene extends Phaser.Scene {
       ...this.peopleNotices(),
       this.sim.events.on('inventoryChanged', () => (this.tasksDirty = true)),
       this.sim.events.on('placeAsked', (e) => this.askPlace(e.place, e.question, e.cost)),
-      this.sim.events.on('placeNotice', (e) => this.showNotice(this.i18n.t(`notice.place.${e.notice}` as I18nKey))),
+      this.sim.events.on('placeNotice', (e) => {
+        // a place may have words of its own for it (v0.4 stage 5: Vâlva's shore is no bear's den)
+        const own = `notice.place.${e.notice}.${e.place}`;
+        this.showNotice(this.i18n.t((own in LANGUAGES.ro ? own : `notice.place.${e.notice}`) as I18nKey));
+      }),
       this.sim.events.on('placeBlessed', () => this.showNotice(this.i18n.t('notice.blessed'))),
       this.sim.events.on('placeRepaired', (e) => this.showNotice(this.i18n.t(`notice.repaired.${e.place}` as I18nKey))),
       this.sim.events.on('placeFound', (e) => {
@@ -641,6 +654,8 @@ export class UIScene extends Phaser.Scene {
     this.wardIcons = {
       blessed: this.add.image(x - 3, hy + 7, textureKey.ui('status'), 1).setOrigin(1, 0.5).setVisible(false).setDepth(1),
       garlic: this.add.image(x - 3, hy + 7, textureKey.ui('status'), 4).setOrigin(1, 0.5).setVisible(false).setDepth(1),
+      // v0.4 stage 5: webbed by a spider (frame 2, slowed)
+      slowed: this.add.image(x - 3, hy + 7, textureKey.ui('status'), 2).setOrigin(1, 0.5).setVisible(false).setDepth(1),
     };
     this.moonIcon = this.add.graphics().setDepth(1);
     // the wind vane: an arrow the way the wind blows, and where it blows from
@@ -698,11 +713,12 @@ export class UIScene extends Phaser.Scene {
       const poison = this.poisonIcon.visible;
       const shield = s.folklore.shield > 0;
       const garlic = isWarded(this.sim, 'garlic');
-      const key = `${poison}/${shield}/${garlic}`;
+      const slowed = (s.underground?.webbed ?? 0) > 0;
+      const key = `${poison}/${shield}/${garlic}/${slowed}`;
       if (key !== this.shownNight) {
         this.shownNight = key;
         let ix = this.poisonIcon.x - (poison ? 14 : 0);
-        for (const [img, on] of [[icons.blessed, shield], [icons.garlic, garlic]] as const) {
+        for (const [img, on] of [[icons.blessed, shield], [icons.garlic, garlic], [icons.slowed, slowed]] as const) {
           img.setVisible(on).setX(ix);
           if (on) ix -= 14;
         }
@@ -1274,6 +1290,21 @@ export class UIScene extends Phaser.Scene {
       { label: () => this.i18n.t('debug.iele'), run: () => this.sim.dispatch({ type: 'debugHeart', what: 'iele' }) },
       { label: () => this.i18n.t('debug.muma'), run: () => this.sim.dispatch({ type: 'debugHeart', what: 'boss' }) },
       { label: () => this.i18n.t('debug.ending'), run: () => this.sim.dispatch({ type: 'debugHeart', what: 'ending' }) },
+      // v0.4 stage 5: the way down (a lantern, the iron pickaxe, a sword) and Vâlva's shore
+      {
+        label: () => this.i18n.t('debug.toDeepCave'),
+        run: () => {
+          this.sim.dispatch({ type: 'debugUndergroundKit' });
+          this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.cave-deep' });
+        },
+      },
+      {
+        label: () => this.i18n.t('debug.toValva'),
+        run: () => {
+          this.sim.dispatch({ type: 'debugUndergroundKit' });
+          if (this.sim.dispatch({ type: 'debugGoToPlace', place: 'site.valva' }).ok) this.sim.dispatch({ type: 'debugTeleport', x: this.sim.state.player.x, y: this.sim.state.player.y + 16 * 5 });
+        },
+      },
     ];
     // columns: the hotbar keys, then Shift + the same keys, then mouse-only items
     const x = 6;
@@ -1285,6 +1316,7 @@ export class UIScene extends Phaser.Scene {
     const h = 20 + Math.min(rows, items.length) * 13;
     this.debugRect = { x, y, w, h };
     const bg = this.panel(x, y, w, h);
+    this.debugBg = bg;
     const title = this.text(x + 6, y + 4, this.i18n.t('debug.title'), 7);
     const children: Phaser.GameObjects.GameObject[] = [bg, title];
     this.debugItems = items.map((item, i) => {
@@ -1325,6 +1357,31 @@ export class UIScene extends Phaser.Scene {
 
   private refreshDebug(): void {
     this.debugItems.forEach((item, i) => item.text.setText(`${DEBUG_KEYS[i] ?? ''}  ${item.label()}`));
+    this.layoutDebug();
+  }
+
+  /** Each column of the developer menu as wide as its longest label (when they all fit; else equal columns). */
+  private layoutDebug(): void {
+    const rows = HOTBAR_KEYS.length;
+    const n = Math.ceil(this.debugItems.length / rows);
+    const r = this.debugRect;
+    const widths = Array.from({ length: n }, (_, c) => Math.ceil(Math.max(0, ...this.debugItems.slice(c * rows, (c + 1) * rows).map((d) => d.text.displayWidth))) + 10);
+    const room = GAME_WIDTH - 2 * r.x - 4;
+    const total = widths.reduce((a, b) => a + b, 0);
+    if (total > room) return;
+    // share what is left between the columns
+    const extra = Math.min(40, Math.floor((room - total) / n));
+    let left = r.x + 8;
+    widths.forEach((cw, c) => {
+      this.debugItems.slice(c * rows, (c + 1) * rows).forEach((d) => d.text.setX(left));
+      left += cw + extra;
+    });
+    const w = left - extra - r.x + 2;
+    if (w === r.w || !this.debugBg) return;
+    this.debugRect = { ...r, w };
+    const bg = this.panel(r.x, r.y, w, r.h);
+    this.debugMenu.replace(this.debugBg, bg, true);
+    this.debugBg = bg;
   }
 
   private toggleDebug(): void {

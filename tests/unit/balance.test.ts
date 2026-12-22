@@ -1,6 +1,5 @@
 import { appendFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content';
 import { fightBoss, type BotOptions, type BotResult } from './bossBot';
 
 /**
@@ -9,7 +8,6 @@ import { fightBoss, type BotOptions, type BotResult } from './bossBot';
  * losing some hearts on the way; one who never steps aside loses (faints at least once in the same time).
  * Set BALANCE_LOG=<file> to write the numbers.
  */
-const content = loadContent();
 const BOSSES: (Omit<BotOptions, 'dodge' | 'seconds'> & { name: string; max: number })[] = [
   // chapter 2: the copper sword, five hearts
   { name: 'Old Bear', boss: 'enemy.old-bear', weapon: 'weapon.sword-copper', health: 10, max: 150 },
@@ -23,11 +21,11 @@ const BOSSES: (Omit<BotOptions, 'dodge' | 'seconds'> & { name: string; max: numb
     night: true,
     lamps: { object: 'object.belfry-lamp', lit: 'object.belfry-lamp-lit', count: 4, radius: 5 },
   },
+  // chapter 4: the iron sword (the way down asks for it), five hearts (the iele's blessing comes after)
+  { name: 'Vâlva Băilor', boss: 'enemy.valva-bailor', weapon: 'weapon.sword-iron', health: 10, max: 240 },
   // chapter 5: the iron sword from her hut, six hearts (the iele's blessing)
   { name: 'Muma Pădurii', boss: 'enemy.muma-padurii', weapon: 'weapon.sword-iron', health: 12, max: 240 },
 ];
-// stage 5's Vâlva, when this branch has her
-if (content.enemies.byId.get('enemy.valva')?.boss) BOSSES.push({ name: 'Vâlva', boss: 'enemy.valva', weapon: 'weapon.sword-iron', health: 12, max: 240 });
 
 const log = (name: string, who: string, r: BotResult) => {
   const line = `${name} (${who}): ${r.won ? 'won' : 'lost'} in ${r.seconds} s, ${r.hurt} half-hearts lost, fainted ${r.fainted}x, ${r.rolls} rolls, lowest ${r.lowest}`;
