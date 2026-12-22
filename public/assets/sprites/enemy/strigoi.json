@@ -1,0 +1,18 @@
+{
+  "frame": [
+    24,
+    32
+  ],
+  "mirrorLeft": true,
+  "rows": [
+    "idle-down",
+    "idle-up",
+    "idle-right",
+    "glide-right",
+    "glide-down",
+    "attack-right",
+    "recoil",
+    "hit",
+    "dust"
+  ]
+}

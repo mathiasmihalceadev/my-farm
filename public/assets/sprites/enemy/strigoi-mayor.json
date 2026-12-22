@@ -1,0 +1,22 @@
+{
+  "frame": [
+    48,
+    64
+  ],
+  "mirrorLeft": true,
+  "rows": [
+    "idle-down",
+    "idle-up",
+    "idle-right",
+    "glide-right",
+    "glide-down",
+    "lunge-right",
+    "lunge-down",
+    "mist",
+    "call",
+    "tired",
+    "hit",
+    "calm",
+    "fade"
+  ]
+}
