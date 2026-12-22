@@ -84,13 +84,39 @@ def smooth(o, size):
     return out
 
 
-def fit_all(objs, s, pal, line=.8, cut_=.45, med=None):
-    """Every object at scale s, coloured from the character palette (texture smoothed first)."""
+def red_eyes(o):
+    """Glowing red eyes: saturated red, or the pink-white hot centre Gemini gives them (away from the
+    edge, where pink would be magenta bleed)."""
+    c = o[..., :3].astype(int)
+    a = o[..., 3] > 128
+    red = (c[..., 0] > 140) & (c[..., 0] > 2.2 * c[..., 1]) & (c[..., 0] > 2 * c[..., 2])
+    hot = (c[..., 0] > 225) & (c[..., 1] > 110) & (c[..., 1] < 200) & (c[..., 0] - c[..., 1] > 50)
+    inner = ndimage.binary_erosion(a, iterations=8)
+    return a & (red | (hot & inner))
+
+
+def stamp(f, src, mask_fn, colour, thr=.06):
+    """Tiny accents the resample loses (red eyes: a few source pixels each): where enough of a game
+    pixel's block holds them, the pixel takes the accent colour."""
+    m = mask_fn(src).astype(np.uint8) * 255
+    small = np.asarray(Image.fromarray(m).resize(f.shape[1::-1], Image.BOX)) / 255 > thr
+    out = f.copy()
+    small &= out[..., 3] > 0
+    out[small, :3] = colour
+    return out
+
+
+def fit_all(objs, s, pal, line=.8, cut_=.45, med=None, accent=None):
+    """Every object at scale s, coloured from the character palette (texture smoothed first);
+    accent = (mask function, colour) stamps tiny details back (red eyes)."""
     med = int(round(.45 / s)) if med is None else med
     common._PAL = pal
     try:
         out = [fit(smooth(o, med), s, colours="palette", line=line, cut=cut_)[0] for o in objs]
-        return [firm(f, pal, line * .7) for f in out] if line else out
+        out = [firm(f, pal, line * .7) for f in out] if line else out
+        if accent:
+            out = [stamp(f, o, *accent) for f, o in zip(out, objs)]
+        return out
     finally:
         common._PAL = None
 
@@ -643,7 +669,109 @@ def houses():
     show([[old] + out + [mayor]], "houses", scale=3)
 
 
-STEPS = {"wolves": wolves, "hunting": hunting, "hermit": hermit, "village": village, "houses": houses}
+# ================================================================= sheet 27: strigoi, pricolici, iele
+def bayer_fade(alpha, seed=0):
+    """Soft alpha (0..1) to crisp pixels with an ordered dither, so a fade stays pixel art."""
+    B = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 + 1 / 32
+    h, w = alpha.shape
+    th = np.tile(B, (h // 4 + 1, w // 4 + 1))[:h, :w]
+    return alpha > th
+
+
+def ring_cut(raw, box, W, H, name, src):
+    """The iele ring came on a green rectangle of grass: an oval mask keeps the mushrooms and the grass
+    inside, the grass outside fades out (dithered) so the ring sits on any ground."""
+    x0, y0, x1, y1 = box
+    sub = raw[y0 + 4:y1 - 4, x0 + 4:x1 - 4]
+    h, w = sub.shape[:2]
+    s = min(W / w, H / h)
+    nw, nh = int(round(w * s)), int(round(h * s))
+    im = Image.fromarray(np.clip(sub, 0, 255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(radius=1.5, percent=60, threshold=2))
+    small = np.asarray(im.resize((nw, nh), Image.BOX)).astype(float)
+    yy, xx = np.mgrid[0:nh, 0:nw]
+    r = np.sqrt(((xx + .5 - nw / 2) / (nw / 2)) ** 2 + ((yy + .5 - nh / 2) / (nh / 2)) ** 2)
+    alpha = np.clip((1.0 - r) / .2, 0, 1)
+    # mushrooms (light caps) near the edge always stay
+    L = small @ LUMW
+    caps = (L > 175) & (r < .98)
+    a = bayer_fade(alpha) | caps
+    pal = own_colours(small[a].astype(np.uint8), 20)
+    q = nearest(small, pal).astype(np.uint8)
+    out = np.zeros((nh, nw, 4), np.uint8)
+    out[..., :3] = q
+    out[..., 3] = np.where(a, 255, 0)
+    img = centred(out, W, H)
+    write(img, name, "sprite", f"{src} ({x0},{y0})", f"scale {s:.4f}; oval cut out of the green rectangle, the outer grass dithered away")
+    return img
+
+
+def split_box(rgba, box):
+    """Two figures that touch: split at the thinnest column in the middle third."""
+    x0, y0, x1, y1 = box
+    col = (rgba[y0:y1, x0:x1, 3] > 128).sum(0)
+    lo, hi = (x1 - x0) // 3, 2 * (x1 - x0) // 3
+    cx = x0 + lo + int(np.argmin(col[lo:hi]))
+    return (x0, y0, cx, y1), (cx, y0, x1, y1)
+
+
+def night():
+    src = "v04_27_strigoi_pricolici_iele.jpg"
+    raw = load(src)
+    rgba, rows = v4.sheet(src)
+    R = lambda r: sorted(rows[r], key=lambda b: b[0])
+    assert [len(r) for r in rows[:4]] == [4, 4, 4, 4], [len(r) for r in rows]
+    # ---- the strigoi (24x32): as tall as the farmer, a little hunched
+    sb = {"idle": R(0), "glide": R(1), "down": R(2), "attack": R(3), "recoil": R(4)[:3]}
+    so = {n: [cut(rgba, b) for b in bs] for n, bs in sb.items()}
+    allo = [o for v in so.values() for o in v]
+    s = min(29.5 / max(o.shape[0] for o in so["idle"]), 23.5 / max(o.shape[1] for o in allo))
+    dust_boxes = [(596, 925, 745, 1152), (775, 900, 940, 1152), (985, 1030, 1135, 1152)]
+    dust = [ghost(raw, b, GREY_SMOKE, s=s, min_g=60) for b in dust_boxes]
+    pal = char_palette(allo, 20)
+    F = {n: fit_all(v, s, pal, line=.75, med=3, accent=(red_eyes, (196, 36, 32))) for n, v in so.items()}
+    i, a, r = F["idle"], F["attack"], F["recoil"]
+    srows = [("idle-down", [i[0], i[0], i[1], i[1]]), ("idle-up", [i[2]]), ("idle-right", [i[3]]),
+             ("glide-right", F["glide"]), ("glide-down", F["down"]),
+             ("attack-right", [a[1], a[2], a[2], a[1]]), ("recoil", [r[0], r[0], r[1], r[1]]), ("hit", [r[2]]),
+             ("dust", [dust[0], dust[1], dust[2], dust[2]]), ("attack-down", [a[0]])]
+    strig = write_sheet(srows, 24, 32, "sprites/enemy/strigoi", src, f"scale {s:.4f}, 24x32 frames; dust rebuilt grey from the sheet's particles")
+    # ---- the pricolici (48x32): a black wolf bigger than the grey ones; the man kneels at the same scale
+    r6 = R(6)
+    merged = max(r6, key=lambda b: b[2] - b[0])
+    a_, b_ = split_box(rgba, merged)
+    r6 = sorted([b for b in r6 if b != merged] + [a_, b_], key=lambda b: b[0])
+    assert len(r6) == 8, len(r6)
+    po = [cut(rgba, b) for b in r6]
+    co = [cut(rgba, b) for b in R(7)]
+    sp = min(.155, 46 / max(o.shape[1] for o in po + co), 31 / max(o.shape[0] for o in po + co))
+    ppal = char_palette(po + co, 20)
+    Pf = fit_all(po, sp, ppal, line=.75)
+    Cf = fit_all(co, sp, ppal, line=.75)
+    prow = [("idle-right", [Pf[0]]), ("prowl-right", [Pf[1], Pf[2], Pf[3], Pf[2]]), ("lunge-right", [Pf[4], Pf[5], Pf[5], Pf[5]]),
+            ("hit", [Pf[6]]), ("dead", [Pf[7]]), ("change", Cf)]
+    pric = write_sheet(prow, 48, 32, "sprites/enemy/pricolici", src, f"scale {sp:.4f}, 48x32 frames; Gemini drew 8 frames on the wolf row: idle, prowl x3, lunge x2, hit, lying")
+    # ---- the iele (24x32, for stage 6): dance x4, beckon x2, vanish x2 (the glow came pink: pale light)
+    io = [cut(rgba, b) for b in R(8)] + [cut(rgba, b) for b in R(9)[:2]]
+    si = min(s, 23.5 / max(o.shape[1] for o in io), 31 / max(o.shape[0] for o in io))
+    ipal = char_palette(io, 18)
+    I = fit_all(io, si, ipal, line=.7, med=3)
+    v1 = ghost(raw, (405, 1852, 562, 2078), PALE_LIGHT, s=si, min_g=110)
+    v2 = ghost(raw, (590, 1852, 740, 2078), PALE_LIGHT, s=si, min_g=110)
+    irows = [("dance", I[:4]), ("beckon", [I[4], I[4], I[5], I[5]]), ("vanish", [over(cell(dissolve(I[5], .7, 5), 24, 32), cell(v1, 24, 32)), v1, v2, v2])]
+    iele = write_sheet(irows, 24, 32, "sprites/enemy/iele", src, f"scale {si:.4f}, 24x32 frames; the vanishing glow rebuilt pale white-blue (it came pink)")
+    # ---- the iele ring (64x48), plain and glowing
+    rings = R(10)
+    ring = ring_cut(raw, rings[0], 64, 48, "sprites/places/iele-ring.png", src)
+    glow = ring_cut(raw, rings[1], 64, 48, "sprites/places/iele-ring-glow.png", src)
+    unplaceholder("sprites/enemy/strigoi.png", "sprites/enemy/pricolici.png")
+    farmer = items.FARMER
+    fairy = np.asarray(Image.open(os.path.join(ASSETS, "sprites", "places", "fairy-ring.png")).convert("RGBA"))
+    show([[farmer] + [rr[0] for rr in rows_preview(strig, 24, 32)]] + rows_preview(strig, 24, 32) + rows_preview(pric, 48, 32)
+         + rows_preview(iele, 24, 32) + [[ring, glow, fairy]], "night", scale=4)
+    print("night:", f"strigoi {s:.4f}, pricolici {sp:.4f}, iele {si:.4f}")
+
+
+STEPS = {"wolves": wolves, "hunting": hunting, "hermit": hermit, "village": village, "houses": houses, "night": night}
 
 if __name__ == "__main__":
     os.makedirs(PREVIEW, exist_ok=True)

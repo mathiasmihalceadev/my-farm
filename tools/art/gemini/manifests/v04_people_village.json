@@ -469,5 +469,55 @@
   ],
   "source": "v04_26_fix_church.jpg",
   "notes": "scale 0.0584; ground line cut, 3 px of the dirt kept under the walls"
+ },
+ {
+  "file": "sprites/enemy/strigoi.png",
+  "kind": "sheet",
+  "size": [
+   96,
+   320
+  ],
+  "source": "v04_27_strigoi_pricolici_iele.jpg",
+  "notes": "scale 0.1358, 24x32 frames; dust rebuilt grey from the sheet's particles"
+ },
+ {
+  "file": "sprites/enemy/pricolici.png",
+  "kind": "sheet",
+  "size": [
+   192,
+   192
+  ],
+  "source": "v04_27_strigoi_pricolici_iele.jpg",
+  "notes": "scale 0.1550, 48x32 frames; Gemini drew 8 frames on the wolf row: idle, prowl x3, lunge x2, hit, lying"
+ },
+ {
+  "file": "sprites/enemy/iele.png",
+  "kind": "sheet",
+  "size": [
+   96,
+   96
+  ],
+  "source": "v04_27_strigoi_pricolici_iele.jpg",
+  "notes": "scale 0.1358, 24x32 frames; the vanishing glow rebuilt pale white-blue (it came pink)"
+ },
+ {
+  "file": "sprites/places/iele-ring.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   48
+  ],
+  "source": "v04_27_strigoi_pricolici_iele.jpg (4,2081)",
+  "notes": "scale 0.2140; oval cut out of the green rectangle, the outer grass dithered away"
+ },
+ {
+  "file": "sprites/places/iele-ring-glow.png",
+  "kind": "sprite",
+  "size": [
+   64,
+   48
+  ],
+  "source": "v04_27_strigoi_pricolici_iele.jpg (314,2080)",
+  "notes": "scale 0.2148; oval cut out of the green rectangle, the outer grass dithered away"
  }
 ]
