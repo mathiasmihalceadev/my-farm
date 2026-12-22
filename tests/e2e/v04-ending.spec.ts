@@ -38,7 +38,7 @@ test('v0.4 stage 6: through the mist, the iele\'s blessing, Muma Pădurii and th
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto('/?lang=en&seed=4242');
+  await page.goto('/?intro=0&lang=en&seed=4242');
   await page.waitForFunction(() => window.__MY_FARM__?.screen === 'title');
   await click(page, 'title.new');
   await ready(page);

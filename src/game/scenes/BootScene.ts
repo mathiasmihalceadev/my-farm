@@ -144,6 +144,13 @@ export class BootScene extends Phaser.Scene {
       const name = `journal/${p.sketch}`;
       if (hasAsset(assetPath.sprite(name))) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
     }
+    // the opening story (v0.4 onboarding): each panel's sketch, and its full illustration when there is one
+    for (const p of this.content.onboarding.intro.panels) {
+      const name = `journal/${p.sketch}`;
+      if (hasAsset(assetPath.sprite(name)) && !this.content.story.pages.some((pg) => pg.sketch === p.sketch)) this.load.image(textureKey.sprite(name), assetPath.sprite(name));
+      for (const pic of p.pictures) if (pic !== 'title' && hasAsset(assetPath.ui(pic))) this.load.image(textureKey.ui(pic), assetPath.ui(pic));
+    }
+    if (hasAsset(assetPath.ui('boss-bar'))) this.load.image(textureKey.ui('boss-bar'), assetPath.ui('boss-bar'));
     if (hasAsset(assetPath.ui('hearts'))) this.load.spritesheet(textureKey.ui('hearts'), assetPath.ui('hearts'), { frameWidth: 12, frameHeight: 11 });
     if (hasAsset(assetPath.ui('status'))) this.load.spritesheet(textureKey.ui('status'), assetPath.ui('status'), { frameWidth: 12, frameHeight: 12 });
     // conversations: the box, the name plate, the arrow, quest marks over heads, friendship hearts, portraits

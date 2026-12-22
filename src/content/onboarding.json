@@ -4,7 +4,7 @@
     "panels": [
       { "id": "night", "sketch": "belltower", "pictures": ["intro/intro-1"] },
       { "id": "empty", "sketch": "people", "pictures": ["intro/intro-2"] },
-      { "id": "grandfather", "sketch": "tracks", "pictures": ["intro/intro-3"] },
+      { "id": "grandfather", "sketch": "tracks", "pictures": ["intro/intro-3"], "band": "top" },
       { "id": "letter", "sketch": "map", "pictures": ["intro/intro-4"] },
       { "id": "arrival", "sketch": "house", "pictures": ["intro/intro-5", "title"] }
     ]
@@ -85,11 +85,11 @@
     {
       "id": "screen",
       "entries": [
-        { "icon": { "ui": "map-markers", "frame": 0 }, "text": "guide.screen.clock" },
-        { "icon": { "ui": "coin" }, "text": "guide.screen.energy" },
+        { "icon": { "hud": "sun" }, "text": "guide.screen.clock" },
+        { "icon": { "hud": "energy" }, "text": "guide.screen.energy" },
         { "icon": { "ui": "hearts", "frame": 0 }, "text": "guide.screen.hearts" },
         { "icon": { "ui": "status", "frame": 1 }, "text": "guide.screen.status" },
-        { "icon": { "item": "weapon.bow" }, "text": "guide.screen.wind" },
+        { "icon": { "hud": "wind" }, "text": "guide.screen.wind" },
         { "icon": { "ui": "boss-bar" }, "text": "guide.screen.boss" }
       ]
     },

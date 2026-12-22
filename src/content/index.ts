@@ -67,6 +67,7 @@ import {
 } from './schema';
 
 export type { NpcActivity, NpcStop, RequestDef, RequestRules } from './schema';
+export type { OnboardingDef, TutorialDef } from './schema';
 export type { FolkloreDef, SpotsDef, StoryDef, AnimalDef, AnimalsDef, Balance, BeesDef, SurpriseDef, WildSpeciesDef, MapMood, WeaponDef, EnemyDef, NestDef, CookingDef, PlaceDef, PlacesDef, NpcDef, NpcsDef, QuestDef, SpotKind, FishDef, FishingDef, RecipeInput, BiomeDef, RegionDef, BuildingDef, Content, CropDef, ItemDef, ObjectDef, ObstacleDef, RecipeDef, ShopDef, TaskDef, TreeDef, World } from './schema';
 
 export interface RawContent {

@@ -24,7 +24,7 @@ const snapshot = (page: Page) =>
 
 test('title -> new game -> sleep -> reload -> Continue restores the day, inventory and money', async ({ page }) => {
   const errors: string[] = [];
-  await atTitle(page, './?lang=en&seed=3', errors);
+  await atTitle(page, './?intro=0&lang=en&seed=3', errors);
   // No save yet: no Continue.
   expect(await page.evaluate(() => window.__MY_FARM__!.uiTarget('title.continue'))).toBeNull();
   await clickTarget(page, 'title.new');
@@ -80,7 +80,7 @@ test('title -> new game -> sleep -> reload -> Continue restores the day, invento
 });
 
 test('a task completes: crafting a chest pays the reward and shows a notice', async ({ page }) => {
-  await page.goto('./?lang=en&seed=7&start=new');
+  await page.goto('./?intro=0&lang=en&seed=7&start=new');
   await inGame(page);
   await page.locator('canvas').click({ position: { x: 5, y: 5 }, button: 'right' });
   await page.keyboard.press('t');
@@ -97,7 +97,7 @@ test('a task completes: crafting a chest pays the reward and shows a notice', as
 });
 
 test('settings: the game starts in Romanian and switching to English is remembered', async ({ page }) => {
-  await atTitle(page, './');
+  await atTitle(page, './?intro=0');
   expect(await page.evaluate(() => window.__MY_FARM__!.lang())).toBe('ro');
   expect(await page.evaluate(() => window.__MY_FARM__!.uiText('title.new'))).toBe('Joc nou');
   await clickTarget(page, 'title.settings');

@@ -8,7 +8,7 @@ async function startGame(page: Page, errors: string[]): Promise<void> {
   page.on('console', (m) => {
     if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text());
   });
-  await page.goto('./?lang=en&start=new');
+  await page.goto('./?intro=0&lang=en&start=new');
   await page.waitForFunction(() => window.__MY_FARM__?.ready === true);
   // Right click to focus: a left click would swing the selected tool.
   await page.locator('canvas').click({ position: { x: 5, y: 5 }, button: 'right' });

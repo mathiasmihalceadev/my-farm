@@ -1528,8 +1528,10 @@ const guideIcon = z.union([
   z.object({ ui: z.string().min(1), frame: z.number().int().min(0).optional() }),
   z.object({ item: itemId }),
   z.object({ sprite: z.string().min(1), frame: z.number().int().min(0).optional() }),
-  /** A key cap with this label (not translated: key names). */
+  /** A key cap with this label (an i18n key when it starts with `guide.`, else the key's own name). */
   z.object({ key: z.string().min(1) }),
+  /** A piece of the HUD drawn as the HUD draws it. */
+  z.object({ hud: z.enum(['sun', 'energy', 'wind']) }),
 ]);
 export const OnboardingSchema = z.object({
   rules: z.object({ checkEverySeconds: z.number().positive(), nearWaterTiles: z.number().int().positive() }),
@@ -1539,7 +1541,15 @@ export const OnboardingSchema = z.object({
      * on a band) whose file exists, else its journal `sketch` (sprites/journal/<name>.png) on the book's page.
      */
     panels: z
-      .array(z.object({ id: z.string().regex(/^[a-z][a-z0-9-]*$/), sketch: z.string().min(1), pictures: z.array(z.string().min(1)).default([]) }))
+      .array(
+        z.object({
+          id: z.string().regex(/^[a-z][a-z0-9-]*$/),
+          sketch: z.string().min(1),
+          pictures: z.array(z.string().min(1)).default([]),
+          /** Where the words' band lies over a full illustration: off its subject. */
+          band: z.enum(['top', 'bottom']).default('bottom'),
+        }),
+      )
       .min(1),
   }),
   tutorials: z.array(
