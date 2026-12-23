@@ -108,8 +108,9 @@ describe('weapons', () => {
     expect(sim.dispatch({ type: 'attack', dir: { x: 1, y: 0 } }).ok).toBe(false);
     runSeconds(sim, 0.5);
     expect(hits.map((h) => h.id)).toEqual([front.id]);
-    expect(front.hp).toBe(8 - 2);
-    expect(back.hp).toBe(8);
+    const full = sim.content.enemies.byId.get('enemy.boar')!.hp;
+    expect(front.hp).toBe(full - 2);
+    expect(back.hp).toBe(full);
   });
 
   it('no walking while swinging', () => {

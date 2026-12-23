@@ -18,7 +18,7 @@
     {
       "id": "enemy.boar",
       "sprite": "wild/boar",
-      "hp": 8,
+      "hp": 14,
       "damage": 2,
       "speed": 28,
       "radius": 10,
@@ -78,7 +78,7 @@
     {
       "id": "enemy.viper",
       "sprite": "enemy/viper",
-      "hp": 3,
+      "hp": 5,
       "damage": 1,
       "poison": 7,
       "speed": 10,
@@ -242,7 +242,7 @@
     {
       "id": "enemy.wolf-leader",
       "sprite": "enemy/wolf-leader",
-      "hp": 10,
+      "hp": 16,
       "damage": 2,
       "speed": 46,
       "radius": 9,
@@ -319,7 +319,7 @@
     {
       "id": "enemy.wolf",
       "sprite": "enemy/wolf",
-      "hp": 5,
+      "hp": 8,
       "damage": 1,
       "speed": 44,
       "radius": 8,
@@ -447,7 +447,7 @@
     {
       "id": "enemy.strigoi",
       "sprite": "enemy/strigoi",
-      "hp": 12,
+      "hp": 18,
       "damage": 1,
       "speed": 24,
       "radius": 7,
@@ -523,7 +523,7 @@
     {
       "id": "enemy.pricolici",
       "sprite": "enemy/pricolici",
-      "hp": 18,
+      "hp": 28,
       "damage": 3,
       "speed": 80,
       "radius": 10,
@@ -583,7 +583,7 @@
     {
       "id": "enemy.bat",
       "sprite": "enemy/bat",
-      "hp": 2,
+      "hp": 3,
       "damage": 1,
       "speed": 64,
       "radius": 5,
@@ -905,7 +905,7 @@
     {
       "id": "enemy.spider",
       "sprite": "enemy/spider",
-      "hp": 6,
+      "hp": 10,
       "damage": 1,
       "poison": 3,
       "speed": 36,
