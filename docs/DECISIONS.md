@@ -4,6 +4,7 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-23 | Tall things (28 px or more: trees, big bushes, buildings) drawn in front of the farmer fade to 42% while an opaque pixel of theirs covers his body, easing in and out; worked out only when he moves | He was lost behind canopies; testing the picture's pixels, not its box, keeps a tree's empty corners from fading it |
 | 2026-12-23 | Backspace does what Esc does (close what is open, else pause); in fullscreen the game asks for the Keyboard Lock on Esc | Browsers keep Esc in fullscreen to leave it, so closing the map with Esc also left fullscreen; the lock works only in Chromium on a top-level page, Backspace works everywhere |
 | 2026-12-23 | The build packs the journal's ink sketches into one atlas (atlas/journal.png/json) like the item icons; the atlas plugin in vite.config.ts takes a list of folders | Fewer requests, and the hosted build stays under the 512-file limit of the artifact (it had reached 513) |
 | 2026-12-22 | Onboarding is one system (`onboarding`, saved): `intro` (pending → seen), `tips`, each tutorial's status (active, waiting, done, skipped), ticked steps and the active one. Tutorials live in `onboarding.json`: triggers (`intro`, an event, an item or weapon kind in hand on given maps, a rod near fishable water), steps ticked by events (in any order, `where` as tasks match) and a closing tip that ticks after its seconds on the card | Tutorials are data like tasks; a new one (animals, cooking) needs only JSON and texts |

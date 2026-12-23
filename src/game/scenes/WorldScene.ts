@@ -67,7 +67,24 @@ interface ObjectView {
   overlay?: Phaser.GameObjects.Image;
   /** Fence rails reaching into a neighbouring building, behind its wall, so the fence meets it with no gap. */
   stubs?: Phaser.GameObjects.Image[];
+  /** How opaque it is now: tall things the farmer walks behind ease to see-through and back. */
+  fade?: number;
+  /** How opaque it is heading for (worked out again only when the farmer moves). */
+  fadeTarget?: number;
 }
+
+/** How see-through a tree, bush or building gets while the farmer is behind it. */
+const OCCLUDER_ALPHA = 0.42;
+/** Only things at least this tall (px) hide the farmer enough to fade; fences and crops stay as they are. */
+const OCCLUDER_MIN_HEIGHT = 28;
+/** Points of the farmer's body (from his feet) checked against the picture in front of him. */
+const BODY_POINTS: readonly (readonly [number, number])[] = [
+  [0, -24],
+  [0, -14],
+  [-4, -18],
+  [4, -18],
+  [0, -6],
+];
 
 /** Shade of an underground map (the cave), and the farmer's light there. */
 const CAVE_SHADE = 0.5;
@@ -140,6 +157,8 @@ export class WorldScene extends Phaser.Scene {
   private renderedMapId = '';
   private renderedRev = -1;
   private objectViews = new Map<number, ObjectView>();
+  /** The farmer's spot and the sprites' state when the see-through fade was last worked out. */
+  private fadeKey = '';
   private groundViews = new Map<number, GroundView>();
   private swing: Swing | null = null;
   private holdingUse = false;
@@ -1448,6 +1467,7 @@ export class WorldScene extends Phaser.Scene {
       } else if (!this.swing.animated) bob = this.drawPlaceholderSwing(Math.min(1, progress));
     }
     this.player.setPosition(Math.round(p.x), Math.round(p.y) + bob).setDepth(DEPTH.objects + p.y);
+    this.fadeOccluders(p);
     this.playerShadow.setPosition(Math.round(p.x), Math.round(p.y) - 1);
     const feet = { x: Math.round(p.x), y: Math.round(p.y) };
     const fishing = this.fishingFx?.sync(this.time.now, feet, this.map.id) ?? false;
@@ -1606,6 +1626,49 @@ export class WorldScene extends Phaser.Scene {
    * A glow is drawn over the night tint, so it would paint over a farmer standing in front of the
    * thing that glows: it eases out while they do, and back when they step away.
    */
+  /**
+   * Trees, big bushes and buildings drawn in front of the farmer turn see-through while they cover him, so he
+   * is never lost behind a canopy. A box test picks the candidates; the picture's own pixels decide, so the
+   * empty corners of a sprite never fade it.
+   */
+  private fadeOccluders(p: { x: number; y: number }): void {
+    // which things cover him changes only when he moves or the sprites change
+    const key = `${Math.round(p.x)},${Math.round(p.y)},${this.objectViews.size},${this.renderedRev}`;
+    const moved = key !== this.fadeKey;
+    this.fadeKey = key;
+    for (const view of this.objectViews.values()) {
+      const img = view.image;
+      if (moved || view.fadeTarget === undefined) {
+        const def = this.content.objects.get(view.type);
+        const front = def && !def.flat && img.displayHeight >= OCCLUDER_MIN_HEIGHT && img.y + (def.sortY ?? 0) > p.y;
+        view.fadeTarget = front && this.covers(img, p) ? OCCLUDER_ALPHA : 1;
+      }
+      const target = view.fadeTarget;
+      const cur = view.fade ?? 1;
+      if (cur === target) continue;
+      const next = cur + Math.sign(target - cur) * Math.min(Math.abs(target - cur), 0.07);
+      view.fade = next;
+      img.setAlpha(next);
+      view.overlay?.setAlpha(next);
+      for (const s of view.stubs ?? []) s.setAlpha(next);
+    }
+  }
+
+  /** True when an opaque pixel of the picture lies on the farmer's body (standing at `p`). */
+  private covers(img: Phaser.GameObjects.Image, p: { x: number; y: number }): boolean {
+    const left = img.x - img.displayWidth * img.originX;
+    const top = img.y - img.displayHeight * img.originY;
+    if (p.x + 6 < left || p.x - 6 > left + img.displayWidth || p.y < top || p.y - 26 > top + img.displayHeight) return false;
+    for (const [dx, dy] of BODY_POINTS) {
+      const lx = Math.floor((p.x + dx - left) / img.scaleX);
+      const ly = Math.floor((p.y + dy - top) / img.scaleY);
+      if (lx < 0 || ly < 0 || lx >= img.frame.width || ly >= img.frame.height) continue;
+      const alpha = this.textures.getPixelAlpha(img.flipX ? img.frame.width - 1 - lx : lx, ly, img.texture.key, img.frame.name);
+      if ((alpha ?? 0) > 96) return true;
+    }
+    return false;
+  }
+
   private lightShown(view: ObjectView, p: { x: number; y: number }): number {
     const img = view.image;
     const def = this.content.objects.get(view.type);
