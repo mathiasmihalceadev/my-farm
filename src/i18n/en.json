@@ -965,7 +965,7 @@
   "tutorial.hunting.down": "Bring it down. A running animal must be led a little. Arrows are made from wood, feathers and stone (a recipe); those that hit a tree can sometimes be picked up again.",
   "tutorial.hunting.tip": "Game leaves meat and pelts; cook the meat at a fire. Don't hunt one place too much: it needs days to recover, and the forester keeps count.",
   "tutorial.combat.title": "Fighting",
-  "tutorial.combat.strike": "Left click strikes toward the pointer; with a sword, up to 3 blows in a row. No weapon? A club takes 6 wood.",
+  "tutorial.combat.strike": "Left click strikes toward the pointer; with a sword, up to 3 blows in a row. Bow and sling: hold the click to draw, let go to shoot. No weapon? A club takes 6 wood.",
   "tutorial.combat.roll": "Space rolls: for a moment nothing can hit you. It costs energy.",
   "tutorial.combat.warning": "Every attack is warned first: it scrapes, flashes or crouches. That's when you get out of the way.",
   "tutorial.combat.tip": "Hearts are your life; energy is for work and rolls. Food heals (right click). Faint and you wake at home; in a boss fight you try again at the arena's edge.",
@@ -1022,6 +1022,6 @@
   "pause.guide": "Guide (H)",
   "guide.controls.backspace": "Like Esc, also in fullscreen",
   "guide.key.hold": "Hold click",
-  "guide.controls.draw": "Bow, sling: hold to draw, let go to shoot (green = ready; aiming while walking is worse)",
+  "guide.controls.draw": "Bow, sling: hold to draw, let go to shoot (green = ready)",
   "notice.shotWarded": "The arrow passes through it: in the dark, shots can't hurt it. Only in light."
 }

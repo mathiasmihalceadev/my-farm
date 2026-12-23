@@ -1670,6 +1670,8 @@ export class WorldScene extends Phaser.Scene {
     this.target.clear();
     this.ghost.setVisible(false);
     if (this.sim.paused || this.sim.state.fishing.action) return;
+    // a drawn bow or sling aims at the pointer, not at a tile (the draw shows its own ring)
+    if (this.sim.state.combat.draw) return;
     if (this.rodSelected()) {
       // where the bobber would land: a ring on the water
       const p = this.sim.state.player;

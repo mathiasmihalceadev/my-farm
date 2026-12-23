@@ -77,7 +77,7 @@ export class DrawFx {
     const ax = pointer.x - p.x;
     const ay = pointer.y - (p.y - 10);
     const dist = Math.hypot(ax, ay);
-    const r = Math.max(2, Math.min(48, Math.round(dist * Math.tan((dr.spread / 2) * (Math.PI / 180)))));
+    const r = Math.max(3, Math.min(48, Math.round(dist * Math.tan((dr.spread / 2) * (Math.PI / 180)))));
     const far = dist > shot.range;
     g.fillStyle(far ? SHAKE : ready ? READY : PAPER, 0.9);
     ring(g, Math.round(pointer.x), Math.round(pointer.y), r);

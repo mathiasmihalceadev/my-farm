@@ -121,6 +121,8 @@ export interface Enemy {
   evadeIn?: number;
   /** Shot from afar, it charges harder (a boar's `enrage`) until the charge is over. */
   enraged?: boolean | undefined;
+  /** Seconds it has pressed against something while chasing (a body too wide for the gap the way goes through). */
+  blockedFor?: number;
 }
 
 /** A rock brought down from the ceiling (v0.4 stage 5): its shadow warns for `t` seconds, then it lands. */
@@ -1405,6 +1407,7 @@ export function createEnemiesSystem(): System {
   function chase(e: Enemy, def: EnemyDef, map: GameMap, toPlayer: Vec2, dt: number): void {
     const p = ctx.state.player;
     const step = def.speed * dt;
+    const pressed = (ok: boolean) => (e.blockedFor = ok ? 0 : (e.blockedFor ?? 0) + dt);
     if (!def.flies && !def.ghost && !clearLine(map, e, p)) {
       const wp = wayPoint(map, e, p);
       if (wp) {
@@ -1413,12 +1416,12 @@ export function createEnemiesSystem(): System {
         const wl = Math.hypot(wx, wy);
         if (wl > 0.5) {
           face(e, wx);
-          move(e, def, map, (wx / wl) * step, (wy / wl) * step);
+          pressed(move(e, def, map, (wx / wl) * step, (wy / wl) * step));
           return;
         }
       }
     }
-    move(e, def, map, toPlayer.x * step, toPlayer.y * step);
+    pressed(move(e, def, map, toPlayer.x * step, toPlayer.y * step));
   }
 
   function face(e: Enemy, dx: number): void {
@@ -1664,7 +1667,10 @@ export function createEnemiesSystem(): System {
           break;
         }
         // it only starts an attack it can land: a charge or a lunge into the rock in between waits for a clear line
-        if (dist <= atk.range && (def.flies || def.ghost || RANGED_OVER.has(atk.kind) || clearLine(map, e, p))) {
+        // (one stuck a second against something it cannot get round, too big for the gap, attacks as it stands)
+        const stuck = (e.blockedFor ?? 0) > 1;
+        if (dist <= atk.range && (def.flies || def.ghost || RANGED_OVER.has(atk.kind) || stuck || clearLine(map, e, p))) {
+          e.blockedFor = 0;
           e.mode = 'windup';
           e.timer = atk.windup;
           e.dir = toPlayer;

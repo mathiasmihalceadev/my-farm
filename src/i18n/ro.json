@@ -965,7 +965,7 @@
   "tutorial.hunting.down": "Doboară-l. Un animal care fuge trebuie luat puțin înainte. Săgețile se fac din lemn, pene și piatră (o rețetă); cele care nimeresc un copac se pot culege uneori.",
   "tutorial.hunting.tip": "Vânatul lasă carne și blănuri; carnea se gătește la foc. Nu vâna mult în același loc: are nevoie de zile să se refacă, iar pădurarul ține socoteala.",
   "tutorial.combat.title": "Luptă",
-  "tutorial.combat.strike": "Clic stânga lovește spre cursor; cu sabia, până la 3 lovituri la rând. N-ai armă? O bâtă se face din 6 lemne.",
+  "tutorial.combat.strike": "Clic stânga lovește spre cursor; cu sabia, până la 3 lovituri la rând. Arcul și praștia: ține clic ca să întinzi, dă drumul ca să tragi. N-ai armă? O bâtă se face din 6 lemne.",
   "tutorial.combat.roll": "Space te rostogolește: o clipă nu te poate lovi nimic. Costă energie.",
   "tutorial.combat.warning": "Fiecare atac are un semn înainte: scurmă, sclipește sau se ghemuiește. Atunci ferește-te.",
   "tutorial.combat.tip": "Inimile sunt viața, energia e pentru muncă și rostogoliri. Mâncarea vindecă (clic dreapta). Dacă leșini, te trezești acasă; la un boss reiei lupta la marginea arenei.",
@@ -1022,6 +1022,6 @@
   "pause.guide": "Ghid (H)",
   "guide.controls.backspace": "Ca Esc, și pe ecran complet",
   "guide.key.hold": "Ține clic",
-  "guide.controls.draw": "Arcul, praștia: ține ca să întinzi, dă drumul ca să tragi (verde = gata; mergând ochești mai prost)",
+  "guide.controls.draw": "Arcul, praștia: ține ca să întinzi, dă drumul ca să tragi (verde = gata)",
   "notice.shotWarded": "Săgeata trece prin el: în întuneric nu-l poți răni de departe. Doar în lumină."
 }

@@ -53,7 +53,7 @@
       ],
       "doneIf": "enemyKilled",
       "steps": [
-        { "id": "strike", "on": "attackStarted", "where": { "kind": "melee" } },
+        { "id": "strike", "on": "attackStarted" },
         { "id": "roll", "on": "dodgeStarted" },
         { "id": "warning", "on": "enemyKilled" },
         { "id": "tip", "seconds": 14 }
