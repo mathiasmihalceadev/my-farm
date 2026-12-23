@@ -161,5 +161,27 @@ export function installFullscreenPreference(game: Phaser.Game, settings: Setting
     if (settings.value.fullscreen && !game.scale.isFullscreen) game.scale.startFullscreen();
   };
   game.canvas.addEventListener('pointerup', onFirstClick, { once: true });
-  game.scale.on(Phaser.Scale.Events.LEAVE_FULLSCREEN, () => settings.update({ fullscreen: false }));
+  game.scale.on(Phaser.Scale.Events.ENTER_FULLSCREEN, () => lockEscape(true));
+  game.scale.on(Phaser.Scale.Events.LEAVE_FULLSCREEN, () => {
+    lockEscape(false);
+    settings.update({ fullscreen: false });
+  });
+}
+
+/** The Keyboard Lock API (Chromium browsers); absent elsewhere. */
+type KeyboardLock = { lock?: (keys?: string[]) => Promise<void>; unlock?: () => void };
+
+/**
+ * In fullscreen, asks the browser to hand Esc to the game (it then closes the map or a book instead of
+ * leaving fullscreen; holding Esc still leaves). Only Chromium browsers offer it, and only when the game
+ * is the top page, not inside a frame: elsewhere the request fails quietly and Backspace does Esc's job.
+ */
+function lockEscape(on: boolean): void {
+  const kb = (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard;
+  try {
+    if (on) kb?.lock?.(['Escape'])?.catch(() => undefined);
+    else kb?.unlock?.();
+  } catch {
+    // not offered here
+  }
 }

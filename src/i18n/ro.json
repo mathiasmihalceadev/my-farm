@@ -234,7 +234,7 @@
   "notice.stung": "Te-au urzicat urzicile.",
   "notice.poisoned": "Te-a mușcat vipera: ești otrăvit. Ceaiul de sunătoare te vindecă.",
   "map.title": "Harta",
-  "map.hint": "M sau Esc ca să închizi",
+  "map.hint": "M, Esc sau Backspace ca să închizi",
   "map.unexplored": "Neexplorat",
   "hud.mapHint": "M – hartă",
   "maps.map.farm": "Ferma",
@@ -271,7 +271,7 @@
   "tags.mushroom": "orice ciupercă bună",
   "station.station.campfire": "Foc de tabără",
   "station.station.oven": "Cuptor de lut",
-  "cook.hint": "clic: gătește · Esc: închide",
+  "cook.hint": "clic: gătește · Esc/Backspace: închide",
   "notice.noWater": "Aruncă undița spre apă (cel mult 3 pătrățele).",
   "notice.noFish": "Aici nu trăiesc pești.",
   "notice.fishMissed": "Prea târziu: peștele a scăpat momeala.",
@@ -1019,5 +1019,6 @@
   "settings.tips": "Sfaturi",
   "settings.resetTips": "Reia tutorialele",
   "notice.tipsReset": "Tutorialele vor apărea din nou.",
-  "pause.guide": "Ghid (H)"
+  "pause.guide": "Ghid (H)",
+  "guide.controls.backspace": "Ca Esc, și pe ecran complet"
 }

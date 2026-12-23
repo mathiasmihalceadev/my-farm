@@ -116,6 +116,7 @@
         { "icon": { "key": "T J B" }, "text": "guide.controls.books" },
         { "icon": { "key": "M H" }, "text": "guide.controls.map" },
         { "icon": { "key": "Esc" }, "text": "guide.controls.esc" },
+        { "icon": { "key": "Backspace" }, "text": "guide.controls.backspace" },
         { "icon": { "key": "F3" }, "text": "guide.controls.debug", "dev": true }
       ]
     }

@@ -234,7 +234,7 @@
   "notice.stung": "The nettles stung you.",
   "notice.poisoned": "The viper bit you: you are poisoned. St John's wort tea cures it.",
   "map.title": "Map",
-  "map.hint": "M or Esc to close",
+  "map.hint": "M, Esc or Backspace to close",
   "map.unexplored": "Unexplored",
   "hud.mapHint": "M – map",
   "maps.map.farm": "The farm",
@@ -271,7 +271,7 @@
   "tags.mushroom": "any edible mushroom",
   "station.station.campfire": "Campfire",
   "station.station.oven": "Clay oven",
-  "cook.hint": "click: cook · Esc: close",
+  "cook.hint": "click: cook · Esc/Backspace: close",
   "notice.noWater": "Cast towards the water (3 tiles at most).",
   "notice.noFish": "No fish live here.",
   "notice.fishMissed": "Too late: the fish let go of the bait.",
@@ -1019,5 +1019,6 @@
   "settings.tips": "Tips",
   "settings.resetTips": "Replay tutorials",
   "notice.tipsReset": "The tutorials will show again.",
-  "pause.guide": "Guide (H)"
+  "pause.guide": "Guide (H)",
+  "guide.controls.backspace": "Like Esc, also in fullscreen"
 }
