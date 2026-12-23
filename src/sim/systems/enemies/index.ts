@@ -13,6 +13,7 @@ import { webPlayer } from '../underground';
 import { placePosition } from '../places';
 import { bossBeaten, recordBoss } from '../story';
 import { moonPhase } from '../time';
+import { clearLine, wayPoint } from './pathing';
 import { addObject, objectAt, objectsOf, removeObject, replaceObject, touchObject, type WorldObject } from '../world';
 import { RegionShape } from '../worldgen';
 
@@ -1294,6 +1295,12 @@ export function createEnemiesSystem(): System {
 
   // ------------------------------------------------------------------ behaviour
 
+  /** Attacks that come up from the ground or down from the roof: no clear line needed. */
+  const RANGED_OVER = new Set<string>(['roots', 'rocks', 'dust']);
+
+  /** `landOnly` views, one per map (rebuilt if the map's arrays change). */
+  const landMaps = new WeakMap<GameMap, GameMap>();
+
   function centre(e: Enemy, def: EnemyDef): Vec2 {
     return { x: e.x, y: e.y - (def.flies ? 14 : def.radius) };
   }
@@ -1306,11 +1313,43 @@ export function createEnemiesSystem(): System {
       e.y += dy;
       return true;
     }
-    const next = moveWithCollision(map, e, dx, dy, { w: def.radius * 1.4, h: 6 });
+    // a ghost glides through trees, rocks, bushes and fences, but the land itself (cliffs, deep water, the
+    // map's edge) still stops it: only the map's own collision counts for it
+    const next = moveWithCollision(def.ghost ? landOnly(map) : map, e, dx, dy, { w: def.radius * 1.4, h: 6 });
     const moved = Math.hypot(next.x - e.x, next.y - e.y);
     e.x = next.x;
     e.y = next.y;
     return moved >= Math.hypot(dx, dy) * 0.5;
+  }
+
+  /** The map as a ghost feels it: the land's own collision, without the world's objects. */
+  function landOnly(map: GameMap): GameMap {
+    let m = landMaps.get(map);
+    if (!m || m.blocked !== map.baseBlocked) landMaps.set(map, (m = { ...map, blocked: map.baseBlocked }));
+    return m;
+  }
+
+  /**
+   * Comes at the farmer: straight when nothing stands between them, else the shortest way round on the
+   * collision grid, so hiding behind a tree or a rock does not keep a wolf or a boar off.
+   */
+  function chase(e: Enemy, def: EnemyDef, map: GameMap, toPlayer: Vec2, dt: number): void {
+    const p = ctx.state.player;
+    const step = def.speed * dt;
+    if (!def.flies && !def.ghost && !clearLine(map, e, p)) {
+      const wp = wayPoint(map, e, p);
+      if (wp) {
+        const wx = wp.x - e.x;
+        const wy = wp.y - e.y;
+        const wl = Math.hypot(wx, wy);
+        if (wl > 0.5) {
+          face(e, wx);
+          move(e, def, map, (wx / wl) * step, (wy / wl) * step);
+          return;
+        }
+      }
+    }
+    move(e, def, map, toPlayer.x * step, toPlayer.y * step);
   }
 
   function face(e: Enemy, dx: number): void {
@@ -1551,7 +1590,8 @@ export function createEnemiesSystem(): System {
           else if (dist > atk.range * 3) move(e, def, map, toPlayer.x * def.speed * dt, toPlayer.y * def.speed * dt);
           break;
         }
-        if (dist <= atk.range) {
+        // it only starts an attack it can land: a charge or a lunge into the rock in between waits for a clear line
+        if (dist <= atk.range && (def.flies || def.ghost || RANGED_OVER.has(atk.kind) || clearLine(map, e, p))) {
           e.mode = 'windup';
           e.timer = atk.windup;
           e.dir = toPlayer;
@@ -1573,7 +1613,7 @@ export function createEnemiesSystem(): System {
           move(e, def, map, (hx / hl) * def.speed * dt, (hy / hl) * def.speed * dt);
           break;
         }
-        move(e, def, map, toPlayer.x * def.speed * dt, toPlayer.y * def.speed * dt);
+        chase(e, def, map, toPlayer, dt);
         break;
       }
       case 'windup':

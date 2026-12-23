@@ -4,6 +4,7 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-23 | Ground enemies chase round obstacles (a grid search of 14 tiles each way, run only while the straight line is blocked; nothing saved) and start an attack only along a clear line (roots, rocks and dust excepted); the strigoi and the spiriduș are `ghost`s that pass through trees, bushes, rocks and fences but not cliffs or deep water | The owner wanted harder fights; hiding behind a tree no longer stops a wolf, and the creatures of folklore ignore fences |
 | 2026-12-23 | Ordinary enemies are tougher: boar 14 hp (was 8), wolf 8 (5), pack leader 16 (10), viper 5 (3), strigoi 18 (12), pricolici 28 (18), spider 10 (6), bat 3 (2); wasps and the spiriduș stay at 1 | The owner found fights over too fast; bosses keep the values the balance bot checked |
 | 2026-12-23 | The basic pickaxe (10 wood, 5 fibre) and fishing rod (6 wood, 10 fibre) can be crafted from the start; the fisherman's first quest now gives 120 lei and a trout instead of a rod | Buying the pickaxe took all 500 starting lei; nothing on the farm gives stone without a pickaxe, so both recipes use only wood and fibre |
 | 2026-12-23 | Tall things (28 px or more: trees, big bushes, buildings) drawn in front of the farmer fade to 42% while an opaque pixel of theirs covers his body, easing in and out; worked out only when he moves | He was lost behind canopies; testing the picture's pixels, not its box, keeps a tree's empty corners from fading it |

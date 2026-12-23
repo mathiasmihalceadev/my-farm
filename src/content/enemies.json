@@ -376,6 +376,7 @@
     },
     {
       "id": "enemy.spiridus",
+      "ghost": true,
       "sprite": "enemy/spiridus",
       "hp": 1,
       "damage": 1,
@@ -446,6 +447,7 @@
     },
     {
       "id": "enemy.strigoi",
+      "ghost": true,
       "sprite": "enemy/strigoi",
       "hp": 18,
       "damage": 1,
