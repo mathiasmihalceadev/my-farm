@@ -134,9 +134,9 @@ describe('npcs: talking and quests', () => {
     talkTo(sim, 'npc.fisherman');
     expect(choose(sim, 'dialog.give').ok).toBe(true);
     expect(sim.state.npcs.talking!.mood).toBe('happy');
-    expect(done).toEqual([{ quest: 'quest.fisherman-worms', giver: 'npc.fisherman', money: 0 }]);
+    expect(done).toEqual([{ quest: 'quest.fisherman-worms', giver: 'npc.fisherman', money: 120 }]);
     expect(countOf(sim.state.inventory.slots, 'item.bait')).toBe(2);
-    expect(countOf(sim.state.inventory.slots, 'tool.fishing-rod')).toBe(1);
+    expect(countOf(sim.state.inventory.slots, 'fish.trout')).toBe(1);
     // the next quest is offered now
     choose(sim, 'dialog.bye');
     talkTo(sim, 'npc.fisherman');

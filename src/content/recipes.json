@@ -1,6 +1,40 @@
 {
   "recipes": [
     {
+      "id": "recipe.pickaxe",
+      "output": {
+        "item": "tool.pickaxe",
+        "count": 1
+      },
+      "inputs": [
+        {
+          "item": "item.wood",
+          "count": 10
+        },
+        {
+          "item": "item.fiber",
+          "count": 5
+        }
+      ]
+    },
+    {
+      "id": "recipe.fishing-rod",
+      "output": {
+        "item": "tool.fishing-rod",
+        "count": 1
+      },
+      "inputs": [
+        {
+          "item": "item.wood",
+          "count": 6
+        },
+        {
+          "item": "item.fiber",
+          "count": 10
+        }
+      ]
+    },
+    {
       "id": "recipe.fence-wattle",
       "output": {
         "item": "place.fence-wattle",

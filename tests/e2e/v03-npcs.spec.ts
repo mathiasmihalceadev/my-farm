@@ -69,7 +69,7 @@ test('v0.3 people: the fisherman offers a quest, the journal tracks it, the worm
   await clickUi(page, 'dialog.text');
   await clickUi(page, 'dialog.option.0'); // give
   await expect.poll(() => run<string[]>(page, 'return sim.state.quests.done;')).toEqual(['quest.fisherman-worms']);
-  expect(await run<boolean>(page, 'return sim.state.inventory.slots.some((s) => s && s.item === "tool.fishing-rod");')).toBe(true);
+  expect(await run<boolean>(page, 'return sim.state.inventory.slots.some((s) => s && s.item === "fish.trout");')).toBe(true);
   await page.keyboard.press('Enter'); // finish the thank-you line
   await page.keyboard.press('Enter'); // goodbye
   await expect.poll(() => hook<boolean>(page, 'talkOpen')).toBe(false);

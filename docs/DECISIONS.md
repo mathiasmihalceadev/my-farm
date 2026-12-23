@@ -4,6 +4,7 @@ Decisions not covered by the GDD, newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-23 | The basic pickaxe (10 wood, 5 fibre) and fishing rod (6 wood, 10 fibre) can be crafted from the start; the fisherman's first quest now gives 120 lei and a trout instead of a rod | Buying the pickaxe took all 500 starting lei; nothing on the farm gives stone without a pickaxe, so both recipes use only wood and fibre |
 | 2026-12-23 | Tall things (28 px or more: trees, big bushes, buildings) drawn in front of the farmer fade to 42% while an opaque pixel of theirs covers his body, easing in and out; worked out only when he moves | He was lost behind canopies; testing the picture's pixels, not its box, keeps a tree's empty corners from fading it |
 | 2026-12-23 | Backspace does what Esc does (close what is open, else pause); in fullscreen the game asks for the Keyboard Lock on Esc | Browsers keep Esc in fullscreen to leave it, so closing the map with Esc also left fullscreen; the lock works only in Chromium on a top-level page, Backspace works everywhere |
 | 2026-12-23 | The build packs the journal's ink sketches into one atlas (atlas/journal.png/json) like the item icons; the atlas plugin in vite.config.ts takes a list of folders | Fewer requests, and the hosted build stays under the 512-file limit of the artifact (it had reached 513) |
