@@ -1689,7 +1689,9 @@ export function createEnemiesSystem(): System {
           const hx = e.homeX - e.x;
           const hy = e.homeY - e.y;
           const hl = Math.hypot(hx, hy) || 1;
-          move(e, def, map, (hx / hl) * def.speed * dt, (hy / hl) * def.speed * dt);
+          // (pressed against something on the way, it counts as stuck too: see above)
+          const ok = move(e, def, map, (hx / hl) * def.speed * dt, (hy / hl) * def.speed * dt);
+          e.blockedFor = ok ? 0 : (e.blockedFor ?? 0) + dt;
           break;
         }
         // with a bow drawn on it, it comes on in a zigzag

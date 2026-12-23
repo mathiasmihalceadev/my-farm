@@ -1360,7 +1360,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private releaseDraw(pointer: Phaser.Input.Pointer = this.input.activePointer): void {
-    if (!this.sim.state.combat.draw) return;
+    // paused, the draw waits held (the next press and release shoots)
+    if (!this.sim.state.combat.draw || this.sim.paused) return;
     this.sim.dispatch({ type: 'release', dir: this.aimAt(pointer) });
   }
 
