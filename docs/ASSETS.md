@@ -366,3 +366,10 @@ last PLACEHOLDERS: `public/assets/placeholders.json` is gone.
   shadow, else the coil reads as a bone).
 - `page.swamp-key`, `page.village-night`, `page.mayor`: byte copies of `page.leaving` (the torn journal page of
   sheet 23), like every other `page.*`.
+
+## Combat tuning (bow-skill)
+
+No new files. The draw uses the farmer's existing `bow-*` / `sling-*` rows: frame 1 held while drawing, frame 2 at
+full draw (the sling holds frame 1), frame 3 (sling 2) on letting go (`weapons.json` `draw.pose`). The draw meter,
+the aim ring and the shots' shadows are drawn in code (`src/game/drawFx.ts`, the HUD's ink and paper colours); an
+arrow stuck in a tree reuses `sprites/weapons/arrow.png`.
