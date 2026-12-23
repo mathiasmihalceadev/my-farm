@@ -116,6 +116,11 @@ export interface Enemy {
   /** This attack already struck (a spit's web, the gold dust): it lands once. A slam's hop: px left. */
   landed?: boolean;
   hop?: number | undefined;
+  /** v0.4 combat tuning. A sidestep from a drawn bow under way (heading, seconds left); seconds before the next. */
+  dash?: { x: number; y: number; t: number } | undefined;
+  evadeIn?: number;
+  /** Shot from afar, it charges harder (a boar's `enrage`) until the charge is over. */
+  enraged?: boolean | undefined;
 }
 
 /** A rock brought down from the ceiling (v0.4 stage 5): its shadow warns for `t` seconds, then it lands. */
@@ -196,6 +201,9 @@ declare module '../../core/types' {
     grabStruggled: { id: number; left: number };
     /** The hold ended: broken free (`broken`), or it let go (light, garlic, time). */
     grabReleased: { id: number; enemy: string; broken: boolean };
+    /** v0.4 combat tuning: it dashed aside from a drawn bow; an arrow passed through it (it was not in light). */
+    enemyEvaded: { id: number; enemy: string; x: number; y: number };
+    shotWarded: { id: number; enemy: string };
     /** A boss went into mist, came out of it elsewhere, called its bats. */
     bossMisted: { id: number; enemy: string; x: number; y: number };
     bossAppeared: { id: number; enemy: string; x: number; y: number };
@@ -1281,6 +1289,67 @@ export function createEnemiesSystem(): System {
     }
   }
 
+  /**
+   * An arrow or stone struck it (v0.4 combat tuning): a thick hide lets less through; a boar not already
+   * charging turns and charges at once; a wolf's pack closes in faster.
+   */
+  function shotHit(e: Enemy, def: EnemyDef, pr: { x: number; y: number; vx: number; vy: number; damage: number; knockback: number }): void {
+    const charging = e.mode === 'windup' || e.mode === 'attack';
+    const amount = def.arrowResist !== undefined ? Math.max(1, Math.ceil(pr.damage * def.arrowResist - 1e-9)) : pr.damage;
+    damage(e, amount, { x: pr.x - pr.vx * 0.05, y: pr.y - pr.vy * 0.05 }, pr.knockback);
+    if (e.mode === 'dead' || def.boss || def.thief || !ctx.state.enemies.actors.includes(e)) return;
+    const atk = attackOf(e, def);
+    if (def.enrage && !charging && atk.kind === 'charge' && e.mode !== 'leave') {
+      const p = ctx.state.player;
+      const c = centre(e, def);
+      const dx = p.x - c.x;
+      const dy = p.y - 10 - c.y;
+      const len = Math.hypot(dx, dy) || 1;
+      e.mode = 'windup';
+      e.timer = atk.windup * def.enrage.windupMul;
+      e.dir = { x: dx / len, y: dy / len };
+      e.knock = null;
+      e.enraged = true;
+      face(e, dx);
+      ctx.events.emit('enemyWindup', { id: e.id, enemy: e.type });
+    }
+    const lead = leaderOf(e);
+    const rush = lead && packRules(lead)?.shotRush;
+    if (lead && rush && e.mode !== 'leave') {
+      lead.lungeIn = Math.min(lead.lungeIn ?? rush.lunge, rush.lunge);
+      for (const m of packOf(lead)) if (m.ring) m.ring.r = Math.max(24, m.ring.r * rush.ring);
+    }
+  }
+
+  /** It reads a drawn bow (`evade`): a sidestep under way, or one begun now. True while it dashes. */
+  function evadeStep(e: Enemy, def: EnemyDef, ev: NonNullable<EnemyDef['evade']>, map: GameMap, dt: number, dist: number, toPlayer: Vec2): boolean {
+    e.evadeIn = Math.max(0, (e.evadeIn ?? 0) - dt);
+    if (e.dash) {
+      if (e.mode !== 'approach' && e.mode !== 'circle') e.dash = undefined;
+      else {
+        const step = ev.speed * dt;
+        move(e, def, map, e.dash.x * step, e.dash.y * step);
+        e.dash.t -= dt;
+        if (e.dash.t <= 0) e.dash = undefined;
+        return true;
+      }
+    }
+    if (e.mode !== 'approach' && e.mode !== 'circle') return false;
+    const dr = ctx.state.combat?.draw;
+    if (!dr || dr.held < ev.react || e.evadeIn > 0 || dist > ev.sight * TILE) return false;
+    // only when the bow points its way
+    const cos = -(dr.dir.x * toPlayer.x + dr.dir.y * toPlayer.y);
+    if (cos < Math.cos((ev.cone * Math.PI) / 180)) return false;
+    let side = ctx.rng.chance(0.5) ? 1 : -1;
+    // the side with room
+    const probe = (sd: number) => !isBlocked(map, Math.floor((e.x - toPlayer.y * sd * 16) / TILE), Math.floor((e.y + toPlayer.x * sd * 16 - 2) / TILE));
+    if (!def.ghost && !probe(side) && probe(-side)) side = -side;
+    e.dash = { x: -toPlayer.y * side, y: toPlayer.x * side, t: ev.seconds };
+    e.evadeIn = ev.cooldown[0] + ctx.rng.next() * (ev.cooldown[1] - ev.cooldown[0]);
+    ctx.events.emit('enemyEvaded', { id: e.id, enemy: e.type, x: e.x, y: e.y });
+    return true;
+  }
+
   /** It falls: its drops on the ground; a pack whose leader fell runs. */
   function kill(e: Enemy, def: EnemyDef): void {
     e.mode = 'dead';
@@ -1366,6 +1435,8 @@ export function createEnemiesSystem(): System {
     const toPlayer = { x: dx / (dist || 1), y: dy / (dist || 1) };
     const fainted = ctx.state.health.current <= 0;
     e.timer -= dt;
+    // the "only in light" notice may come again a while later
+    if (e.wardShown) e.wardShown = Math.max(0, e.wardShown - dt);
 
     if (e.knock) {
       move(e, def, map, e.knock.x * dt, e.knock.y * dt);
@@ -1409,6 +1480,8 @@ export function createEnemiesSystem(): System {
     // garlic keeps a strigoi off: it hovers out of reach
     const warded = !!def.night?.garlic && isWarded(ctx, 'garlic');
     if (warded && ctx.state.enemies.hold?.id === e.id) release(e, false);
+    // a wolf steps aside from a drawn bow (v0.4 combat tuning)
+    if (def.evade && !fainted && evadeStep(e, def, def.evade, map, dt, dist, toPlayer)) return true;
 
     switch (e.mode) {
       case 'dead':
@@ -1613,6 +1686,14 @@ export function createEnemiesSystem(): System {
           move(e, def, map, (hx / hl) * def.speed * dt, (hy / hl) * def.speed * dt);
           break;
         }
+        // with a bow drawn on it, it comes on in a zigzag
+        const ev = def.evade;
+        if (ev && ev.zigzag > 0 && ctx.state.combat?.draw && dist <= ev.sight * TILE) {
+          const side = Math.floor(e.chase / ev.zigEvery) % 2 === 0 ? 1 : -1;
+          const a = (side * ev.zigzag * Math.PI) / 180;
+          chase(e, def, map, { x: toPlayer.x * Math.cos(a) - toPlayer.y * Math.sin(a), y: toPlayer.x * Math.sin(a) + toPlayer.y * Math.cos(a) }, dt);
+          break;
+        }
         chase(e, def, map, toPlayer, dt);
         break;
       }
@@ -1632,7 +1713,7 @@ export function createEnemiesSystem(): System {
             break;
           }
           e.mode = 'attack';
-          e.timer = atk.active;
+          e.timer = atk.active * (e.enraged && def.enrage ? def.enrage.activeMul : 1);
           e.landed = false;
           // v0.4 stage 5: rocks start to fall now; a hop is aimed where the farmer stands
           if (atk.kind === 'rocks') dropRocks(e, def, atk, map);
@@ -1699,7 +1780,8 @@ export function createEnemiesSystem(): System {
         }
         let reachPoint: { x: number; y: number };
         if (k === 'charge' || k === 'sting') {
-          let ok = move(e, def, map, e.dir.x * atk.speed * dt, e.dir.y * atk.speed * dt);
+          const sp = atk.speed * (e.enraged && def.enrage ? def.enrage.speedMul : 1);
+          let ok = move(e, def, map, e.dir.x * sp * dt, e.dir.y * sp * dt);
           // a boss's charge ends at the edge of its arena, as if against a wall
           if (def.boss && Math.hypot(e.x - e.homeX, e.y - e.homeY) > def.boss.arena * TILE - 8) ok = false;
           // what it runs into on the way is hit, even if it stops right there
@@ -1713,6 +1795,7 @@ export function createEnemiesSystem(): System {
             } else {
               e.mode = 'recover';
               e.timer = atk.recover * 1.8;
+              e.enraged = undefined;
             }
             break;
           }
@@ -1778,6 +1861,7 @@ export function createEnemiesSystem(): System {
     }
     e.mode = 'recover';
     e.timer = atk.recover;
+    e.enraged = undefined;
   }
 
   function wander(e: Enemy, def: EnemyDef, map: GameMap, dt: number): void {
@@ -1877,8 +1961,16 @@ export function createEnemiesSystem(): System {
           if (!def) continue;
           const c2 = centre(e, def);
           if (Math.hypot(c2.x - pr.x, c2.y - pr.y) > def.radius + 4) continue;
+          // a strigoi out of the light: the arrow passes through it
+          if (def.arrowLight !== undefined && lightAt(ctx, e.mapId, e.x, e.y - def.radius).level < def.arrowLight) {
+            if ((e.wardShown ?? 0) <= 0) {
+              e.wardShown = 3;
+              ctx.events.emit('shotWarded', { id: e.id, enemy: e.type });
+            }
+            continue;
+          }
           pr.outcome.hit = true;
-          damage(e, pr.damage, { x: pr.x - pr.vx * 0.05, y: pr.y - pr.vy * 0.05 }, pr.knockback);
+          shotHit(e, def, pr);
           return;
         }
         for (const o of nestsOn(pr.mapId)) {

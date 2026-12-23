@@ -39,8 +39,11 @@ function loose(sim: Simulation, species: string, dx: number, extra: Partial<Wild
   return a;
 }
 
+/** Draws the bow to full (a second, in the sweet spot) and lets go to the right. */
 function shoot(sim: Simulation): void {
-  expect(sim.dispatch({ type: 'attack', dir: { x: 1, y: 0 } }).ok).toBe(true);
+  expect(sim.dispatch({ type: 'drawStart', dir: { x: 1, y: 0 } }).ok).toBe(true);
+  runSeconds(sim, 1);
+  expect(sim.dispatch({ type: 'release', dir: { x: 1, y: 0 } }).ok).toBe(true);
 }
 
 /** Runs until the bow can shoot again. */
@@ -164,7 +167,7 @@ describe('hunting: the bow', () => {
     expect(deer.mode).not.toBe('down');
     expect(deer.hp).toBeGreaterThan(0);
     // it is caught again in the line of the next arrow (still beyond aimed range)
-    Object.assign(deer, { x: sim.state.player.x + (hunting.aimedRange + 1.5) * 16, y: sim.state.player.y, mode: 'flee', timer: 5, dx: 0, dy: 0 });
+    Object.assign(deer, { x: sim.state.player.x + (hunting.aimedRange + 1.5) * 16, y: sim.state.player.y, mode: 'flee', timer: 5, dx: 0, dy: 0, zig: undefined });
     reload(sim);
     shoot(sim);
     runSeconds(sim, 0.6);

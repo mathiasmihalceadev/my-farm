@@ -109,6 +109,7 @@
         { "icon": { "key": "Shift" }, "text": "guide.controls.run" },
         { "icon": { "key": "C" }, "text": "guide.controls.sneak" },
         { "icon": { "key": "guide.key.left" }, "text": "guide.controls.use" },
+        { "icon": { "key": "guide.key.hold" }, "text": "guide.controls.draw" },
         { "icon": { "key": "guide.key.right" }, "text": "guide.controls.interact" },
         { "icon": { "key": "Space" }, "text": "guide.controls.space" },
         { "icon": { "key": "1-0" }, "text": "guide.controls.hotbar" },

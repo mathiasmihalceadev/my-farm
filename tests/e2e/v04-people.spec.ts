@@ -110,7 +110,7 @@ test('v0.4 stage 3: sneak up on a hare with the wind in your face and bring it d
   // the hare debugHunt put down (other hares may graze elsewhere on the map)
   const hareId = await run<number>(page, 'return Math.max(...sim.state.wildlife.actors.filter((q) => q.species === "wild.hare").map((q) => q.id));');
 
-  // loose arrows at it until it falls (one should do)
+  // draw (hold the button about a second, into the sweet spot) and let go, until it falls (one should do)
   for (let i = 0; i < 4; i++) {
     const hare = await run<{ x: number; y: number; mode: string } | null>(
       page,
@@ -120,7 +120,11 @@ test('v0.4 stage 3: sneak up on a hare with the wind in your face and bring it d
     expect(hare).not.toBeNull();
     if (hare!.mode === 'down') break;
     const at = await screenOf(page, hare!.x, hare!.y - 6);
-    await page.mouse.click(at.x, at.y);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await expect.poll(() => run(page, 'return !!sim.state.combat.draw;')).toBe(true);
+    await page.waitForTimeout(1000);
+    await page.mouse.up();
     await page.waitForTimeout(700);
   }
   await expect.poll(() => run(page, 'return window.__hunted;'), { timeout: 6000 }).toBe('wild.hare');

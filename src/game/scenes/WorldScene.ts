@@ -32,6 +32,7 @@ import {
   type MapSource,
   type WorldObject,
   isFighting,
+  heldWeapon,
   objectsOf,
   spotOf,
   areaAt,
@@ -47,6 +48,7 @@ import { AnimalsView } from '../animalsView';
 import { NpcsView } from '../npcsView';
 import { WildView } from '../wildView';
 import { EnemiesView } from '../enemiesView';
+import { DrawFx } from '../drawFx';
 import { HeartView } from '../heartView';
 import { DeepCaveView } from '../deepCaveView';
 import { WaterRipples } from '../waterFx';
@@ -183,6 +185,8 @@ export class WorldScene extends Phaser.Scene {
   private npcs: NpcsView | null = null;
   private wild: WildView | null = null;
   private enemies: EnemiesView | null = null;
+  /** v0.4 combat tuning: the draw meter, the aim ring, arrows stuck in trees. */
+  private drawFx: DrawFx | null = null;
   /** v0.4 stage 6: the iele, roots, wisps, the old forest's shade and the ending. */
   private heart: HeartView | null = null;
   /** v0.4 stage 5: the pitch dark of the deep cave, falling rocks, cracks. */
@@ -267,12 +271,21 @@ export class WorldScene extends Phaser.Scene {
       else if (p.leftButtonDown()) {
         this.holdingUse = true;
         // a rod casts towards the clicked tile, however far (the simulation keeps it within reach)
-        if (this.weaponSelected()) this.attack(p);
+        // a bow or sling is drawn while the button is held and shoots when it is let go
+        if (this.drawSelected()) this.startDraw(p);
+        else if (this.weaponSelected()) this.attack(p);
         else if (this.rodSelected()) this.fish(this.mouseTile ?? undefined);
         else this.useItem(this.currentTarget());
       }
     });
-    this.input.on('pointerup', () => (this.holdingUse = false));
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      this.holdingUse = false;
+      this.releaseDraw(p);
+    });
+    this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => {
+      this.holdingUse = false;
+      this.releaseDraw(p);
+    });
     this.input.on('gameout', () => {
       this.mouseTile = null;
       this.holdingUse = false;
@@ -402,7 +415,9 @@ export class WorldScene extends Phaser.Scene {
       }),
       ev.on('encyclopediaCompleted', () => playSfx(this, 'sfx_task')),
       // fighting
-      ev.on('attackStarted', (e) => playSfx(this, this.content.weapons.byItem.get(e.weapon)?.sound, e.combo === 3 ? 0.9 : 0.6)),
+      ev.on('attackStarted', (e) => playSfx(this, this.content.weapons.byItem.get(e.weapon)?.sound, e.combo === 3 ? 0.9 : e.power !== undefined ? 0.35 + e.power * 0.4 : 0.6)),
+      ev.on('enemyEvaded', (e) => this.fxOnce('fx/dust', e.x, e.y - 4, 3, 260)),
+      ev.on('projectileLanded', (e) => e.mapId === this.map.id && this.drawFx?.landed(e, this.time.now)),
       ev.on('dodgeStarted', () => {
         playSfx(this, 'sfx_roll', 0.5);
         const p = this.sim.state.player;
@@ -605,6 +620,8 @@ export class WorldScene extends Phaser.Scene {
       this.wild = null;
       this.enemies?.destroy();
       this.enemies = null;
+      this.drawFx?.destroy();
+      this.drawFx = null;
       this.heart?.destroy();
       this.heart = null;
       this.deepCave?.destroy();
@@ -698,6 +715,8 @@ export class WorldScene extends Phaser.Scene {
     this.wild?.destroy();
     this.enemies?.destroy();
     this.enemies = new EnemiesView(this, this.sim, this.map.id);
+    this.drawFx?.destroy();
+    this.drawFx = new DrawFx(this, this.sim);
     this.heart?.destroy();
     this.heart = new HeartView(this, this.sim, this.map.id, { playEnding: (done) => this.ui()?.playEnding(done) ?? false, player: () => this.player ?? null });
     this.deepCave = new DeepCaveView(this, this.sim, this.map.id);
@@ -1320,9 +1339,39 @@ export class WorldScene extends Phaser.Scene {
   /** Left click with a weapon: swing or shoot toward the pointer. */
   private attack(pointer: Phaser.Input.Pointer = this.input.activePointer): void {
     if (this.sim.paused) return;
+    this.sim.dispatch({ type: 'attack', dir: this.aimAt(pointer) });
+  }
+
+  /** From the farmer's chest toward the pointer. */
+  private aimAt(pointer: Phaser.Input.Pointer): Vec2 {
     const p = this.sim.state.player;
     const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    this.sim.dispatch({ type: 'attack', dir: { x: world.x - p.x, y: world.y - (p.y - 10) } });
+    return { x: world.x - p.x, y: world.y - (p.y - 10) };
+  }
+
+  /** A bow or sling in hand (one that is drawn and let go). */
+  private drawSelected(): boolean {
+    return !!heldWeapon(this.sim)?.draw;
+  }
+
+  private startDraw(pointer: Phaser.Input.Pointer = this.input.activePointer): void {
+    if (this.sim.paused || this.sim.state.combat.draw) return;
+    this.sim.dispatch({ type: 'drawStart', dir: this.aimAt(pointer) });
+  }
+
+  private releaseDraw(pointer: Phaser.Input.Pointer = this.input.activePointer): void {
+    if (!this.sim.state.combat.draw) return;
+    this.sim.dispatch({ type: 'release', dir: this.aimAt(pointer) });
+  }
+
+  /** While drawn, the aim follows the pointer (also when the farmer walks and the camera with him). */
+  private aimDraw(): void {
+    const dr = this.sim.state.combat.draw;
+    if (!dr || this.sim.paused) return;
+    const d = this.aimAt(this.input.activePointer);
+    const len = Math.hypot(d.x, d.y);
+    if (len < 1) return;
+    if (Math.abs(d.x / len - dr.dir.x) + Math.abs(d.y / len - dr.dir.y) > 0.01) this.sim.dispatch({ type: 'drawAim', dir: d });
   }
 
   /** Space with a weapon: roll the way the farmer walks (or faces). */
@@ -1360,6 +1409,11 @@ export class WorldScene extends Phaser.Scene {
 
   /** Holding the mouse button or Space keeps swinging the selected tool. */
   private repeatUse(): void {
+    // holding the button with a bow or sling draws it again once the last shot is away
+    if (this.drawSelected()) {
+      if (!this.sim.paused && !isFighting(this.sim) && this.holdingUse && this.input.activePointer.leftButtonDown()) this.startDraw();
+      return;
+    }
     // holding the button keeps swinging a weapon
     if (this.weaponSelected()) {
       if (!this.sim.paused && !isFighting(this.sim) && this.holdingUse && this.input.activePointer.leftButtonDown()) this.attack();
@@ -1385,6 +1439,7 @@ export class WorldScene extends Phaser.Scene {
       this.lastDir = dir;
       this.lastRun = run;
     }
+    this.aimDraw();
     this.sim.update(delta);
     this.repeatUse();
     this.syncReel();
@@ -1407,6 +1462,7 @@ export class WorldScene extends Phaser.Scene {
     this.npcs?.sync(time);
     this.wild?.sync(time, delta);
     this.enemies?.sync(time);
+    this.drawFx?.sync(time, this.sim.state.combat.draw ? this.cameras.main.getWorldPoint(this.input.activePointer.x, this.input.activePointer.y) : null, this.map.id);
     this.heart?.sync(time, delta);
     this.deepCave?.sync(time);
     this.glintSpots(time);
@@ -1522,6 +1578,19 @@ export class WorldScene extends Phaser.Scene {
     const p = this.sim.state.player;
     let row: string | null = null;
     let seconds = 0.3;
+    // a bow or sling drawn (v0.4 combat tuning): its row's draw frame held, the full-draw frame once full
+    const drawn = c.draw && this.content.weapons.byItem.get(c.draw.weapon);
+    if (c.draw && drawn?.draw) {
+      const pose = drawn.draw.pose;
+      this.posePlayer(drawn.anim, c.draw.held >= drawn.draw.full ? pose.full : pose.draw);
+      return true;
+    }
+    // let go: the release frame, then the bow lowered
+    const shot = c.swing && this.content.weapons.byItem.get(c.swing.weapon);
+    if (c.swing && shot?.draw) {
+      this.posePlayer(shot.anim, c.swing.t < shot.seconds * 0.6 ? shot.draw.pose.release : 0);
+      return true;
+    }
     if (c.dodge) {
       row = 'roll';
       seconds = this.content.weapons.rules.dodgeSeconds;
@@ -1542,6 +1611,17 @@ export class WorldScene extends Phaser.Scene {
     if (this.anims.exists(key) && this.player.anims.currentAnim?.key !== key) this.player.play({ key, duration: seconds * 1000, repeat: 0 });
     this.player.anims.timeScale = 1;
     return true;
+  }
+
+  /** One frame of one of the farmer's fighting rows, facing his way (left mirrors right). */
+  private posePlayer(anim: string, frame: number): void {
+    const p = this.sim.state.player;
+    this.heading = null;
+    const side = p.facing === 'left' || p.facing === 'right';
+    let row = `${anim}-${side ? 'right' : p.facing}`;
+    if (!this.sheet.rows.includes(row)) row = `sling-${side ? 'right' : p.facing}`;
+    this.player.anims.stop();
+    this.player.setFlipX(p.facing === 'left').setFrame(firstFrameOf(this, 'farmer', this.sheet, row) + frame);
   }
 
   /** Mini-game: holding the mouse button or Space lifts the bar; the state is sent when it changes. */

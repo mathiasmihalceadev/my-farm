@@ -961,8 +961,8 @@
   "tutorial.fishing.tip": "Peștele ajunge în rucsac, iar enciclopedia (B) îi ține mărimea record. Cu momeală trage mai repede; gătește-l la un foc de tabără.",
   "tutorial.hunting.title": "Vânătoare",
   "tutorial.hunting.sneak": "Apasă C ca să te furișezi. Vânatul aude pașii, iar alergatul îl sperie de departe.",
-  "tutorial.hunting.shoot": "Privește girueta de lângă ceas: apropie-te cu vântul în față. Noaptea te simte mai greu. Clic spre animal ca să tragi.",
-  "tutorial.hunting.down": "Doboară-l. Săgețile se fac din lemn și pene (o rețetă) — ține câteva la tine.",
+  "tutorial.hunting.shoot": "Apropie-te cu vântul în față (girueta de lângă ceas). Ține apăsat clic spre animal ca să întinzi arcul: când bara se face verde și cercul s-a strâns, dă drumul. Nu ține prea mult, mâna începe să tremure.",
+  "tutorial.hunting.down": "Doboară-l. Un animal care fuge trebuie luat puțin înainte. Săgețile se fac din lemn, pene și piatră (o rețetă); cele care nimeresc un copac se pot culege uneori.",
   "tutorial.hunting.tip": "Vânatul lasă carne și blănuri; carnea se gătește la foc. Nu vâna mult în același loc: are nevoie de zile să se refacă, iar pădurarul ține socoteala.",
   "tutorial.combat.title": "Luptă",
   "tutorial.combat.strike": "Clic stânga lovește spre cursor; cu sabia, până la 3 lovituri la rând. N-ai armă? O bâtă se face din 6 lemne.",
@@ -1020,5 +1020,8 @@
   "settings.resetTips": "Reia tutorialele",
   "notice.tipsReset": "Tutorialele vor apărea din nou.",
   "pause.guide": "Ghid (H)",
-  "guide.controls.backspace": "Ca Esc, și pe ecran complet"
+  "guide.controls.backspace": "Ca Esc, și pe ecran complet",
+  "guide.key.hold": "Ține clic",
+  "guide.controls.draw": "Arcul, praștia: ține ca să întinzi, dă drumul ca să tragi (verde = gata; mergând ochești mai prost)",
+  "notice.shotWarded": "Săgeata trece prin el: în întuneric nu-l poți răni de departe. Doar în lumină."
 }

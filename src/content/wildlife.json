@@ -92,6 +92,7 @@
         "ko": "ko-right"
       },
       "notice": 5,
+      "zigzag": { "angle": 40, "every": 0.45 },
       "hunt": {
         "hp": 6,
         "loot": [
@@ -170,6 +171,7 @@
         "ko": "ko"
       },
       "notice": 3.5,
+      "hearsShot": { "radius": 7, "react": 0.2 },
       "hunt": {
         "hp": 3,
         "loot": [

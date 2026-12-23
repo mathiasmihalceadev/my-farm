@@ -69,7 +69,8 @@ export function createHuntingSystem(): System {
   function gait(): Gait {
     const p = ctx.state.player;
     if (p.sneaking) return 'sneak';
-    return p.running && p.moving ? 'run' : 'walk';
+    // drawing, he walks slowly (v0.4 combat tuning)
+    return p.running && p.moving && !ctx.state.combat?.draw ? 'run' : 'walk';
   }
 
   function recordKill(a: WildActor): void {
@@ -154,6 +155,17 @@ export function createHuntingSystem(): System {
         const ty = Math.floor(y / TILE);
         const cd = h.cooldown;
         if (ctx.state.hunting.kills.some((k) => k.species === species && k.mapId === mapId && day - k.day < cd.days && Math.hypot(k.x - tx, k.y - ty) <= cd.radius)) outcome.cancel = true;
+      });
+
+      // the twang of a bowstring: a hare within earshot bolts a moment later (v0.4 combat tuning)
+      ctx.events.on('attackStarted', ({ kind }) => {
+        if (kind !== 'ranged') return;
+        const p = ctx.state.player;
+        for (const a of ctx.state.wildlife.actors) {
+          const hs = ctx.content.wildlife.species.get(a.species)?.hearsShot;
+          if (!hs || a.mapId !== p.mapId || !unaware(a) || a.startleIn !== undefined) continue;
+          if (Math.hypot(a.x - p.x, a.y - p.y) / TILE <= hs.radius) a.startleIn = hs.react;
+        }
       });
 
       // arrows and stones: they strike game, and a near miss sends an animal running

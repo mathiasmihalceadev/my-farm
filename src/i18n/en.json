@@ -961,8 +961,8 @@
   "tutorial.fishing.tip": "The fish goes into your bag, and the encyclopedia (B) keeps its record size. With bait fish bite sooner; cook them at a campfire.",
   "tutorial.hunting.title": "Hunting",
   "tutorial.hunting.sneak": "Press C to sneak. Game hears footsteps, and running scares it from far away.",
-  "tutorial.hunting.shoot": "Watch the wind vane by the clock: approach with the wind in your face. At night game notices you less. Click toward the animal to shoot.",
-  "tutorial.hunting.down": "Bring it down. Arrows are made from wood and feathers (a recipe) — keep a few on you.",
+  "tutorial.hunting.shoot": "Approach with the wind in your face (the vane by the clock). Hold the click toward the animal to draw the bow: when the bar turns green and the ring has closed, let go. Don't hold too long, your arm starts to shake.",
+  "tutorial.hunting.down": "Bring it down. A running animal must be led a little. Arrows are made from wood, feathers and stone (a recipe); those that hit a tree can sometimes be picked up again.",
   "tutorial.hunting.tip": "Game leaves meat and pelts; cook the meat at a fire. Don't hunt one place too much: it needs days to recover, and the forester keeps count.",
   "tutorial.combat.title": "Fighting",
   "tutorial.combat.strike": "Left click strikes toward the pointer; with a sword, up to 3 blows in a row. No weapon? A club takes 6 wood.",
@@ -1020,5 +1020,8 @@
   "settings.resetTips": "Replay tutorials",
   "notice.tipsReset": "The tutorials will show again.",
   "pause.guide": "Guide (H)",
-  "guide.controls.backspace": "Like Esc, also in fullscreen"
+  "guide.controls.backspace": "Like Esc, also in fullscreen",
+  "guide.key.hold": "Hold click",
+  "guide.controls.draw": "Bow, sling: hold to draw, let go to shoot (green = ready; aiming while walking is worse)",
+  "notice.shotWarded": "The arrow passes through it: in the dark, shots can't hurt it. Only in light."
 }

@@ -2,8 +2,8 @@ import type { WeaponDef } from '../../../content';
 import type { SimContext, System } from '../../core/system';
 import { OK, reject, type Vec2 } from '../../core/types';
 import { shieldPlayer } from '../health';
-import { countOf, takeItems } from '../inventory';
-import { isBlocked } from '../map/map';
+import { countOf, dropOnGround, takeItems } from '../inventory';
+import { isBlocked, isWater, type GameMap } from '../map/map';
 import { canWade, facingFromDir, inSwamp, moveWithCollision } from '../player';
 
 export interface Swing {
@@ -31,6 +31,17 @@ export interface Projectile {
   range: number;
 }
 
+/**
+ * The bow or sling drawn and held (v0.4 combat tuning): seconds held, where it points and the aim cone's
+ * width now (degrees). Not saved, like the rest of the fight: a loaded game starts with nothing drawn.
+ */
+export interface Draw {
+  weapon: string;
+  dir: Vec2;
+  held: number;
+  spread: number;
+}
+
 /** The player's fighting: a swing or shot under way, a roll, stones in the air. Not saved. */
 export interface CombatState {
   swing: Swing | null;
@@ -42,6 +53,8 @@ export interface CombatState {
   sinceSwing: number;
   projectiles: Projectile[];
   nextId: number;
+  /** A ranged weapon being drawn (v0.4 combat tuning; missing before it). */
+  draw?: Draw | null;
 }
 
 declare module '../../core/types' {
@@ -53,17 +66,32 @@ declare module '../../core/types' {
     attack: { dir: Vec2 };
     /** Space: roll toward `dir` (or the way the farmer faces), briefly impossible to hit. */
     dodge: { dir?: Vec2 };
+    /** Pressing the button with a bow or sling: start drawing toward `dir`. */
+    drawStart: { dir: Vec2 };
+    /** The pointer moved while drawn: aim toward `dir`. */
+    drawAim: { dir: Vec2 };
+    /** Letting go: shoot toward `dir` (or where it was aimed); before the draw's `min` the shot is called off. */
+    release: { dir?: Vec2 };
   }
   interface EventMap {
-    attackStarted: { weapon: string; kind: 'melee' | 'ranged'; dir: Vec2; combo: number };
+    /** A swing or a shot; a shot's `power` (0–1) and the cone it flew from (degrees). */
+    attackStarted: { weapon: string; kind: 'melee' | 'ranged'; dir: Vec2; combo: number; power?: number; spread?: number };
+    /** Drawing a bow or sling began; it was called off (let go too soon, hurt, the weapon put away). */
+    drawStarted: { weapon: string; dir: Vec2 };
+    drawCancelled: { weapon: string; reason: 'early' | 'interrupted' };
     /**
      * A blade or club is cutting the air this step: whatever stands in the arc (enemies, nests,
      * later game) takes the hit once per swing. Emitted every step while the swing hurts.
      */
     playerStrike: { swing: number; weapon: string; x: number; y: number; dir: Vec2; reach: number; arc: number; damage: number; knockback: number };
     /** A stone or arrow moved: a system that is hit sets `outcome.hit` and the shot stops. */
-    projectileMoved: { id: number; mapId: string; x: number; y: number; vx: number; vy: number; damage: number; knockback: number; outcome: { hit: boolean } };
+    projectileMoved: { id: number; mapId: string; weapon: string; x: number; y: number; vx: number; vy: number; damage: number; knockback: number; outcome: { hit: boolean } };
     projectileGone: { id: number };
+    /**
+     * A shot that hit nothing came down: in a tree, wall or rock (`wall`) or spent past its range. `left`:
+     * it lies on the ground as a pickup (else it broke). (x, y): where it stopped, in the air (px).
+     */
+    projectileLanded: { id: number; mapId: string; weapon: string; x: number; y: number; vx: number; vy: number; wall: boolean; left: boolean };
     dodgeStarted: { dir: Vec2 };
   }
 }
@@ -72,6 +100,19 @@ declare module '../../core/types' {
 export function heldWeapon(ctx: SimContext): WeaponDef | undefined {
   const stack = ctx.state.inventory.slots[ctx.state.inventory.selected];
   return stack ? ctx.content.weapons.byItem.get(stack.item) : undefined;
+}
+
+/** True while a bow or sling is drawn (the farmer walks slowly, no running or rolling). */
+export function isDrawing(ctx: Pick<SimContext, 'state'>): boolean {
+  return !!ctx.state.combat?.draw;
+}
+
+/** What a draw held `held` seconds does: its power (0–1), damage, range and speed. */
+export function drawPower(w: WeaponDef, held: number): { power: number; damage: number; range: number; speed: number } {
+  const d = w.draw!;
+  const power = Math.max(0, Math.min(1, (held - d.min) / (d.full - d.min)));
+  const lerp = (a: number, b: number) => a + (b - a) * power;
+  return { power, damage: lerp(d.damageMin, d.damageFull), range: lerp(d.rangeMin, d.rangeFull), speed: lerp(d.speedMin, d.speedFull) };
 }
 
 /** True while the player swings, shoots or rolls (no walking, no tools). */
@@ -95,6 +136,7 @@ export function createCombatSystem(): System {
   function busy(): string | null {
     const c = ctx.state.combat;
     if (c.swing || c.dodge) return 'busy';
+    if (c.draw) return 'drawing';
     if (ctx.state.tools?.action || ctx.state.fishing?.action) return 'busy';
     if (ctx.state.health && ctx.state.health.current <= 0) return 'fainted';
     // held by a strigoi: presses go to `struggle`
@@ -102,15 +144,80 @@ export function createCombatSystem(): System {
     return null;
   }
 
+  function cancelDraw(reason: 'early' | 'interrupted'): void {
+    const dr = ctx.state.combat?.draw;
+    if (!dr) return;
+    ctx.state.combat.draw = null;
+    ctx.events.emit('drawCancelled', { weapon: dr.weapon, reason });
+  }
+
+  /** Lets an arrow or stone fly: one of the ammunition used, aimed somewhere inside the cone. */
+  function shoot(w: WeaponDef, d: Vec2, shot: { power: number; damage: number; range: number; speed: number }, spread: number): void {
+    const cs = ctx.state.combat;
+    const p = ctx.state.player;
+    takeItems(ctx, [{ item: w.ammo!, count: 1 }]);
+    const off = ((ctx.rng.next() - 0.5) * spread * Math.PI) / 180;
+    const a = Math.atan2(d.y, d.x) + off;
+    const f = { x: Math.cos(a), y: Math.sin(a) };
+    cs.projectiles.push({
+      id: cs.nextId++,
+      mapId: p.mapId,
+      weapon: w.item,
+      x: p.x + d.x * 8,
+      y: p.y - 10 + d.y * 8,
+      vx: f.x * shot.speed,
+      vy: f.y * shot.speed,
+      damage: shot.damage,
+      knockback: w.knockback,
+      travelled: 0,
+      range: shot.range,
+    });
+    cs.swing = { id: cs.nextId++, weapon: w.item, dir: d, t: 0, combo: 1 };
+    ctx.events.emit('attackStarted', { weapon: w.item, kind: 'ranged', dir: d, combo: 1, power: shot.power, spread });
+  }
+
+  /** The draw held another step: the cone narrows standing still, widens walking and once the arm shakes. */
+  function holdDraw(dt: number): void {
+    const dr = ctx.state.combat.draw;
+    if (!dr) return;
+    const w = ctx.content.weapons.byItem.get(dr.weapon);
+    const held = heldWeapon(ctx);
+    const why = ctx.state.health && ctx.state.health.current <= 0 ? 'fainted' : ctx.state.enemies?.hold || ctx.state.heart?.dance || ctx.state.tools?.action ? 'held' : null;
+    if (!w?.draw || held?.item !== dr.weapon || why) {
+      cancelDraw('interrupted');
+      return;
+    }
+    const d = w.draw;
+    dr.held += dt;
+    let target = d.spreadMin + (ctx.state.player.moving ? d.moveSpread : 0);
+    if (dr.held > d.shake) target += d.shakeGrow * (dr.held - d.shake);
+    target = Math.min(d.spreadMax, target);
+    const rate = (d.spreadMax - d.spreadMin) / d.full;
+    dr.spread = dr.spread > target ? Math.max(target, dr.spread - rate * dt) : Math.min(target, dr.spread + rate * 3 * dt);
+  }
+
+  /** A shot that hit nothing comes down: maybe left on the ground short of what stopped it, else broken. */
+  function land(pr: Projectile, map: GameMap, wall: boolean, back: Vec2): void {
+    const w = ctx.content.weapons.byItem.get(pr.weapon);
+    const at = wall ? back : { x: pr.x, y: pr.y + 8 };
+    const tx = Math.floor(at.x / map.tileSize);
+    const ty = Math.floor(at.y / map.tileSize);
+    const left = !!w?.ammo && ctx.rng.chance(w.draw?.recover ?? 0) && !isWater(map, tx, ty) && !isBlocked(map, tx, ty);
+    if (left) dropOnGround(ctx, w.ammo!, 1, at);
+    ctx.events.emit('projectileLanded', { id: pr.id, mapId: pr.mapId, weapon: pr.weapon, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, wall, left });
+  }
+
   return {
     id: 'combat',
     init(c) {
       ctx = c;
-      ctx.state.combat = { swing: null, dodge: null, dodgeCooldown: 0, comboStep: 0, sinceSwing: 99, projectiles: [], nextId: 1 };
+      ctx.state.combat = { swing: null, dodge: null, dodgeCooldown: 0, comboStep: 0, sinceSwing: 99, projectiles: [], nextId: 1, draw: null };
       // a new map or day: nothing from before is still in the air
-      const clear = () => Object.assign(ctx.state.combat, { swing: null, dodge: null, projectiles: [], comboStep: 0 });
+      const clear = () => Object.assign(ctx.state.combat, { swing: null, dodge: null, projectiles: [], comboStep: 0, draw: null });
       ctx.events.on('mapChanged', clear);
       ctx.events.on('dayStarted', clear);
+      // a blow spoils the shot
+      ctx.events.on('playerHurt', () => cancelDraw('interrupted'));
 
       ctx.commands.register('attack', ({ dir }) => {
         const w = heldWeapon(ctx);
@@ -124,28 +231,60 @@ export function createCombatSystem(): System {
         p.facing = facingFromDir(d, p.facing);
         if (w.kind === 'ranged') {
           if (countOf(ctx.state.inventory.slots, w.ammo!) <= 0) return reject('noAmmo');
-          takeItems(ctx, [{ item: w.ammo!, count: 1 }]);
-          cs.projectiles.push({
-            id: cs.nextId++,
-            mapId: p.mapId,
-            weapon: w.item,
-            x: p.x + d.x * 8,
-            y: p.y - 10 + d.y * 8,
-            vx: d.x * w.speed!,
-            vy: d.y * w.speed!,
-            damage: w.damage,
-            knockback: w.knockback,
-            travelled: 0,
-            range: w.range!,
-          });
-          cs.swing = { id: cs.nextId++, weapon: w.item, dir: d, t: 0, combo: 1 };
-          ctx.events.emit('attackStarted', { weapon: w.item, kind: 'ranged', dir: d, combo: 1 });
+          // without drawing (tests, a pad): a quick, weak shot from the widest cone
+          if (w.draw) {
+            const q = w.draw.min + w.draw.quick * (w.draw.full - w.draw.min);
+            shoot(w, d, drawPower(w, q), w.draw.spreadMax);
+          } else shoot(w, d, { power: 1, damage: w.damage, range: w.range!, speed: w.speed! }, 0);
           return OK;
         }
         const combo = cs.sinceSwing <= rules().comboWindow && cs.comboStep < w.combo ? cs.comboStep + 1 : 1;
         cs.comboStep = combo;
         cs.swing = { id: cs.nextId++, weapon: w.item, dir: d, t: 0, combo };
         ctx.events.emit('attackStarted', { weapon: w.item, kind: 'melee', dir: d, combo });
+        return OK;
+      });
+
+      ctx.commands.register('drawStart', ({ dir }) => {
+        const w = heldWeapon(ctx);
+        if (!w) return reject('noWeapon');
+        if (w.kind !== 'ranged' || !w.draw) return reject('notRanged');
+        const d = unit(dir);
+        if (!d) return reject('invalidDirection');
+        const why = busy();
+        if (why) return reject(why);
+        if (countOf(ctx.state.inventory.slots, w.ammo!) <= 0) return reject('noAmmo');
+        const p = ctx.state.player;
+        p.facing = facingFromDir(d, p.facing);
+        ctx.state.combat.draw = { weapon: w.item, dir: d, held: 0, spread: w.draw.spreadMax };
+        ctx.events.emit('drawStarted', { weapon: w.item, dir: d });
+        return OK;
+      });
+
+      ctx.commands.register('drawAim', ({ dir }) => {
+        const dr = ctx.state.combat.draw;
+        if (!dr) return reject('notDrawing');
+        const d = unit(dir);
+        if (!d) return reject('invalidDirection');
+        dr.dir = d;
+        ctx.state.player.facing = facingFromDir(d, ctx.state.player.facing);
+        return OK;
+      });
+
+      ctx.commands.register('release', ({ dir }) => {
+        const cs = ctx.state.combat;
+        const dr = cs.draw;
+        if (!dr) return reject('notDrawing');
+        const d = (dir && unit(dir)) ?? dr.dir;
+        const w = ctx.content.weapons.byItem.get(dr.weapon);
+        cs.draw = null;
+        if (!w?.draw || dr.held < w.draw.min) {
+          ctx.events.emit('drawCancelled', { weapon: dr.weapon, reason: 'early' });
+          return OK;
+        }
+        if (countOf(ctx.state.inventory.slots, w.ammo!) <= 0) return reject('noAmmo');
+        ctx.state.player.facing = facingFromDir(d, ctx.state.player.facing);
+        shoot(w, d, drawPower(w, dr.held), dr.spread);
         return OK;
       });
 
@@ -171,6 +310,7 @@ export function createCombatSystem(): System {
       const map = c.maps.get(p.mapId);
       const collider = c.content.balance.player.collider;
       cs.sinceSwing = Math.min(99, cs.sinceSwing + dt);
+      if (cs.draw) holdDraw(dt);
       if (cs.dodgeCooldown > 0) cs.dodgeCooldown = Math.max(0, cs.dodgeCooldown - dt);
 
       // the swing: hurts only in its window, once per thing struck
@@ -217,13 +357,16 @@ export function createCombatSystem(): System {
         const keep: Projectile[] = [];
         for (const pr of cs.projectiles) {
           if (pr.mapId !== p.mapId) continue;
+          const back = { x: pr.x, y: pr.y + 8 };
           pr.x += pr.vx * dt;
           pr.y += pr.vy * dt;
           pr.travelled += Math.hypot(pr.vx, pr.vy) * dt;
           const outcome = { hit: false };
-          c.events.emit('projectileMoved', { id: pr.id, mapId: pr.mapId, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, damage: pr.damage, knockback: pr.knockback, outcome });
+          c.events.emit('projectileMoved', { id: pr.id, mapId: pr.mapId, weapon: pr.weapon, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, damage: pr.damage, knockback: pr.knockback, outcome });
+          // trees, rocks, walls and fences stop it (the whole collision layer, objects and all)
           const wall = isBlocked(map, Math.floor(pr.x / map.tileSize), Math.floor((pr.y + 8) / map.tileSize));
           if (outcome.hit || wall || pr.travelled >= pr.range) {
+            if (!outcome.hit) land(pr, map, wall, back);
             c.events.emit('projectileGone', { id: pr.id });
             continue;
           }

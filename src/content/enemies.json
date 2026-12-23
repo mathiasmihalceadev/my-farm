@@ -23,6 +23,8 @@
       "speed": 28,
       "radius": 10,
       "knockbackResist": 0.6,
+      "arrowResist": 0.4,
+      "enrage": { "speedMul": 1.4, "windupMul": 0.45, "activeMul": 1.3 },
       "where": [
         "thicket",
         "deep",
@@ -247,6 +249,7 @@
       "speed": 46,
       "radius": 9,
       "knockbackResist": 0.3,
+      "evade": { "sight": 9, "react": 0.3, "cone": 40, "speed": 150, "seconds": 0.22, "cooldown": [1.3, 2.0], "zigzag": 35, "zigEvery": 0.35 },
       "where": [
         "deep",
         "forest"
@@ -287,7 +290,8 @@
           1.4,
           2.6
         ],
-        "howlCooldown": 8
+        "howlCooldown": 8,
+        "shotRush": { "lunge": 0.3, "ring": 0.7 }
       },
       "drops": [
         {
@@ -324,6 +328,7 @@
       "speed": 44,
       "radius": 8,
       "knockbackResist": 0.1,
+      "evade": { "sight": 9, "react": 0.3, "cone": 40, "speed": 150, "seconds": 0.22, "cooldown": [1.0, 1.7], "zigzag": 35, "zigEvery": 0.35 },
       "where": [
         "deep",
         "forest"
@@ -454,6 +459,7 @@
       "speed": 24,
       "radius": 7,
       "knockbackResist": 0.6,
+      "arrowLight": 0.2,
       "where": [
         "village",
         "cemetery",

@@ -962,6 +962,10 @@ export const WildlifeSchema = z.object({
       drop: itemId.optional(),
       /** Notices the farmer within this many tiles at a walk (else `startleRadius`); see `hunting.detect`. */
       notice: z.number().positive().optional(),
+      /** v0.4 combat tuning: fleeing, it swerves `angle` degrees off the line away, switching sides every `every` s (a roe deer). */
+      zigzag: z.object({ angle: z.number().min(0).max(80), every: z.number().positive() }).optional(),
+      /** It bolts at the twang of a bow or sling let go within `radius` tiles, `react` s later (a hare). */
+      hearsShot: z.object({ radius: z.number().positive(), react: z.number().min(0) }).optional(),
       /** Game: the bow (or a sling stone) can bring it down; what it takes and what it leaves. */
       hunt: z
         .object({
@@ -1022,6 +1026,36 @@ export const WeaponsSchema = z.object({
       ammo: itemId.optional(),
       speed: z.number().positive().optional(),
       range: z.number().positive().optional(),
+      /**
+       * Ranged, v0.4 combat tuning: drawing and letting go. Held for `min` s at least (else the shot is called
+       * off), full power at `full` s; past `shake` s the arm trembles. Power (0–1) sets damage, range and speed
+       * between their `Min` and `Full`. The aim cone (degrees, its whole width) starts at `spreadMax`, narrows to
+       * `spreadMin` over `full` s of standing still, widens by `moveSpread` while walking and by `shakeGrow` per
+       * second past `shake`. A plain `attack` shoots at once with power `quick` and the widest cone. A shot that
+       * stops in a tree or falls spent is left on the ground with chance `recover` (else it broke). `pose`: the
+       * frames of the farmer's row held while drawing, at full draw and on letting go.
+       */
+      draw: z
+        .object({
+          min: z.number().min(0),
+          full: z.number().positive(),
+          shake: z.number().positive(),
+          shakeGrow: z.number().min(0),
+          spreadMax: z.number().min(0).max(90),
+          spreadMin: z.number().min(0).max(90),
+          moveSpread: z.number().min(0),
+          damageMin: z.number().positive(),
+          damageFull: z.number().positive(),
+          rangeMin: z.number().positive(),
+          rangeFull: z.number().positive(),
+          speedMin: z.number().positive(),
+          speedFull: z.number().positive(),
+          quick: z.number().min(0).max(1),
+          recover: z.number().min(0).max(1),
+          pose: z.object({ draw: z.number().int().min(0), full: z.number().int().min(0), release: z.number().int().min(0) }).default({ draw: 1, full: 2, release: 3 }),
+        })
+        .refine((d) => d.min < d.full && d.full < d.shake && d.spreadMin <= d.spreadMax, 'draw: min < full < shake, spreadMin <= spreadMax')
+        .optional(),
       /** The farmer's rows for it (`<anim>-down`, `-up`, `-right` in sprites/farmer.json). */
       anim: z.enum(['club', 'sword', 'swordc', 'sling', 'bow']),
       sound: soundKey.optional(),
@@ -1169,6 +1203,32 @@ export const EnemiesSchema = z.object({
       flies: z.boolean().optional(),
       /** Walks on the ground but passes through trees, rocks, bushes and fences (a gliding strigoi, a slipping spiriduș); cliffs and deep water still stop it. */
       ghost: z.boolean().optional(),
+      /**
+       * v0.4 combat tuning, against arrows and stones. `arrowResist`: the share of a shot's damage that gets
+       * through its hide (rounded up, at least 1). `arrowLight`: a shot hurts it only while it stands in light
+       * of at least this level (the farmer's own lantern counts); otherwise it passes through.
+       */
+      arrowResist: z.number().min(0).max(1).optional(),
+      arrowLight: z.number().min(0).max(1).optional(),
+      /** Shot from afar while not already charging: it turns and charges at once (windup × `windupMul`), faster and farther. */
+      enrage: z.object({ speedMul: z.number().positive(), windupMul: z.number().positive(), activeMul: z.number().positive().default(1) }).optional(),
+      /**
+       * It reads a drawn bow: within `sight` tiles, once the farmer has held his draw `react` s and aims within
+       * `cone` degrees of it, it dashes sideways (`speed` px/s for `seconds`; then `cooldown` s). Coming at him
+       * while he draws, it zigzags: `zigzag` degrees off the straight line, switching sides every `zigEvery` s.
+       */
+      evade: z
+        .object({
+          sight: z.number().positive(),
+          react: z.number().min(0),
+          cone: z.number().positive().max(180),
+          speed: z.number().positive(),
+          seconds: z.number().positive(),
+          cooldown: z.tuple([z.number().min(0), z.number().min(0)]),
+          zigzag: z.number().min(0).max(80),
+          zigEvery: z.number().positive(),
+        })
+        .optional(),
       /** Where and when it appears on its own (weight 0: only from a nest). `village`, `cemetery`: inside the village's fence. */
       where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing', 'swamp', 'village', 'cemetery'])).default([]),
       hours: z.array(minutePair).default([]),
@@ -1314,6 +1374,8 @@ export const EnemiesSchema = z.object({
           orbit: z.number().positive(),
           lungeEvery: z.tuple([z.number().positive(), z.number().positive()]),
           howlCooldown: z.number().positive(),
+          /** v0.4 combat tuning: one of them shot, the next lunge comes within `lunge` s and the ring tightens to `ring` of its size. */
+          shotRush: z.object({ lunge: z.number().min(0), ring: z.number().positive().max(1) }).optional(),
         })
         .optional(),
       /**
