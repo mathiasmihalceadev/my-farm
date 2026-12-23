@@ -194,6 +194,9 @@ export class UIScene extends Phaser.Scene {
     });
     kb.addKey(K.Y).on('down', () => this.dialog.visible && this.confirmSleep());
     kb.addKey(K.ESC).on('down', () => this.onEscape());
+    // In fullscreen the browser keeps Esc for itself (it leaves fullscreen and the game never hears it),
+    // so Backspace does the same: close what is open, else pause.
+    kb.addKey(K.BACKSPACE).on('down', () => this.onEscape());
     kb.addKey(K.N).on('down', () => this.dialog.visible && this.closeDialog());
     kb.addKey(K.E).on('down', () => {
       if (this.menuOpen || this.talk.isOpen) return;
