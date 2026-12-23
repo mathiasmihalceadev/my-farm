@@ -480,7 +480,8 @@ export class UIScene extends Phaser.Scene {
         if (e.drop) this.showNotice(this.i18n.t('notice.wildDrop', { item: this.i18n.t(`items.${e.drop}` as I18nKey) }));
       }),
       this.sim.events.on('encyclopediaEntry', (e) => {
-        const entry = this.i18n.t((e.entry.startsWith('wild.') ? `wild.${e.entry}` : `items.${e.entry}`) as I18nKey);
+        const prefix = e.entry.startsWith('wild.') ? 'wild' : e.entry.startsWith('enemy.') ? 'enemy' : 'items';
+        const entry = this.i18n.t(`${prefix}.${e.entry}` as I18nKey);
         this.showNotice(this.i18n.t('notice.bookEntry', { entry, found: e.found, total: e.total }));
         if (!this.bookHinted) {
           this.bookHinted = true;
