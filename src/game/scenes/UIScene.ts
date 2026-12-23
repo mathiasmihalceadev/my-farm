@@ -11,6 +11,9 @@ import { ChestView } from '../ui/chestView';
 import { CookingView } from '../ui/cookingView';
 import { DialogView } from '../ui/dialogView';
 import { EndingOverlay } from '../ui/endingOverlay';
+import { GuideView } from '../ui/guideView';
+import { IntroView } from '../ui/introView';
+import { TutorialCard } from '../ui/tutorialCard';
 import { FishingView } from '../ui/fishingView';
 import { MapView } from '../ui/mapView';
 import { BookView } from '../ui/bookView';
@@ -27,6 +30,8 @@ import { exposeHook } from '../testHook';
 const SLEEP_PAUSE = 'dialog.sleep';
 /** Pause menu, its settings and the quit question all hold the game with this reason. */
 const MENU_PAUSE = 'menu.pause';
+/** The opening story of a new game holds the game with this reason. */
+const INTRO_PAUSE = 'intro';
 /** Keys of the F3 menu items, in order: the hotbar keys, then Shift + the same keys. */
 const HOTBAR_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
 const DEBUG_KEYS = [...HOTBAR_KEYS, ...HOTBAR_KEYS.map((k) => `⇧${k}`)];
@@ -98,6 +103,10 @@ export class UIScene extends Phaser.Scene {
   private diary!: JournalView;
   /** v0.4 stage 6: the words of the ending. */
   private endingOverlay!: EndingOverlay;
+  /** v0.4 onboarding: the opening story, the tutorial card and the Guide (H). */
+  private intro!: IntroView;
+  private card!: TutorialCard;
+  private guide!: GuideView;
   /** The boss's health bar across the top of the screen while a fight is on. */
   private bossBar: { id: number; enemy: string; root: Phaser.GameObjects.Container; fill: Phaser.GameObjects.Rectangle; lost: Phaser.GameObjects.Rectangle; width: number; shown: number } | null = null;
   /** The "press B" hint is shown once, at the first encyclopedia entry. */
@@ -163,6 +172,9 @@ export class UIScene extends Phaser.Scene {
     this.book = new BookView(kit, this.sim, this.i18n, this.content);
     this.diary = new JournalView(kit, this.sim, this.i18n, this.content);
     this.endingOverlay = new EndingOverlay(kit);
+    this.intro = new IntroView(kit, this.i18n, this.content);
+    this.card = new TutorialCard(kit, this.sim, this.i18n, this.content);
+    this.guide = new GuideView(kit, this.sim, this.i18n, this.content, import.meta.env.DEV);
     this.cooking = new CookingView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.talk = new DialogView(kit, this.sim, this.i18n, this.content, hideHotbar);
     this.fishing = new FishingView(kit, this.sim, (x, y) => {
@@ -203,6 +215,15 @@ export class UIScene extends Phaser.Scene {
       if (other && other !== this.diary) return;
       this.diary.toggle();
     });
+    kb.addKey(K.H).on('down', () => {
+      if (this.menuOpen || this.dialog.visible || this.sleeping || this.talk.isOpen) return;
+      const other = this.openPanel();
+      if (other && other !== this.guide) return;
+      this.guide.toggle();
+    });
+    // the Guide's topics also turn with the arrow keys (the game is paused while it is open)
+    kb.addKey(K.LEFT).on('down', () => this.guide.isOpen && this.guide.turn(-1));
+    kb.addKey(K.RIGHT).on('down', () => this.guide.isOpen && this.guide.turn(1));
     kb.addKey(K.M).on('down', () => {
       if (this.menuOpen || this.dialog.visible || this.sleeping || this.talk.isOpen) return;
       const other = this.openPanel();
@@ -231,6 +252,12 @@ export class UIScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.menuOpen) return;
       const { x, y } = this.uiPoint(p);
+      // the tutorial card takes a click only on its "Skip"
+      if (!this.openPanel() && this.card.hit(x, y)) {
+        this.w.lastClickDownTime = p.downTime;
+        this.card.skip();
+        return;
+      }
       const shift = (p.event as MouseEvent | undefined)?.shiftKey ?? false;
       panel().pointerDown(x, y, p.rightButtonDown() ? 'right' : 'left', shift);
     });
@@ -250,6 +277,8 @@ export class UIScene extends Phaser.Scene {
       this.sim.events.on('curedOf', () => this.showNotice(this.i18n.t('notice.cured'))),
       this.sim.events.on('playerFainted', () => this.showNotice(this.i18n.t('notice.fainted'))),
       this.sim.events.on('nestStirred', () => this.showNotice(this.i18n.t('notice.nestStirred'))),
+      // onboarding (v0.4): a step ticked on the card (the last one finishes the tutorial)
+      this.sim.events.on('tutorialStep', (e) => this.card.stepped(e.next ? null : e.tutorial)),
       // the story (v0.4)
       // a page is usually found with something else (a place, a spot): its notice comes after that one
       this.sim.events.on('pageFound', (e) => {
@@ -544,16 +573,50 @@ export class UIScene extends Phaser.Scene {
         held: this.sim.state.enemies.hold?.left ?? null,
       }),
       endingShown: () => this.endingOverlay.isOpen,
+      introPanel: () => this.intro.panel(),
+      tutorialCard: () => this.card.state(),
+      guideTopic: () => this.guide.shown(),
     });
+    this.syncTips();
 
     if (data.reopen === 'settings') {
       this.openPauseMenu();
       this.openSettings();
-    } else if (data.newGame)
-      // the hint is pointless (and would hide other notices) once the player has opened the tasks
-      this.time.delayedCall(1200, () => {
-        if (!this.tasksSeen) this.showNotice(this.i18n.t('notice.tasksHint'));
+    } else if (this.sim.state.onboarding.intro === 'pending') {
+      // a new game opens with the story; `?intro=0` (tests, developers) goes straight in, without the first-day tip
+      if (new URLSearchParams(location.search).get('intro') === '0') {
+        this.sim.dispatch({ type: 'finishIntro', skipped: true });
+        if (this.sim.state.onboarding.active) this.sim.dispatch({ type: 'skipTutorial' });
+        this.tasksHint();
+      } else this.playIntro();
+    } else if (data.newGame) this.tasksHint();
+  }
+
+  /** "Press T": the hint is pointless (and would hide other notices) once the player has opened the tasks. */
+  private tasksHint(): void {
+    this.time.delayedCall(1200, () => {
+      if (!this.tasksSeen && !this.card.state()) this.showNotice(this.i18n.t('notice.tasksHint'));
+    });
+  }
+
+  /** v0.4 onboarding: the opening story, then grandfather's letter open in the journal; the first-day card follows. */
+  private playIntro(): void {
+    this.sim.dispatch({ type: 'pause', reason: INTRO_PAUSE });
+    this.intro.play((skipped) => {
+      this.sim.dispatch({ type: 'resume', reason: INTRO_PAUSE });
+      this.sim.dispatch({ type: 'finishIntro', skipped });
+      this.time.delayedCall(250, () => {
+        if (!this.openPanel() && !this.menuOpen) this.diary.open();
       });
+    });
+  }
+
+  /** The simulation follows the player's "Tips" setting. */
+  private syncTips(): void {
+    const settings = services(this).settings;
+    this.sim.dispatch({ type: 'setTips', on: settings.value.tips });
+    const off = settings.onChange((v) => this.sim.dispatch({ type: 'setTips', on: v.tips }));
+    this.events.once('shutdown', off);
   }
 
   /** A special place asks for a yes: repair it (for materials), travel home, sleep at the camp. */
@@ -581,12 +644,13 @@ export class UIScene extends Phaser.Scene {
 
   /** Pause menu, its settings or the quit question is showing. */
   get menuOpen(): boolean {
-    return this.pauseMenu.visible || this.settingsView.isOpen || this.quitConfirm.isOpen;
+    return this.pauseMenu.visible || this.settingsView.isOpen || this.quitConfirm.isOpen || this.intro.isOpen;
   }
 
   /** Esc closes the innermost thing open; with nothing open it pauses. */
   private onEscape(): void {
-    if (this.quitConfirm.isOpen) this.quitConfirm.answer(false);
+    if (this.intro.isOpen) this.intro.skip();
+    else if (this.quitConfirm.isOpen) this.quitConfirm.answer(false);
     else if (this.placeConfirm.isOpen) this.placeConfirm.answer(false);
     else if (this.settingsView.isOpen) this.closeSettings();
     else if (this.pauseMenu.visible) this.closePauseMenu();
@@ -603,7 +667,7 @@ export class UIScene extends Phaser.Scene {
 
   /** The open menu panel (shop, chest or inventory), if any. */
   private openPanel(): Panel | undefined {
-    return [this.talk, this.map, this.book, this.diary, this.shop, this.chest, this.cooking, this.inventory].find((p) => p.isOpen);
+    return [this.talk, this.map, this.book, this.diary, this.guide, this.shop, this.chest, this.cooking, this.inventory].find((p) => p.isOpen);
   }
 
   /** True if the pointer is over UI that takes the click (the world then ignores it). */
@@ -611,6 +675,7 @@ export class UIScene extends Phaser.Scene {
     const { x, y } = this.uiPoint(p);
     // A button that closed a menu with this very press must not also swing a tool.
     if (this.w.lastClickDownTime === p.downTime) return true;
+    if (this.card.hit(x, y)) return true;
     if (this.dialog.visible || this.openPanel() || this.menuOpen || this.placeConfirm.isOpen) return true;
     const r = this.tasksRect;
     if (this.tasksPanel.visible && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return true;
@@ -1089,7 +1154,7 @@ export class UIScene extends Phaser.Scene {
   // ------------------------------------------------------------------ pause menu (Esc) and settings
   private buildPauseMenu(): void {
     const w = 150;
-    const h = 112;
+    const h = 132;
     const x = (GAME_WIDTH - w) / 2;
     const y = (GAME_HEIGHT - h) / 2;
     const cx = GAME_WIDTH / 2;
@@ -1099,10 +1164,11 @@ export class UIScene extends Phaser.Scene {
     const opts = { w: 110, h: 16, size: 8 };
     const resume = this.w.button(cx, y + 38, this.i18n.t('pause.continue'), () => this.closePauseMenu(), { ...opts, name: 'pause.continue' });
     const settings = this.w.button(cx, y + 58, this.i18n.t('pause.settings'), () => this.openSettings(), { ...opts, name: 'pause.settings' });
-    const quit = this.w.button(cx, y + 78, this.i18n.t('pause.quit'), () => this.askQuit(), { ...opts, name: 'pause.quit' });
+    const guide = this.w.button(cx, y + 78, this.i18n.t('pause.guide'), () => this.openGuideFromMenu(), { ...opts, name: 'pause.guide' });
+    const quit = this.w.button(cx, y + 98, this.i18n.t('pause.quit'), () => this.askQuit(), { ...opts, name: 'pause.quit' });
     const hint = this.text(cx, y + h - 13, this.i18n.t('pause.saveHint'), 6, '#6e5a44').setOrigin(0.5, 0);
     this.pauseMenu = this.add
-      .container(0, 0, [bg, title, ...resume.objects, ...settings.objects, ...quit.objects, hint])
+      .container(0, 0, [bg, title, ...resume.objects, ...settings.objects, ...guide.objects, ...quit.objects, hint])
       .setDepth(105)
       .setVisible(false);
     this.quitConfirm = new ConfirmDialog(this.w, 'quit', this.i18n.t('dialog.yes'), this.i18n.t('dialog.no'), 120);
@@ -1117,6 +1183,10 @@ export class UIScene extends Phaser.Scene {
         this.scene.restart({ reopen: 'settings' });
       },
       toggleFullscreen: () => toggleFullscreen(this),
+      onResetTutorials: () => {
+        this.sim.dispatch({ type: 'resetTutorials' });
+        this.showNotice(this.i18n.t('notice.tipsReset'));
+      },
     });
     const onFullscreen = () => this.settingsView.setFullscreenState(this.scale.isFullscreen);
     this.scale.on(Phaser.Scale.Events.ENTER_FULLSCREEN, onFullscreen);
@@ -1138,6 +1208,12 @@ export class UIScene extends Phaser.Scene {
     this.settingsView.close();
     this.pauseMenu.setVisible(false);
     if (!this.quitConfirm.isOpen) this.sim.dispatch({ type: 'resume', reason: MENU_PAUSE });
+  }
+
+  /** The pause menu's "Guide": the menu closes and the Guide opens. */
+  private openGuideFromMenu(): void {
+    this.closePauseMenu();
+    this.guide.open();
   }
 
   private openSettings(): void {
@@ -1399,5 +1475,8 @@ export class UIScene extends Phaser.Scene {
     if (this.tasksDirty && this.tasksPanel.visible) this.refreshTasks();
     this.map.update();
     this.menuShade.setVisible(this.menuOpen);
+    const busy =
+      this.menuOpen || !!this.openPanel() || this.tasksPanel.visible || this.debugMenu.visible || this.dialog.visible || this.placeConfirm.isOpen || this.endingOverlay.isOpen || this.sleeping;
+    this.card.update(busy, this.bossBar ? 34 : 4);
   }
 }

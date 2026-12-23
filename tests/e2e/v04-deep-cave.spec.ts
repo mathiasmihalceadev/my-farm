@@ -4,7 +4,7 @@ import { tileToPage } from './world';
 async function startGame(page: Page, errors: string[]): Promise<void> {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto('/?start=new&seed=777');
+  await page.goto('/?intro=0&start=new&seed=777');
   await page.waitForFunction(() => window.__MY_FARM__?.ready === true, null, { timeout: 30_000 });
   await page.locator('canvas').click({ position: { x: 5, y: 5 }, button: 'right' });
 }

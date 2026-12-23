@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function startGame(page: Page, errors: string[]): Promise<void> {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto('/?start=new&seed=777');
+  await page.goto('/?intro=0&start=new&seed=777');
   await page.waitForFunction(() => window.__MY_FARM__?.ready === true, null, { timeout: 30_000 });
   await page.locator('canvas').click({ position: { x: 5, y: 5 }, button: 'right' });
 }
@@ -33,7 +33,7 @@ test('v0.3 world: the north trail leads from the farm into the generated Codru a
   const errors: string[] = [];
   await startGame(page, errors);
   // the Codru was generated for this world's seed
-  expect(await run(page, 'return sim.maps.ids();')).toEqual(['map.farm', 'map.cave', 'map.codru']);
+  expect(await run(page, 'return [...sim.maps.ids()].sort();')).toEqual(['map.cave', 'map.cave-deep', 'map.codru', 'map.farm']);
   expect(await run(page, 'return sim.state.world.maps["map.codru"].objects.length;')).toBeGreaterThan(5000);
 
   // walk up the trail off the farm
@@ -64,7 +64,7 @@ test('v0.3 world: the north trail leads from the farm into the generated Codru a
 test('v0.3 world: a tree cut in the Codru stays cut after sleeping, reloading and continuing', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto('/?lang=en&seed=4242');
+  await page.goto('/?intro=0&lang=en&seed=4242');
   await page.waitForFunction(() => window.__MY_FARM__?.screen === 'title');
   const box = (await page.locator('canvas').boundingBox())!;
   const click = async (name: string) => {

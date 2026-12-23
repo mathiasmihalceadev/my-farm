@@ -5,7 +5,7 @@ import { VOLUME_STEP, type Settings, type SettingsStore } from '../settings';
 import type { Button, Widgets } from './widgets';
 
 const W = 240;
-const H = 150;
+const H = 172;
 
 /**
  * Settings panel (title screen and pause menu): music and effects volume, fullscreen,
@@ -20,13 +20,15 @@ export class SettingsView {
   private sfxValue: Phaser.GameObjects.Text;
   private fullscreen: Button;
   private langs: Record<Lang, Button>;
+  private tips: Button;
   private unsubscribe: () => void;
 
   constructor(
     private readonly w: Widgets,
     private readonly i18n: I18n,
     private readonly settings: SettingsStore,
-    private readonly hooks: { onClose: () => void; onLanguage: (lang: Lang) => void; toggleFullscreen: () => void },
+    /** `onResetTutorials`: in a game, the button that lets the tutorials be taught again (none on the title screen). */
+    private readonly hooks: { onClose: () => void; onLanguage: (lang: Lang) => void; toggleFullscreen: () => void; onResetTutorials?: () => void },
     depth = 110,
   ) {
     const x = (GAME_WIDTH - W) / 2;
@@ -61,6 +63,15 @@ export class SettingsView {
     const lang = (l: Lang, cx: number) => w.button(cx, row(3), i18n.t(`settings.lang.${l}`), () => this.setLanguage(l), { w: 50, h: 13, size: 7, name: `settings.lang.${l}` });
     this.langs = { ro: lang('ro', x + 132), en: lang('en', x + 186) };
     children.push(...this.langs.ro.objects, ...this.langs.en.objects);
+
+    // v0.4 onboarding: tips on or off, and (in a game) the tutorials taught again
+    children.push(w.text(labelX, row(4), t('settings.tips'), 8).setOrigin(0, 0.5));
+    this.tips = w.button(x + 104, row(4), '', () => this.settings.update({ tips: !this.settings.value.tips }), { w: 40, h: 13, size: 7, name: 'settings.tips' });
+    children.push(...this.tips.objects);
+    if (hooks.onResetTutorials) {
+      const reset = w.button(x + 176, row(4), t('settings.resetTips'), () => hooks.onResetTutorials?.(), { w: 92, h: 13, size: 7, name: 'settings.resetTips' });
+      children.push(...reset.objects);
+    }
 
     const back = w.button(GAME_WIDTH / 2, y + H - 15, t('settings.back'), () => hooks.onClose(), { w: 70, name: 'settings.back' });
     children.push(...back.objects);
@@ -116,5 +127,7 @@ export class SettingsView {
     this.setFullscreenState(this.w.scene.scale.isFullscreen);
     this.langs.ro.setSelected(this.i18n.lang === 'ro');
     this.langs.en.setSelected(this.i18n.lang === 'en');
+    this.tips.label.setText(this.i18n.t(s.tips ? 'settings.on' : 'settings.off'));
+    this.tips.setSelected(s.tips);
   }
 }

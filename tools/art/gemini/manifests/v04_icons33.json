@@ -1,0 +1,192 @@
+[
+ {
+  "file": "items/letter.teacher.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (164,539)",
+  "notes": "row scale 0.0562"
+ },
+ {
+  "file": "items/letter.smith.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (450,533)",
+  "notes": "row scale 0.0562"
+ },
+ {
+  "file": "items/letter.widow.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (738,539)",
+  "notes": "row scale 0.0562"
+ },
+ {
+  "file": "items/letter.child.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (1030,529)",
+  "notes": "row scale 0.0562; the writing, the crayon sun and the binding holes stamped back"
+ },
+ {
+  "file": "items/letter.miller.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (1312,533)",
+  "notes": "row scale 0.0562"
+ },
+ {
+  "file": "items/letter.shepherd.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (1606,529)",
+  "notes": "row scale 0.0562"
+ },
+ {
+  "file": "items/letter.bride.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (1888,538)",
+  "notes": "row scale 0.0562"
+ },
+ {
+  "file": "items/item.moonstone.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (45,1009)",
+  "notes": "row scale 0.0583; scale 0.0665; the crescent stamped back"
+ },
+ {
+  "file": "items/item.candle-blessed.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (346,986)",
+  "notes": "row scale 0.0583; widened 1.5x (at the row's scale it was 4 px wide); flame stamped yellow"
+ },
+ {
+  "file": "items/dish.roast-hare.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (520,993)",
+  "notes": "row scale 0.0583; drawn as a roast bird on a plate; kept"
+ },
+ {
+  "file": "items/product.bone-dust.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (795,987)",
+  "notes": "row scale 0.0583"
+ },
+ {
+  "file": "items/product.black-pelt.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (1030,987)",
+  "notes": "row scale 0.0583"
+ },
+ {
+  "file": "items/item.rag-doll.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (1315,971)",
+  "notes": "row scale 0.0583"
+ },
+ {
+  "file": "items/item.towel-embroidered.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (1549,983)",
+  "notes": "row scale 0.0583"
+ },
+ {
+  "file": "items/item.flute.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (1813,987)",
+  "notes": "row scale 0.0583"
+ },
+ {
+  "file": "items/item.rope.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "v04_33_icons.jpg (2065,992)",
+  "notes": "row scale 0.0583; scale 0.0642; gaps between the strands filled with rope shadow (else the coil reads as a bone)"
+ },
+ {
+  "file": "items/page.swamp-key.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "items/page.leaving.png",
+  "notes": "the same torn page as page.leaving (sheet 23)"
+ },
+ {
+  "file": "items/page.village-night.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "items/page.leaving.png",
+  "notes": "the same torn page as page.leaving (sheet 23)"
+ },
+ {
+  "file": "items/page.mayor.png",
+  "kind": "icon",
+  "size": [
+   16,
+   16
+  ],
+  "source": "items/page.leaving.png",
+  "notes": "the same torn page as page.leaving (sheet 23)"
+ }
+]

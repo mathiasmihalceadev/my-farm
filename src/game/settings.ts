@@ -10,6 +10,8 @@ export interface Settings {
   /** Enter fullscreen on the first click (browsers only allow it after a user gesture). */
   fullscreen: boolean;
   lang: Lang;
+  /** v0.4 onboarding: the first-use tutorials' card (tips) shows. */
+  tips: boolean;
 }
 
 export const SETTINGS_KEY = 'my-farm.settings';
@@ -17,7 +19,7 @@ export const SETTINGS_KEY = 'my-farm.settings';
 const LEGACY_LANG_KEY = 'my-farm.lang';
 export const VOLUME_STEP = 0.1;
 
-export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({ music: 0.6, sfx: 0.8, fullscreen: false, lang: DEFAULT_LANG });
+export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({ music: 0.6, sfx: 0.8, fullscreen: false, lang: DEFAULT_LANG, tips: true });
 
 const volume = z.number().catch(-1);
 const SettingsSchema = z.object({
@@ -25,6 +27,7 @@ const SettingsSchema = z.object({
   sfx: volume,
   fullscreen: z.boolean().catch(DEFAULT_SETTINGS.fullscreen),
   lang: z.enum(['ro', 'en']).catch(DEFAULT_SETTINGS.lang),
+  tips: z.boolean().catch(DEFAULT_SETTINGS.tips),
 });
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
@@ -49,6 +52,7 @@ export function loadSettings(storage: Store | null): Settings {
         out.sfx = clampVolume(p.sfx ?? -1, DEFAULT_SETTINGS.sfx);
         if (p.fullscreen !== undefined) out.fullscreen = p.fullscreen;
         if (p.lang) out.lang = p.lang;
+        if (p.tips !== undefined) out.tips = p.tips;
       }
     } else {
       const legacy = storage?.getItem(LEGACY_LANG_KEY);

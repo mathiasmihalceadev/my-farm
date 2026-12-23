@@ -32,17 +32,24 @@ function assetManifest(): Plugin {
   };
 }
 
-/** Files the item atlas adds to the asset folder (served by the dev server, written by the build). */
-const ATLAS_FILES = ['atlas/items.png', 'atlas/items.json'];
+/** The atlases the build packs: each folder of small PNGs becomes one picture and a Phaser JSON-hash atlas. */
+const ATLASES = [
+  { name: 'items', dir: 'public/assets/items' },
+  // the journal's ink sketches (v0.4): fewer requests, and the hosted build stays under its file limit
+  { name: 'journal', dir: 'public/assets/sprites/journal' },
+];
+
+/** Files the atlases add to the asset folder (served by the dev server, written by the build). */
+const ATLAS_FILES = ATLASES.flatMap((a) => [`atlas/${a.name}.png`, `atlas/${a.name}.json`]);
 
 /**
- * The item icons (public/assets/items/*.png) packed into one picture and a Phaser JSON-hash atlas,
- * so the game makes one request instead of one per item. Each cell is one icon with a 1 px
- * transparent gap, so nothing bleeds when an icon is scaled or turned. The icons stay the
- * source of truth: adding a PNG to items/ is all it takes.
+ * A folder of PNGs (the item icons, the journal sketches) packed into one picture and a Phaser JSON-hash
+ * atlas, so the game makes one request instead of one per file. Each cell is one picture with a 1 px
+ * transparent gap, so nothing bleeds when it is scaled or turned. The PNGs stay the source of truth:
+ * adding one to its folder is all it takes.
  */
-function itemAtlas(): Plugin {
-  const dir = resolve('public/assets/items');
+function packedAtlas(name: string, folder: string): Plugin {
+  const dir = resolve(folder);
   let cache: { key: string; png: Buffer; json: string } | null = null;
   const build = () => {
     const files = readdirSync(dir).filter((f) => f.endsWith('.png')).sort();
@@ -54,22 +61,23 @@ function itemAtlas(): Plugin {
     const cols = Math.max(1, Math.ceil(Math.sqrt(icons.length)));
     const out = new PNG({ width: cols * cw, height: Math.max(1, Math.ceil(icons.length / cols)) * ch });
     const frames: Record<string, unknown> = {};
-    icons.forEach(({ name, png }, i) => {
+    icons.forEach(({ name: n, png }, i) => {
       const x = (i % cols) * cw;
       const y = Math.floor(i / cols) * ch;
       PNG.bitblt(png, out, 0, 0, png.width, png.height, x, y);
       const size = { w: png.width, h: png.height };
-      frames[name] = { frame: { x, y, ...size }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, ...size }, sourceSize: size };
+      frames[n] = { frame: { x, y, ...size }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, ...size }, sourceSize: size };
     });
-    const json = JSON.stringify({ frames, meta: { image: 'items.png', format: 'RGBA8888', size: { w: out.width, h: out.height }, scale: '1' } });
+    const json = JSON.stringify({ frames, meta: { image: `${name}.png`, format: 'RGBA8888', size: { w: out.width, h: out.height }, scale: '1' } });
     cache = { key, png: PNG.sync.write(out), json };
     return cache;
   };
+  const url = new RegExp(`/assets/atlas/${name}\\.(png|json)(\\?|$)`);
   return {
-    name: 'item-atlas',
+    name: `atlas-${name}`,
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const m = /\/assets\/atlas\/items\.(png|json)(\?|$)/.exec(req.url ?? '');
+        const m = url.exec(req.url ?? '');
         if (!m) return next();
         const a = build();
         res.setHeader('Content-Type', m[1] === 'png' ? 'image/png' : 'application/json');
@@ -79,8 +87,8 @@ function itemAtlas(): Plugin {
     },
     generateBundle() {
       const a = build();
-      this.emitFile({ type: 'asset', fileName: 'assets/atlas/items.png', source: a.png });
-      this.emitFile({ type: 'asset', fileName: 'assets/atlas/items.json', source: a.json });
+      this.emitFile({ type: 'asset', fileName: `assets/atlas/${name}.png`, source: a.png });
+      this.emitFile({ type: 'asset', fileName: `assets/atlas/${name}.json`, source: a.json });
     },
   };
 }
@@ -88,7 +96,7 @@ function itemAtlas(): Plugin {
 export default defineConfig({
   // Relative URLs so dist/ runs from any static host or sub-folder.
   base: './',
-  plugins: [assetManifest(), itemAtlas()],
+  plugins: [assetManifest(), ...ATLASES.map((a) => packedAtlas(a.name, a.dir))],
   build: {
     outDir: 'dist',
     // public/assets is the game's asset folder; keep Vite's bundle apart from it.

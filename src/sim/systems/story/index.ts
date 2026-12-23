@@ -31,6 +31,8 @@ declare module '../../core/types' {
     chapterCompleted: { chapter: string };
     /** A letter of the vanished people went into the journal. */
     letterFound: { letter: string; quiet: boolean };
+    /** A page or letter was opened for the first time (v0.4 onboarding: the first day's tip). */
+    pageRead: { page: string };
   }
 }
 
@@ -113,7 +115,9 @@ export function createStorySystem(): System {
       ctx.commands.register('readPage', ({ page }) => {
         const st = ctx.state.story;
         if (!st.pages.includes(page) && !st.letters.includes(page)) return reject('unknownPage');
+        const unread = st.unread.includes(page);
         st.unread = st.unread.filter((p) => p !== page);
+        if (unread) ctx.events.emit('pageRead', { page });
         return OK;
       });
       ctx.commands.register('debugGivePage', ({ page }) => (addPage(page, false) ? OK : reject('unknownPage')));

@@ -47,6 +47,7 @@ import { createLightSystem } from './systems/light';
 import { createFolkloreSystem } from './systems/folklore';
 import { createHeartSystem } from './systems/heart';
 import { createUndergroundSystem } from './systems/underground';
+import { createOnboardingSystem } from './systems/onboarding';
 
 export { Simulation, SAVE_VERSION, STEP_MS } from './core/simulation';
 export type { SimContext, System } from './core/system';
@@ -192,6 +193,7 @@ export {
 export { carriedLight, daylightOf, lightAt, type LightSample } from './systems/light';
 export { gameMinute, isWarded, type FolkloreState } from './systems/folklore';
 export { pitchDark, type UndergroundState } from './systems/underground';
+export { currentStep, shownTutorial, type OnboardingState, type TutorialProgress } from './systems/onboarding';
 
 /** The systems of the game, in step order. New systems are appended here. */
 export function defaultSystems(): System[] {
@@ -255,6 +257,8 @@ export function defaultSystems(): System[] {
     createBuildingSystem(),
     createEncyclopediaSystem(),
     createTasksSystem(),
+    // Onboarding (v0.4): the opening story and the first-use tutorials, ticked by the other systems' events.
+    createOnboardingSystem(),
     // Last: autosaveDue must come after every other system handled the new day.
     createSaveSystem(),
   ];

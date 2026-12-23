@@ -54,6 +54,12 @@ export interface GameHook {
   night: () => { moon: string | null; shield: boolean; garlic: boolean; held: number | null };
   /** v0.4 stage 6: the ending's words are on screen. */
   endingShown: () => boolean;
+  /** v0.4 onboarding: the opening story's panel on screen (its id), null when it is not showing. */
+  introPanel: () => string | null;
+  /** The tutorial card: the tutorial, the step shown and the steps ticked; null when the card is hidden. */
+  tutorialCard: () => { tutorial: string; step: string | null; ticked: string[] } | null;
+  /** The Guide (H): the topic shown, null when it is closed. */
+  guideTopic: () => string | null;
 }
 
 declare global {

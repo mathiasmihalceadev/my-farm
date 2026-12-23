@@ -9,7 +9,7 @@ async function startGame(page: Page, errors: string[]): Promise<void> {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
-  await page.goto('./?lang=en&seed=7&start=new');
+  await page.goto('./?intro=0&lang=en&seed=7&start=new');
   await page.waitForFunction(() => window.__MY_FARM__?.ready === true);
   await page.locator('canvas').click({ position: { x: 5, y: 5 }, button: 'right' });
 }

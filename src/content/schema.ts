@@ -1500,6 +1500,78 @@ export const UndergroundSchema = z.object({
   debugKit: z.array(z.object({ item: itemId, count: z.number().int().positive() })).default([]),
 });
 export type UndergroundDef = z.infer<typeof UndergroundSchema>;
+
+/**
+ * Onboarding (v0.4): the opening story of a new game, the first-use tutorials and the Guide (H).
+ * Texts are i18n keys made from the ids: `intro.<panel>`, `tutorial.<name>.title` / `.<step>`,
+ * `guide.<topic>.tab` / `.title`, and each guide entry's own `text` key.
+ */
+const eventName = z.string().regex(/^[a-z][A-Za-z]+$/);
+const eventWhere = z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional();
+const tutorialTrigger = z.discriminatedUnion('kind', [
+  /** When the opening story ends (seen or skipped). */
+  z.object({ kind: z.literal('intro') }),
+  /** An event (`where` as tasks match it). */
+  z.object({ kind: z.literal('event'), event: eventName, where: eventWhere }),
+  /** One of `items` (or any weapon of `weapon` kind) in hand, on one of `maps` if given. */
+  z.object({ kind: z.literal('held'), items: z.array(itemId).default([]), weapon: z.enum(['melee', 'ranged']).optional(), maps: z.array(z.string()).optional() }),
+  /** A fishing rod in hand within `rules.nearWaterTiles` of water with fish. */
+  z.object({ kind: z.literal('rodNearWater') }),
+]);
+const tutorialStep = z.union([
+  /** Ticked by an event (in any order). */
+  z.object({ id: z.string().regex(/^[a-z][a-z0-9-]*$/), on: eventName, where: eventWhere }),
+  /** A closing tip: ticked after it has been the current step for `seconds` of game time. */
+  z.object({ id: z.string().regex(/^[a-z][a-z0-9-]*$/), seconds: z.number().positive() }),
+]);
+const guideIcon = z.union([
+  z.object({ ui: z.string().min(1), frame: z.number().int().min(0).optional() }),
+  z.object({ item: itemId }),
+  z.object({ sprite: z.string().min(1), frame: z.number().int().min(0).optional() }),
+  /** A key cap with this label (an i18n key when it starts with `guide.`, else the key's own name). */
+  z.object({ key: z.string().min(1) }),
+  /** A piece of the HUD drawn as the HUD draws it. */
+  z.object({ hud: z.enum(['sun', 'energy', 'wind']) }),
+]);
+export const OnboardingSchema = z.object({
+  rules: z.object({ checkEverySeconds: z.number().positive(), nearWaterTiles: z.number().int().positive() }),
+  intro: z.object({
+    /**
+     * Each panel shows the first of `pictures` (ui/<name>.png, a full-screen 512×288 illustration with the words
+     * on a band) whose file exists, else its journal `sketch` (sprites/journal/<name>.png) on the book's page.
+     */
+    panels: z
+      .array(
+        z.object({
+          id: z.string().regex(/^[a-z][a-z0-9-]*$/),
+          sketch: z.string().min(1),
+          pictures: z.array(z.string().min(1)).default([]),
+          /** Where the words' band lies over a full illustration: off its subject. */
+          band: z.enum(['top', 'bottom']).default('bottom'),
+        }),
+      )
+      .min(1),
+  }),
+  tutorials: z.array(
+    z.object({
+      id: id('tutorial'),
+      /** A tutorial that starts while one of lower priority is on the card takes the card; the other waits. */
+      priority: z.number().int().default(0),
+      triggers: z.array(tutorialTrigger).min(1),
+      /** Loading a save that has no record of this tutorial: done already if the player did this before. */
+      doneIf: z.enum(['fishCaught', 'gameHunted', 'enemyKilled']).optional(),
+      steps: z.array(tutorialStep).min(1),
+    }),
+  ),
+  guide: z.array(
+    z.object({
+      id: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      entries: z.array(z.object({ icon: guideIcon.optional(), text: z.string().min(1), dev: z.boolean().optional() })).min(1),
+    }),
+  ),
+});
+export type OnboardingDef = z.infer<typeof OnboardingSchema>;
+export type TutorialDef = OnboardingDef['tutorials'][number];
 export type LairDef = z.infer<typeof EnemiesSchema>['lairs'][number];
 
 export type EnemyDef = z.infer<typeof EnemiesSchema>['enemies'][number];
@@ -1588,4 +1660,6 @@ export interface Content {
   heart: HeartDef | null;
   /** v0.4 stage 5 */
   underground: UndergroundDef;
+  /** v0.4 onboarding: the opening story, tutorials, the Guide. */
+  onboarding: OnboardingDef;
 }

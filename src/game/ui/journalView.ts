@@ -35,6 +35,12 @@ export class JournalView implements Panel {
   private mode: 'pages' | 'letters' = 'pages';
   /** The line at the foot of the left page that turns to the other list. */
   private footer: Rect | null = null;
+  /**
+   * The chapter whose pages are listed; the others show as one line each (their header and how many pages
+   * were found), so five chapters fit the page. Clicking a chapter's line opens it.
+   */
+  private expanded = '';
+  private heads: { chapter: string; rect: Rect }[] = [];
   isOpen = false;
 
   constructor(
@@ -70,7 +76,7 @@ export class JournalView implements Panel {
   /** Line height on the left page: 13 px, less when the chapters would not fit above the footer. */
   private rowHeight(): number {
     const chapters = this.content.story.chapters;
-    const lines = chapters.reduce((n, c) => n + 1 + c.pages.length, 0);
+    const lines = chapters.reduce((n, c) => n + 1 + (c.id === this.expanded ? c.pages.length : 0), 0);
     const room = LEFT.h * SCALE - 22 - (this.content.story.letters.length ? 14 : 0) - 3 * chapters.length;
     return Math.max(9, Math.min(13, Math.floor(room / lines)));
   }
@@ -78,6 +84,7 @@ export class JournalView implements Panel {
   /** Where the lines of the shown list are. */
   private layout(): void {
     this.rows = [];
+    this.heads = [];
     const lh = this.rowHeight();
     let y = this.py(LEFT.y) + 22;
     const line = (page: string) => {
@@ -86,8 +93,9 @@ export class JournalView implements Panel {
     };
     if (this.mode === 'pages')
       for (const c of this.content.story.chapters) {
+        this.heads.push({ chapter: c.id, rect: { x: this.px(LEFT.x) + 2, y, w: LEFT.w * SCALE - 4, h: lh } });
         y += lh;
-        c.pages.forEach(line);
+        if (c.id === this.expanded) c.pages.forEach(line);
         y += 3;
       }
     else {
@@ -98,6 +106,23 @@ export class JournalView implements Panel {
       }
     }
     this.footer = this.content.story.letters.length ? { x: this.px(LEFT.x) + 2, y: this.py(LEFT.y + LEFT.h) - 13, w: LEFT.w * SCALE - 4, h: 13 } : null;
+  }
+
+  /** Lists a chapter's pages and shows its first unread page, else its last one found. */
+  private openChapter(chapter: string): void {
+    const st = this.sim.state.story;
+    const pages = this.content.story.chapters.find((c) => c.id === chapter)?.pages ?? [];
+    playSfx(this.scene, 'sfx_page', 0.5);
+    this.expanded = chapter;
+    this.layout();
+    const first = pages.find((p) => st.unread.includes(p)) ?? [...pages].reverse().find((p) => st.pages.includes(p));
+    if (first) this.choose(first);
+    else this.redraw();
+  }
+
+  /** The chapter a page belongs to (the chapter to list when it is shown). */
+  private chapterOf(page: string): string | undefined {
+    return this.content.story.chapters.find((c) => c.pages.includes(page))?.id;
   }
 
   private turn(): void {
@@ -124,6 +149,11 @@ export class JournalView implements Panel {
 
   pointerDown(x: number, y: number): void {
     if (this.footer && inside(this.footer, x, y)) return this.turn();
+    const head = this.mode === 'pages' ? this.heads.find((h) => inside(h.rect, x, y)) : undefined;
+    if (head) {
+      if (head.chapter !== this.expanded) this.openChapter(head.chapter);
+      return;
+    }
     const row = this.rows.find((r) => inside(r.rect, x, y));
     if (row) {
       if (this.has(row.page) && row.page !== this.chosen) {
@@ -151,6 +181,9 @@ export class JournalView implements Panel {
     // the first unread page, else the first unread letter, else the last page found
     const st = this.sim.state.story;
     this.mode = 'pages';
+    // the chapter of the first unread page, else of the last page found
+    const unreadPage = this.content.story.chapters.flatMap((c) => c.pages).find((p) => st.unread.includes(p));
+    this.expanded = this.chapterOf(unreadPage ?? st.pages[st.pages.length - 1] ?? '') ?? this.content.story.chapters[0]?.id ?? '';
     this.layout();
     let first = this.rows.find((r) => st.unread.includes(r.page))?.page;
     if (!first && st.letters.some((l) => st.unread.includes(l))) {
@@ -183,6 +216,11 @@ export class JournalView implements Panel {
 
   private choose(page: string): void {
     this.chosen = page;
+    const chapter = this.chapterOf(page);
+    if (this.mode === 'pages' && chapter && chapter !== this.expanded) {
+      this.expanded = chapter;
+      this.layout();
+    }
     if (page && this.sim.state.story.unread.includes(page)) this.sim.dispatch({ type: 'readPage', page });
     this.redraw();
   }
@@ -201,8 +239,7 @@ export class JournalView implements Panel {
     this.page.removeAll(true);
     const st = this.sim.state.story;
     // left page: chapters and their pages, or the letters
-    const lh = this.rowHeight();
-    const header = (text: string, y: number) => this.page.add(this.kit.text(this.px(LEFT.x) + 4, y, text, 7, FADED));
+    const header = (text: string, y: number, color = FADED) => this.page.add(this.kit.text(this.px(LEFT.x) + 4, y, text, 7, color));
     const line = (p: string) => {
       const row = this.rows.find((r) => r.page === p)!;
       if (p === this.chosen) this.page.add(s.add.rectangle(row.rect.x, row.rect.y - 1, row.rect.w, row.rect.h, 0xb89a6a, 0.3).setOrigin(0));
@@ -213,8 +250,17 @@ export class JournalView implements Panel {
     };
     if (this.mode === 'pages')
       for (const c of this.content.story.chapters) {
-        header(this.i18n.t(`journal.chapter.${c.id}` as I18nKey), this.rows.find((r) => r.page === c.pages[0])!.rect.y - lh);
-        c.pages.forEach(line);
+        const head = this.heads.find((h) => h.chapter === c.id)!.rect;
+        const opened = c.id === this.expanded || !c.pages.some((p) => st.pages.includes(p));
+        header(this.i18n.t(`journal.chapter.${c.id}` as I18nKey), head.y, opened ? FADED : INK);
+        if (c.id === this.expanded) c.pages.forEach(line);
+        else {
+          // a closed chapter: how many of its pages were found, and whether one is new
+          const found = c.pages.filter((p) => st.pages.includes(p)).length;
+          const unread = c.pages.some((p) => st.unread.includes(p));
+          const right = head.x + head.w - 4;
+          this.page.add(this.kit.text(right, head.y + 1, unread ? this.i18n.t('journal.new') : `${found}/${c.pages.length}`, 6, unread ? NEW : FADED).setOrigin(1, 0));
+        }
       }
     else {
       header(this.i18n.t('journal.letters.title'), this.py(LEFT.y) + 22);
