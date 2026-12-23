@@ -2,7 +2,7 @@
 
 Like the title background: the sources are drawn on a grid of about 5 px, so a centre crop to 16:9,
 a light unsharp mask and a box resample to 512x288 keep their pixels whole. No palette snap (it bands skies).
-Panel 5 (the farmer arriving) has no illustration yet: the intro falls back to ui/title.png by data.
+Panel 5 is the farmer arriving at the farm (added 2026-12-23).
 """
 import os
 from PIL import Image, ImageFilter
@@ -13,6 +13,7 @@ SOURCES = [
     ("intro2_village_dawn.jpg", "intro-2.png"),
     ("intro3_grandfather_leaves.jpg", "intro-3.png"),
     ("intro4_letter_table.jpg", "intro-4.png"),
+    ("intro5_arrival.jpg", "intro-5.png"),
 ]
 
 out_dir = os.path.join(ASSETS, "ui", "intro")
