@@ -1167,6 +1167,8 @@ export const EnemiesSchema = z.object({
       /** Share of knockback it ignores (a boar barely moves). */
       knockbackResist: z.number().min(0).max(1).default(0),
       flies: z.boolean().optional(),
+      /** Walks on the ground but passes through trees, rocks, bushes and fences (a gliding strigoi, a slipping spiriduș); cliffs and deep water still stop it. */
+      ghost: z.boolean().optional(),
       /** Where and when it appears on its own (weight 0: only from a nest). `village`, `cemetery`: inside the village's fence. */
       where: z.array(z.enum(['waterside', 'rocky', 'thicket', 'deep', 'forest', 'clearing', 'swamp', 'village', 'cemetery'])).default([]),
       hours: z.array(minutePair).default([]),

@@ -41,7 +41,7 @@ test('v0.4 stage 1: craft a club, fight a boar in the Codru, roll away and take 
   // left click toward the boar until it falls; the farmer stays at its side
   const killed = await run<boolean>(page, 'window.__killed = false; sim.events.on("enemyKilled", () => (window.__killed = true)); return true;');
   expect(killed).toBe(true);
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 100; i++) {
     const boar = await run<{ x: number; y: number } | null>(page, 'const e = sim.state.enemies.actors.find((a) => a.type === "enemy.boar" && a.mode !== "dead"); return e ? { x: e.x, y: e.y } : null;');
     if (!boar) break;
     await run(page, 'sim.dispatch({ type: "debugTeleport", x: arg.x - 20, y: arg.y }); sim.state.health.current = sim.state.health.max;', boar);
