@@ -121,9 +121,9 @@ export interface Enemy {
   evadeIn?: number;
   /** Shot from afar, it charges harder (a boar's `enrage`) until the charge is over. */
   enraged?: boolean | undefined;
-  /** Seconds in reach of the farmer without a clear line and without getting closer; the closest it got meanwhile (px). */
+  /** Seconds in reach of the farmer without a clear line, getting nowhere (within 24 px of `anchor`). */
   blockedFor?: number;
-  nearest?: number | undefined;
+  anchor?: Vec2 | undefined;
 }
 
 /** A rock brought down from the ceiling (v0.4 stage 5): its shadow warns for `t` seconds, then it lands. */
@@ -1667,24 +1667,31 @@ export function createEnemiesSystem(): System {
           break;
         }
         // it only starts an attack it can land: a charge or a lunge into the rock in between waits for a clear line
-        // (one in reach that has not got any closer for over a second, wedged in a gap too narrow for it or held
-        // back at its arena's edge, attacks as it stands)
-        const lineOk = dist <= atk.range && (def.flies || def.ghost || RANGED_OVER.has(atk.kind) || clearLine(map, e, p));
-        if (dist <= atk.range && !lineOk) {
-          if (e.nearest === undefined || dist < e.nearest - 4) {
-            e.nearest = dist;
-            e.blockedFor = 0;
-          } else e.blockedFor = (e.blockedFor ?? 0) + dt;
-        } else e.nearest = undefined;
-        const stuck = (e.blockedFor ?? 0) > 1;
-        if (lineOk || (dist <= atk.range && stuck)) {
+        // (one that has got nowhere for 1.5 s, wedged in a gap too narrow for it or going back and forth at its
+        // arena's edge, attacks as it stands, with the longest-reaching attack it has if that reaches the farmer)
+        if (!e.anchor || Math.hypot(e.x - e.anchor.x, e.y - e.anchor.y) > 24) {
+          e.anchor = { x: e.x, y: e.y };
           e.blockedFor = 0;
-          e.nearest = undefined;
+        } else e.blockedFor = (e.blockedFor ?? 0) + dt;
+        const stuck = (e.blockedFor ?? 0) > 1.5;
+        let a = atk;
+        if (stuck && dist > a.range) {
+          const far = def.attacks.reduce((best, x, i) => (x.range > (best < 0 ? def.attack.range : def.attacks[best]!.range) ? i : best), -1);
+          const fa = far >= 0 ? def.attacks[far]! : def.attack;
+          if (fa.range >= dist) {
+            e.attackIx = far;
+            a = fa;
+          }
+        }
+        const lineOk = dist <= a.range && (def.flies || def.ghost || RANGED_OVER.has(a.kind) || clearLine(map, e, p));
+        if (lineOk || (dist <= a.range && stuck)) {
+          e.blockedFor = 0;
+          e.anchor = undefined;
           e.mode = 'windup';
-          e.timer = atk.windup;
+          e.timer = a.windup;
           e.dir = toPlayer;
           // roots: the marks show where they will come up (v0.4 stage 6)
-          if (atk.kind === 'roots') e.marks = rootMarks(atk, { x: e.x, y: e.y }, { x: p.x, y: p.y - 3 });
+          if (a.kind === 'roots') e.marks = rootMarks(a, { x: e.x, y: e.y }, { x: p.x, y: p.y - 3 });
           ctx.events.emit('enemyWindup', { id: e.id, enemy: e.type });
           break;
         }
@@ -1877,6 +1884,8 @@ export function createEnemiesSystem(): System {
     e.mode = 'recover';
     e.timer = atk.recover;
     e.enraged = undefined;
+    e.anchor = undefined;
+    e.blockedFor = 0;
   }
 
   function wander(e: Enemy, def: EnemyDef, map: GameMap, dt: number): void {
