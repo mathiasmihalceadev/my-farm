@@ -121,7 +121,7 @@ export { WIND_DIRS, isHuntNight, noticeRadius, windFromVector, windRelation, typ
 export { categoryOf, type EncyclopediaState } from './systems/encyclopedia';
 export { type FindsState } from './systems/finds';
 export { healPlayer, hurtPlayer, isInvulnerable, type HealthState } from './systems/health';
-export { heldWeapon, isFighting, type CombatState, type Projectile, type Swing } from './systems/combat';
+export { drawPower, heldWeapon, isDrawing, isFighting, type CombatState, type Draw, type Projectile, type Swing } from './systems/combat';
 export { hasPage, bossBeaten, currentChapter, recordBoss, type StoryState } from './systems/story';
 export { canWade } from './systems/player';
 export { spotOf, type SpotsState } from './systems/spots';

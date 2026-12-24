@@ -345,6 +345,7 @@ export class UIScene extends Phaser.Scene {
       this.sim.events.on('lampSnuffed', () => this.showNotice(this.i18n.t('notice.lampSnuffed'))),
       this.sim.events.on('lampNeedsLight', () => this.showNotice(this.i18n.t('notice.lampNeedsLight'))),
       this.sim.events.on('bossWarded', () => this.showNotice(this.i18n.t('notice.onlyInLight'))),
+      this.sim.events.on('shotWarded', () => this.showNotice(this.i18n.t('notice.shotWarded'))),
       this.sim.events.on('bossCalled', (e) => e.count > 0 && this.showNotice(this.i18n.t('notice.batsCalled'))),
       // the deep cave (v0.4 stage 5)
       this.sim.events.on('darknessEntered', (e) => this.showNotice(this.i18n.t(e.lit ? 'notice.deepDarkLit' : 'notice.deepDark'))),

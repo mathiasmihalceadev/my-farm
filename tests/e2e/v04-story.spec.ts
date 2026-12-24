@@ -79,10 +79,13 @@ test('v0.4 stage 2: read the journal, find a page, cross the swamp with boots an
     await run(page, 'sim.dispatch({ type: "debugTeleport", x: arg.x - 26, y: arg.y + 2 });', bear);
     const s = await screenOf(page, bear.x, bear.y - 14);
     await page.mouse.move(s.x, s.y);
+    // hold the button (the sword keeps swinging) while he stays tired
     await page.mouse.down();
-    await page.waitForTimeout(90);
+    const until = Date.now() + 3000;
+    do await page.waitForTimeout(120);
+    while (Date.now() < until && (await run<string | null>(page, 'return sim.state.enemies.actors.find((a) => a.type === "enemy.old-bear")?.mode ?? null;')) === 'tired');
     await page.mouse.up();
-    await page.waitForTimeout(260);
+    await page.waitForTimeout(200);
   }
   await expect.poll(() => run(page, 'return sim.state.story.bosses;'), { timeout: 10_000 }).toEqual(['enemy.old-bear']);
   expect(await page.evaluate(() => window.__MY_FARM__!.bossBar())).toBeNull();

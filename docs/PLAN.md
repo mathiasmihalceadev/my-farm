@@ -345,3 +345,23 @@ to the next land (v0.5: the village comes alive again; the last boss of the game
 - Accepted when: unit tests for the intro, every tutorial's trigger, steps, completion, skipping, the setting, reset,
   saves and old saves (`tests/unit/onboarding.test.ts`); a browser test of the story, the first tip, the fishing
   tutorial and the Guide (`tests/e2e/v04-onboarding.spec.ts`); every other browser test starts with `?intro=0`.
+
+## Combat tuning (on `bow-skill`)
+- The bow and sling are drawn and let go (`weapons.json` `draw`): hold the button to draw, let go to shoot; a
+  release before `min` (bow 0.15 s, sling 0.1 s) is called off and uses nothing. Power grows to full at `full`
+  (0.9 s / 0.55 s) and sets damage (bow 1–3, sling 0.5–1.5), range (70–220 / 60–150 px) and speed. The aim cone
+  narrows from 14° to 1.5° (sling 12° to 2.5°) standing still, widens by 10° (8°) walking and again once the arm
+  shakes past 2.2 s (1.6 s): the sweet spot is between full and shake. While drawing the farmer walks at a sneak,
+  cannot run or roll; a hit or putting the weapon away spoils the shot. A plain `attack` (tests, a pad) shoots a
+  quick weak shot from the widest cone. Arrows stop in trees, rocks and walls and fall spent past their range; half
+  of them (stones 60 %) can be picked up again. `recipe.arrows` gives 3 (was 5).
+- The view: the farmer's bow rows hold the draw / full-draw frame, then the release frame; a 14×4 meter under his
+  feet (straw while drawing, green when ready, flickering red when shaking); a one-pixel ring at the pointer as wide
+  as the cone there (red past the shot's reach); a pixel of shadow under shots; an arrow stuck in a tree for 1.4 s.
+- Creatures fight back (`enemies.json`, `wildlife.json`): wolves dash aside from a bow drawn on them (`evade`) and
+  come on in a zigzag, and a pack closes in at once when one is shot (`pack.shotRush`); a boar shot while not
+  charging turns and charges at once, faster and farther (`enrage`), and its hide lets 0.4 of a shot through
+  (`arrowResist`, rounded up, at least 1); arrows pass through a strigoi out of the light (`arrowLight`, the lantern
+  counts); roe deer flee in a zigzag; hares bolt at the twang of a shot within 7 tiles. Bosses keep their numbers.
+- Accepted when: unit tests for power, cancelling, the cone, the quick shot, arrows in trees, the creatures and
+  saves (`tests/unit/bow.test.ts`); the hunting browser test draws and lets go (`tests/e2e/v04-people.spec.ts`).

@@ -163,12 +163,15 @@ export function createPlayerSystem(): System {
       const fighting = !!c.state.combat?.swing || !!c.state.combat?.dodge || !!c.state.health?.knock || !!c.state.enemies?.hold || !!c.state.heart?.dance;
       p.moving = (dir.x !== 0 || dir.y !== 0) && !c.state.tools?.action && !c.state.fishing?.action && !fighting;
       if (!p.moving) return;
-      p.facing = facingFromDir(dir, p.facing);
+      // drawing a bow or sling (v0.4 combat tuning): he faces where he aims and walks at a sneak, never runs
+      const drawing = !!c.state.combat?.draw;
+      if (!drawing) p.facing = facingFromDir(dir, p.facing);
       const map = c.maps.get(p.mapId);
       const cfg = c.content.balance.player;
       const exhausted = c.state.energy !== undefined && c.state.energy.current <= 0;
-      const running = p.running && !exhausted;
-      const pace = exhausted ? Math.min(c.content.balance.energy.exhaustedSpeedMultiplier, p.sneaking ? cfg.sneakMultiplier : 1) : running ? cfg.runMultiplier : p.sneaking ? cfg.sneakMultiplier : 1;
+      const running = p.running && !exhausted && !drawing;
+      const slow = p.sneaking || drawing;
+      const pace = exhausted ? Math.min(c.content.balance.energy.exhaustedSpeedMultiplier, slow ? cfg.sneakMultiplier : 1) : running ? cfg.runMultiplier : slow ? cfg.sneakMultiplier : 1;
       if (running) {
         p.runTime += dt;
         if (p.runTime >= cfg.runEnergyEverySeconds) {

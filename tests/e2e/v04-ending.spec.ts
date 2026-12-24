@@ -56,6 +56,8 @@ test('v0.4 stage 6: through the mist, the iele\'s blessing, Muma Pădurii and th
   await page.keyboard.down('w');
   await expect.poll(() => run<number>(page, 'return sim.state.heart.turned;'), { timeout: 15_000 }).toBeGreaterThan(0);
   await page.keyboard.up('w');
+  // (on a slow machine W may still be down when he is turned out, and he walks in and is turned back again)
+  const turned = await run<number>(page, 'return sim.state.heart.turned;');
   await expect.poll(() => notice(page)).toContain('mist');
   expect(await run<number>(page, 'return sim.state.player.y;')).toBeGreaterThan(startY - 16 * 4);
 
@@ -70,7 +72,7 @@ test('v0.4 stage 6: through the mist, the iele\'s blessing, Muma Pădurii and th
   await expect.poll(() => run(page, 'return sim.state.heart.mistOpened;'), { timeout: 20_000 }).toBe(true);
   await page.waitForTimeout(1500);
   await page.keyboard.up('w');
-  expect(await run(page, 'return sim.state.heart.turned;')).toBe(1);
+  expect(await run(page, 'return sim.state.heart.turned;')).toBe(turned);
 
   // ------------------------------------------------ first save
   await sleepAndReload(page, 2);

@@ -26,6 +26,9 @@ export interface WildActor {
   startled: boolean;
   /** Strength left, once it has been struck (game only; unset = unhurt). */
   hp?: number;
+  /** v0.4 combat tuning: seconds until it bolts (it heard something); a zigzag's seconds to the next swerve and its side. */
+  startleIn?: number;
+  zig?: { t: number; side: number };
 }
 
 export interface WildlifeState {
@@ -98,9 +101,28 @@ export function startleWild(ctx: SimContext, a: WildActor): void {
     a.dx = dx / len;
     a.dy = dy / len;
     a.timer = ctx.content.wildlife.rules.fleeSeconds;
+    // a roe deer swerves from the first bound (v0.4 combat tuning)
+    if (s.zigzag && !s.swims) {
+      a.zig = { t: 0, side: ctx.rng.chance(0.5) ? 1 : -1 };
+      swerve(ctx, a, s);
+    }
   }
+  delete a.startleIn;
   if (drop) dropOnGround(ctx, drop, 1, { x: a.x, y: a.y });
   ctx.events.emit('wildStartled', { id: a.id, species: a.species, x: a.x, y: a.y, drop });
+}
+
+/** The next leg of a zigzag: away from the farmer, `angle` degrees to one side, then to the other. */
+function swerve(ctx: SimContext, a: WildActor, s: WildSpeciesDef): void {
+  const z = s.zigzag;
+  if (!z || !a.zig) return;
+  const p = ctx.state.player;
+  const away = Math.atan2(a.y - p.y, a.x - p.x);
+  const h = away + (a.zig.side * z.angle * Math.PI) / 180;
+  a.dx = Math.cos(h);
+  a.dy = Math.sin(h);
+  a.zig.side = -a.zig.side;
+  a.zig.t = z.every * (0.8 + ctx.rng.next() * 0.4);
 }
 
 /**
@@ -218,6 +240,18 @@ export function createWildlifeSystem(): System {
       a.timer -= dt;
       if (a.timer <= 0) startleWild(ctx, a);
       return;
+    }
+    // it heard something (a bowstring) and bolts a moment later
+    if (a.startleIn !== undefined && a.mode !== 'flee' && a.mode !== 'curl') {
+      a.startleIn -= dt;
+      if (a.startleIn <= 0) {
+        startleWild(ctx, a);
+        return;
+      }
+    }
+    if (a.mode === 'flee' && a.zig) {
+      a.zig.t -= dt;
+      if (a.zig.t <= 0) swerve(ctx, a, s);
     }
     if (a.mode !== 'flee' && a.mode !== 'curl') {
       const sense = { radius: p.running ? r.startleRadiusRunning : r.startleRadius };
