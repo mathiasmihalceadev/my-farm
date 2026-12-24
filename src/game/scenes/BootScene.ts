@@ -13,6 +13,7 @@ import { AudioDirector, setEffectsVolume } from '../audio';
 import { createBrowserSaveStore } from '../saveStore';
 import { installFullscreenPreference, startNewGame } from '../session';
 import { browserStorage, loadSettings, SettingsStore } from '../settings';
+import { installTouch } from '../touch/install';
 
 interface TilesetRef {
   firstgid: number;
@@ -282,6 +283,7 @@ export class BootScene extends Phaser.Scene {
       applyVolumes();
       this.settings.onChange(applyVolumes);
       installFullscreenPreference(this.game, this.settings);
+      installTouch(this.settings, this.i18n);
 
       this.registry.set(REG.content, this.content);
       this.registry.set(REG.i18n, this.i18n);

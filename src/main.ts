@@ -21,3 +21,11 @@ const game = new Phaser.Game({
 });
 
 installIntegerScaling(game);
+
+// The home-screen build plays offline and asks the browser to keep its saves (no-ops elsewhere).
+if (import.meta.env.MODE === 'pwa' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+    void navigator.storage?.persist?.().catch(() => false);
+  });
+}

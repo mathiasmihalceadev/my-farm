@@ -12,14 +12,18 @@ export interface Settings {
   lang: Lang;
   /** v0.4 onboarding: the first-use tutorials' card (tips) shows. */
   tips: boolean;
+  /** On-screen touch controls: shown on touch screens (auto), always, or never. */
+  touch: TouchSetting;
 }
+
+export type TouchSetting = 'auto' | 'on' | 'off';
 
 export const SETTINGS_KEY = 'my-farm.settings';
 /** Stage 1-4 stored only the language here. */
 const LEGACY_LANG_KEY = 'my-farm.lang';
 export const VOLUME_STEP = 0.1;
 
-export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({ music: 0.6, sfx: 0.8, fullscreen: false, lang: DEFAULT_LANG, tips: true });
+export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({ music: 0.6, sfx: 0.8, fullscreen: false, lang: DEFAULT_LANG, tips: true, touch: 'auto' });
 
 const volume = z.number().catch(-1);
 const SettingsSchema = z.object({
@@ -28,6 +32,7 @@ const SettingsSchema = z.object({
   fullscreen: z.boolean().catch(DEFAULT_SETTINGS.fullscreen),
   lang: z.enum(['ro', 'en']).catch(DEFAULT_SETTINGS.lang),
   tips: z.boolean().catch(DEFAULT_SETTINGS.tips),
+  touch: z.enum(['auto', 'on', 'off']).catch(DEFAULT_SETTINGS.touch),
 });
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
@@ -53,6 +58,7 @@ export function loadSettings(storage: Store | null): Settings {
         if (p.fullscreen !== undefined) out.fullscreen = p.fullscreen;
         if (p.lang) out.lang = p.lang;
         if (p.tips !== undefined) out.tips = p.tips;
+        if (p.touch) out.touch = p.touch;
       }
     } else {
       const legacy = storage?.getItem(LEGACY_LANG_KEY);

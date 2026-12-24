@@ -12,14 +12,31 @@ export function integerZoom(width: number, height: number): number {
  * Rendering at full size (instead of CSS-stretching a small canvas) keeps text crisp.
  */
 export function installIntegerScaling(game: Phaser.Game): void {
+  let lastRatio = 0;
   const apply = () => {
-    const zoom = integerZoom(window.innerWidth, window.innerHeight);
-    if (game.registry.get(REG.zoom) === zoom && game.scale.width === GAME_WIDTH * zoom) return;
+    // Zoom in device pixels: a phone with 3 device pixels per CSS pixel gets a 3x sharper canvas that
+    // fills its screen, shown at CSS size (canvas pixels / ratio). A ratio of 1 behaves as before.
+    const ratio = deviceRatio();
+    const zoom = integerZoom(window.innerWidth * ratio, window.innerHeight * ratio);
+    if (game.registry.get(REG.zoom) === zoom && game.scale.width === GAME_WIDTH * zoom && ratio === lastRatio) return;
+    lastRatio = ratio;
     game.scale.resize(GAME_WIDTH * zoom, GAME_HEIGHT * zoom);
+    game.scale.setZoom(1 / ratio);
     game.registry.set(REG.zoom, zoom);
   };
   window.addEventListener('resize', apply);
+  // iOS reports the new size a moment after turning the phone
+  window.addEventListener('orientationchange', () => setTimeout(apply, 250));
   apply();
+}
+
+/**
+ * Device pixels per CSS pixel, kept whole (a fractional ratio would blur the pixel art) and at most 3.
+ * A desktop browser zoomed to 125% reports 1.25: that stays 1, as before.
+ */
+export function deviceRatio(): number {
+  const r = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
+  return Math.max(1, Math.min(3, Math.floor(r)));
 }
 
 /**

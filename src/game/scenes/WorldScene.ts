@@ -28,6 +28,7 @@ import {
   type Simulation,
   type TilePos,
   type Vec2,
+  type Facing,
   CHUNK,
   type MapSource,
   type WorldObject,
@@ -55,6 +56,7 @@ import { WaterRipples } from '../waterFx';
 import { FishingFx } from '../fishingFx';
 import { ChunkedTileLayer, chunkKey, type MapTileset } from '../chunkedLayer';
 import type { UIScene } from './UIScene';
+import { getTouch } from '../touch';
 
 interface ObjectView {
   type: string;
@@ -120,6 +122,18 @@ interface Swing {
 }
 
 const FX_PIXEL = 'fx:px';
+/** Touch play: a press aims the way the farmer faces when neither stick nor drag says otherwise. */
+const FACING_VEC: Record<Facing, Vec2> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+/** Touch play: how far out along the aim the draw ring shows (px). */
+const TOUCH_RING_DISTANCE = 96;
+
+/** A stick's deflection as a walking direction: one of 16 ways at full pace (few commands, smooth turns). */
+export function stickDirection(stick: { x: number; y: number }): Vec2 {
+  const step = Math.PI / 8;
+  const a = Math.round(Math.atan2(stick.y, stick.x) / step) * step;
+  const r = (v: number) => (Math.abs(v) < 1e-6 ? 0 : Math.round(v * 1000) / 1000);
+  return { x: r(Math.cos(a)), y: r(Math.sin(a)) };
+}
 /** Tint of wet soil when the tileset has no `soil-wet-<mask>` tile. */
 const WET_TINT = 0x8a7468;
 const RAIN_SOUND = 'sfx_rain';
@@ -153,6 +167,7 @@ export class WorldScene extends Phaser.Scene {
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'space' | 'shift', Phaser.Input.Keyboard.Key>;
   private lastDir: Vec2 = { x: 0, y: 0 };
   private lastRun = false;
+  private unbindTouch: (() => void) | undefined;
   /** Last diagonal heading while walking (null: walking straight), for the diagonal walk rows. */
   private heading: { x: number; y: number } | null = null;
   private mouseTile: TilePos | null = null;
@@ -164,6 +179,10 @@ export class WorldScene extends Phaser.Scene {
   private groundViews = new Map<number, GroundView>();
   private swing: Swing | null = null;
   private holdingUse = false;
+  /** The on-screen action button is held (touch play). */
+  private touchUse = false;
+  /** Where a touch press aims (from the farmer's chest): the thumb's drag, else the stick, else the facing. */
+  private touchAim: Vec2 | null = null;
   private popups = 0;
   /** Global tile ID by tile type name (`soil-tilled-5`) for the current map's tilesets. */
   private tileGids = new Map<string, number>();
@@ -290,6 +309,11 @@ export class WorldScene extends Phaser.Scene {
       this.mouseTile = null;
       this.holdingUse = false;
     });
+    // a tap on the world leaves no hover behind (the target falls back to the tile in front)
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      if (p.wasTouch) this.mouseTile = null;
+    });
+    this.bindTouch();
 
     this.buildMap();
     const ev = this.sim.events;
@@ -610,6 +634,8 @@ export class WorldScene extends Phaser.Scene {
       }),
     ];
     this.events.once('shutdown', () => {
+      this.unbindTouch?.();
+      this.unbindTouch = undefined;
       subs.forEach((off) => off());
       this.stopRainSound();
       this.animals?.destroy();
@@ -1344,6 +1370,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** From the farmer's chest toward the pointer. */
   private aimAt(pointer: Phaser.Input.Pointer): Vec2 {
+    if (this.touchUse && this.touchAim) return this.touchAim;
     const p = this.sim.state.player;
     const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     return { x: world.x - p.x, y: world.y - (p.y - 10) };
@@ -1412,29 +1439,95 @@ export class WorldScene extends Phaser.Scene {
   private repeatUse(): void {
     // holding the button with a bow or sling draws it again once the last shot is away
     if (this.drawSelected()) {
-      if (!this.sim.paused && !isFighting(this.sim) && this.holdingUse && this.input.activePointer.leftButtonDown()) this.startDraw();
+      if (!this.sim.paused && !isFighting(this.sim) && ((this.holdingUse && this.input.activePointer.leftButtonDown()) || this.touchUse)) this.startDraw();
       return;
     }
     // holding the button keeps swinging a weapon
     if (this.weaponSelected()) {
-      if (!this.sim.paused && !isFighting(this.sim) && this.holdingUse && this.input.activePointer.leftButtonDown()) this.attack();
+      if (!this.sim.paused && !isFighting(this.sim) && ((this.holdingUse && this.input.activePointer.leftButtonDown()) || this.touchUse)) this.attack();
       return;
     }
     if (this.sim.paused || isSwinging(this.sim) || this.selectedCategory() !== 'tool' || this.rodSelected() || this.sim.state.energy.current <= 0) return;
     if (this.holdingUse && this.input.activePointer.leftButtonDown()) this.useItem(this.currentTarget());
-    else if (this.keys.space.isDown) this.useItem(this.frontTile());
+    else if (this.keys.space.isDown || this.touchUse) this.useItem(this.frontTile());
   }
 
   private readDirection(): Vec2 {
     const k = this.keys;
     const x = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0);
     const y = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0);
-    return { x, y };
+    if (x || y) return { x, y };
+    const stick = getTouch()?.stick;
+    return stick && (stick.x || stick.y) ? stickDirection(stick) : { x, y };
+  }
+
+  /** The on-screen buttons (touch play): the action button is Space or a click, the talk button a right click. */
+  private bindTouch(): void {
+    const touch = getTouch();
+    if (!touch) return;
+    this.unbindTouch = touch.bind({
+      useDown: () => this.touchUseDown(),
+      useAim: (aim) => {
+        this.touchAim = { x: aim.x, y: aim.y };
+        this.aimDraw();
+      },
+      useUp: (aim) => {
+        if (aim) this.touchAim = { x: aim.x, y: aim.y };
+        this.releaseDraw();
+        this.touchUse = false;
+        this.touchAim = null;
+      },
+      interact: () => this.touchInteract(),
+      roll: () => {
+        if (!this.struggle()) this.dodge();
+      },
+      sneak: () => {
+        if (!this.sim.paused) this.sim.dispatch({ type: 'sneak' });
+      },
+    });
+  }
+
+  private touchUseDown(): void {
+    this.touchUse = true;
+    this.touchAim = this.defaultTouchAim();
+    if (this.sim.paused || this.struggle()) return;
+    // a weapon swings or a bow draws the way the farmer walks or faces; anything else is Space
+    if (this.drawSelected()) this.startDraw();
+    else if (this.weaponSelected()) {
+      if (!this.sim.dispatch({ type: 'interact', tile: this.frontTile() }).ok) this.attack();
+    } else this.actInFront();
+  }
+
+  /** The talk button: talk, open, harvest or look in front; with nothing there and food in hand, eat. */
+  private touchInteract(): void {
+    if (this.sim.paused || this.struggle()) return;
+    if (this.sim.dispatch({ type: 'interact', tile: this.frontTile() }).ok) return;
+    const inv = this.sim.state.inventory;
+    const stack = inv.slots[inv.selected];
+    if (stack && isEdible(this.content, stack.item)) this.sim.dispatch({ type: 'eat' });
+  }
+
+  /** The stick's way if a thumb is on it, else the way the farmer faces. */
+  private defaultTouchAim(): Vec2 {
+    const stick = getTouch()?.stick;
+    if (stick && (stick.x || stick.y)) return { x: stick.x, y: stick.y };
+    return FACING_VEC[this.sim.state.player.facing];
+  }
+
+  /** Where the draw ring shows: at the pointer, or by touch out along the aim at a good shooting distance. */
+  private drawRingPoint(): Phaser.Math.Vector2 | null {
+    if (!this.sim.state.combat.draw) return null;
+    if (this.touchUse && this.touchAim) {
+      const p = this.sim.state.player;
+      const len = Math.hypot(this.touchAim.x, this.touchAim.y) || 1;
+      return new Phaser.Math.Vector2(p.x + (this.touchAim.x / len) * TOUCH_RING_DISTANCE, p.y - 10 + (this.touchAim.y / len) * TOUCH_RING_DISTANCE);
+    }
+    return this.cameras.main.getWorldPoint(this.input.activePointer.x, this.input.activePointer.y);
   }
 
   override update(time: number, delta: number): void {
     const dir = this.readDirection();
-    const run = this.keys.shift.isDown;
+    const run = this.keys.shift.isDown || !!getTouch()?.stick.run;
     if (dir.x !== this.lastDir.x || dir.y !== this.lastDir.y || run !== this.lastRun) {
       this.sim.dispatch({ type: 'move', dir, run });
       this.lastDir = dir;
@@ -1463,7 +1556,7 @@ export class WorldScene extends Phaser.Scene {
     this.npcs?.sync(time);
     this.wild?.sync(time, delta);
     this.enemies?.sync(time);
-    this.drawFx?.sync(time, this.sim.state.combat.draw ? this.cameras.main.getWorldPoint(this.input.activePointer.x, this.input.activePointer.y) : null, this.map.id);
+    this.drawFx?.sync(time, this.drawRingPoint(), this.map.id);
     this.heart?.sync(time, delta);
     this.deepCave?.sync(time);
     this.glintSpots(time);
@@ -1628,7 +1721,7 @@ export class WorldScene extends Phaser.Scene {
   /** Mini-game: holding the mouse button or Space lifts the bar; the state is sent when it changes. */
   private syncReel(): void {
     const a = this.sim.state.fishing.action;
-    const pressed = (this.holdingUse && this.input.activePointer.leftButtonDown()) || this.keys.space.isDown;
+    const pressed = (this.holdingUse && this.input.activePointer.leftButtonDown()) || this.keys.space.isDown || this.touchUse;
     const hold = a?.phase === 'reeling' && pressed && !this.sim.paused;
     if (hold === this.lastReel) return;
     this.lastReel = hold;

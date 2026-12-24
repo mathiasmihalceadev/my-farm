@@ -2,14 +2,20 @@
 <html lang="ro">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
     <title>Beyond the Forest</title>
-    <meta name="claude:search" content="Beyond the Forest is a pixel-art farming and adventure game playable in the browser, set on grandfather's farm at the edge of the Codru, an old Romanian forest. You farm, fish, cook and hunt, then follow his journal through the forest, a swamp, an abandoned village and a deep cave, meeting creatures of Romanian folklore and their bosses. Keyboard and mouse controls." />
+    <meta name="claude:search" content="Beyond the Forest is a pixel-art farming and adventure game playable in the browser, set on grandfather's farm at the edge of the Codru, an old Romanian forest. You farm, fish, cook and hunt, then follow his journal through the forest, a swamp, an abandoned village and a deep cave, meeting creatures of Romanian folklore and their bosses. Keyboard and mouse, or touch controls on phones and tablets." />
     <link rel="icon" href="data:," />
     <style>
       html, body { margin: 0; height: 100%; background: #1a2c20; overflow: hidden; }
       #game { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
       #game canvas { display: block; image-rendering: pixelated; }
+      html.touch, html.touch body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+      #rotate { display: none; }
+      @media (orientation: portrait) {
+        html.touch #rotate { display: flex; position: fixed; inset: 0; z-index: 20; align-items: center; justify-content: center; padding: 24px;
+          background: #0b0b1e; color: #ece8dc; font: 18px/1.4 sans-serif; text-align: center; }
+      }
     </style>
   </head>
   <body>

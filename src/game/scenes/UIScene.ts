@@ -6,6 +6,7 @@ import { daylightOf, isWarded, moonPhase } from '../../sim';
 import { LANGUAGES } from '../../i18n';
 import { playSfx } from '../audio';
 import { textureKey } from '../assets';
+import { getTouch, type MenuButton } from '../touch';
 import { GAME_HEIGHT, GAME_WIDTH, REG } from '../config';
 import { ChestView } from '../ui/chestView';
 import { CookingView } from '../ui/cookingView';
@@ -198,41 +199,23 @@ export class UIScene extends Phaser.Scene {
     // so Backspace does the same: close what is open, else pause.
     kb.addKey(K.BACKSPACE).on('down', () => this.onEscape());
     kb.addKey(K.N).on('down', () => this.dialog.visible && this.closeDialog());
-    kb.addKey(K.E).on('down', () => {
-      if (this.menuOpen || this.talk.isOpen) return;
-      if (this.shop.isOpen || this.chest.isOpen || this.cooking.isOpen) this.openPanel()?.close();
-      else if (!this.dialog.visible && !this.sleeping) this.inventory.toggle();
-    });
-    kb.addKey(K.T).on('down', () => {
-      if (!this.menuOpen) this.toggleTasks();
-    });
-    kb.addKey(K.B).on('down', () => {
-      if (this.menuOpen || this.dialog.visible || this.sleeping || this.talk.isOpen) return;
-      const other = this.openPanel();
-      if (other && other !== this.book) return;
-      this.book.toggle();
-    });
-    kb.addKey(K.J).on('down', () => {
-      if (this.menuOpen || this.dialog.visible || this.sleeping || this.talk.isOpen) return;
-      const other = this.openPanel();
-      if (other && other !== this.diary) return;
-      this.diary.toggle();
-    });
-    kb.addKey(K.H).on('down', () => {
-      if (this.menuOpen || this.dialog.visible || this.sleeping || this.talk.isOpen) return;
-      const other = this.openPanel();
-      if (other && other !== this.guide) return;
-      this.guide.toggle();
-    });
+    kb.addKey(K.E).on('down', () => this.menuButton('inventory'));
+    kb.addKey(K.T).on('down', () => this.menuButton('tasks'));
+    kb.addKey(K.B).on('down', () => this.menuButton('book'));
+    kb.addKey(K.J).on('down', () => this.menuButton('journal'));
+    kb.addKey(K.H).on('down', () => this.menuButton('guide'));
     // the Guide's topics also turn with the arrow keys (the game is paused while it is open)
     kb.addKey(K.LEFT).on('down', () => this.guide.isOpen && this.guide.turn(-1));
     kb.addKey(K.RIGHT).on('down', () => this.guide.isOpen && this.guide.turn(1));
-    kb.addKey(K.M).on('down', () => {
-      if (this.menuOpen || this.dialog.visible || this.sleeping || this.talk.isOpen) return;
-      const other = this.openPanel();
-      if (other && other !== this.map) return;
-      this.map.toggle();
-    });
+    kb.addKey(K.M).on('down', () => this.menuButton('map'));
+    const touch = getTouch();
+    if (touch) {
+      const unbind = touch.bind({ menu: (b) => this.menuButton(b) });
+      this.events.once('shutdown', () => {
+        unbind();
+        touch.setMode('off');
+      });
+    }
     // 1-9, 0, -, = select hotbar slots; while the F3 menu is open the digits run its items.
     const slotKeys: number[][] = [[K.ONE], [K.TWO], [K.THREE], [K.FOUR], [K.FIVE], [K.SIX], [K.SEVEN], [K.EIGHT], [K.NINE], [K.ZERO], [K.MINUS, 173], [K.PLUS, 61]];
     slotKeys.forEach((codes, i) =>
@@ -653,6 +636,56 @@ export class UIScene extends Phaser.Scene {
   }
 
   /** Esc closes the innermost thing open; with nothing open it pauses. */
+  /**
+   * A menu key or its on-screen button: E bag, T tasks, B encyclopedia, J journal, H guide, M map,
+   * Esc (close what is open, else pause). A book opens only when nothing else is open; its own key closes it.
+   */
+  private menuButton(b: MenuButton): void {
+    if (b === 'escape') return this.onEscape();
+    if (b === 'tasks') {
+      if (!this.menuOpen) this.toggleTasks();
+      return;
+    }
+    if (b === 'inventory') {
+      if (this.menuOpen || this.talk.isOpen) return;
+      if (this.shop.isOpen || this.chest.isOpen || this.cooking.isOpen) this.openPanel()?.close();
+      else if (!this.dialog.visible && !this.sleeping) this.inventory.toggle();
+      return;
+    }
+    if (this.menuOpen || this.dialog.visible || this.sleeping || this.talk.isOpen) return;
+    const view = { book: this.book, journal: this.diary, guide: this.guide, map: this.map }[b];
+    const other = this.openPanel();
+    if (other && other !== view) return;
+    view.toggle();
+  }
+
+  /** The on-screen controls follow what is on screen: none in the intro or ending, only the menu buttons over a panel. */
+  private syncTouch(): void {
+    const touch = getTouch();
+    if (!touch) return;
+    const panel = !!this.openPanel() || this.tasksPanel.visible || this.dialog.visible || this.placeConfirm.isOpen;
+    const off = this.intro.isOpen || this.endingOverlay.isOpen || this.sleeping;
+    touch.setMode(off ? 'off' : this.menuOpen || panel ? 'menu' : 'world');
+    const inv = this.sim.state.inventory;
+    const item = inv.slots[inv.selected]?.item;
+    const category = item ? this.content.items.get(item)?.category : undefined;
+    touch.setContext({ weapon: category === 'weapon', sneaking: !!this.sim.state.player.sneaking, panelOpen: panel || this.menuOpen });
+    touch.setActionIcon(item ? this.itemIconUrl(item) : null);
+  }
+
+  private readonly iconUrls = new Map<string, string>();
+
+  /** An item's picture as a data URL (for the touch action button), made once per item. */
+  private itemIconUrl(item: string): string | null {
+    let url = this.iconUrls.get(item);
+    if (url === undefined) {
+      const key = textureKey.item(item);
+      url = this.textures.exists(key) ? this.textures.getBase64(key) : '';
+      this.iconUrls.set(item, url);
+    }
+    return url || null;
+  }
+
   private onEscape(): void {
     if (this.intro.isOpen) this.intro.skip();
     else if (this.quitConfirm.isOpen) this.quitConfirm.answer(false);
@@ -1483,5 +1516,6 @@ export class UIScene extends Phaser.Scene {
     const busy =
       this.menuOpen || !!this.openPanel() || this.tasksPanel.visible || this.debugMenu.visible || this.dialog.visible || this.placeConfirm.isOpen || this.endingOverlay.isOpen || this.sleeping;
     this.card.update(busy, this.bossBar ? 34 : 4);
+    this.syncTouch();
   }
 }

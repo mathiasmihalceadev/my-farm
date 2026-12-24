@@ -1,11 +1,11 @@
 import type Phaser from 'phaser';
 import type { I18n, Lang } from '../../i18n';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { VOLUME_STEP, type Settings, type SettingsStore } from '../settings';
+import { VOLUME_STEP, type Settings, type SettingsStore, type TouchSetting } from '../settings';
 import type { Button, Widgets } from './widgets';
 
 const W = 240;
-const H = 172;
+const H = 194;
 
 /**
  * Settings panel (title screen and pause menu): music and effects volume, fullscreen,
@@ -21,6 +21,7 @@ export class SettingsView {
   private fullscreen: Button;
   private langs: Record<Lang, Button>;
   private tips: Button;
+  private touch: Button;
   private unsubscribe: () => void;
 
   constructor(
@@ -73,6 +74,11 @@ export class SettingsView {
       children.push(...reset.objects);
     }
 
+    // on-screen touch controls: auto (touch screens), always or never
+    children.push(w.text(labelX, row(5), t('settings.touch'), 8).setOrigin(0, 0.5));
+    this.touch = w.button(x + 157, row(5), '', () => this.cycleTouch(), { w: 60, h: 13, size: 7, name: 'settings.touch' });
+    children.push(...this.touch.objects);
+
     const back = w.button(GAME_WIDTH / 2, y + H - 15, t('settings.back'), () => hooks.onClose(), { w: 70, name: 'settings.back' });
     children.push(...back.objects);
     this.container = w.scene.add.container(0, 0, children).setDepth(depth).setVisible(false);
@@ -96,6 +102,11 @@ export class SettingsView {
 
   private step(key: 'music' | 'sfx', dir: number): void {
     this.settings.update({ [key]: this.settings.value[key] + dir * VOLUME_STEP } as Partial<Settings>);
+  }
+
+  private cycleTouch(): void {
+    const order: TouchSetting[] = ['auto', 'on', 'off'];
+    this.settings.update({ touch: order[(order.indexOf(this.settings.value.touch) + 1) % order.length] ?? 'auto' });
   }
 
   private setLanguage(lang: Lang): void {
@@ -129,5 +140,7 @@ export class SettingsView {
     this.langs.en.setSelected(this.i18n.lang === 'en');
     this.tips.label.setText(this.i18n.t(s.tips ? 'settings.on' : 'settings.off'));
     this.tips.setSelected(s.tips);
+    this.touch.label.setText(this.i18n.t(`settings.touch.${s.touch}`));
+    this.touch.setSelected(s.touch !== 'off');
   }
 }
