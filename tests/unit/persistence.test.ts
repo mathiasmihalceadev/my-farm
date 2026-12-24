@@ -88,10 +88,10 @@ describe('settings persistence', () => {
     store.update({ sfx: 1.7 });
     store.update({ lang: 'en' }); // no change, no event
     expect(seen).toEqual([['music', 'lang'], ['sfx']]);
-    expect(loadSettings(ls)).toEqual({ music: 0.3, sfx: 1, fullscreen: false, lang: 'en', tips: true });
+    expect(loadSettings(ls)).toEqual({ music: 0.3, sfx: 1, fullscreen: false, lang: 'en', tips: true, touch: 'auto' });
 
     ls.data.set(SETTINGS_KEY, JSON.stringify({ music: 'loud', sfx: 0.24, lang: 'de', fullscreen: true, tips: 'yes' }));
-    expect(loadSettings(ls)).toEqual({ music: DEFAULT_SETTINGS.music, sfx: 0.2, fullscreen: true, lang: 'ro', tips: true });
+    expect(loadSettings(ls)).toEqual({ music: DEFAULT_SETTINGS.music, sfx: 0.2, fullscreen: true, lang: 'ro', tips: true, touch: 'auto' });
     // v0.4: tips turned off stay off
     ls.data.set(SETTINGS_KEY, JSON.stringify({ tips: false }));
     expect(loadSettings(ls).tips).toBe(false);

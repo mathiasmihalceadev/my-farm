@@ -1,0 +1,7 @@
+// Hosting the home-screen app on Cloudflare Workers (static files only, no Worker code). See docs/MOBILE.md.
+// Build command: npm run build:pwa · Deploy command: npx wrangler deploy
+{
+  "name": "beyond-the-forest",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}

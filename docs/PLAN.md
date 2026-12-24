@@ -365,3 +365,15 @@ to the next land (v0.5: the village comes alive again; the last boss of the game
   counts); roe deer flee in a zigzag; hares bolt at the twang of a shot within 7 tiles. Bosses keep their numbers.
 - Accepted when: unit tests for power, cancelling, the cone, the quick shot, arrows in trees, the creatures and
   saves (`tests/unit/bow.test.ts`); the hunting browser test draws and lets go (`tests/e2e/v04-people.spec.ts`).
+
+## Touch play and the home-screen app (on `mobile`)
+
+The game plays on a phone held sideways, by touch, and installs on an iPhone's home screen.
+
+- **Screen:** the canvas zooms in whole device pixels and fills a phone's height; upright, a notice asks to turn the phone.
+- **Controls:** a stick, Action, Talk, Roll and Sneak, and the menu keys as buttons along the top edges (see DECISIONS). The bow draws by holding Action and aims by dragging the thumb. Taps on the world still work as clicks.
+- **Texts:** hints, tutorials and the Guide name the buttons instead of keys when playing by touch.
+- **Settings:** "On-screen controls": Auto (touch screens), On, Off.
+- **Home-screen app:** `npm run build:pwa` builds `dist/` with a manifest, icons (`pwa/`, made by `tools/pwa/make_icons.py`) and an offline service worker. How to host it privately and install it: `docs/MOBILE.md`.
+
+**Accepted when:** `tests/e2e/v05-mobile.spec.ts` passes (an emulated iPhone: full-height sharp canvas, the stick walks and runs, Action tills, the bow draws and aims by drag, menus open and close, sneak toggles, the rotate notice), the desktop shows no controls, and the full suite passes.

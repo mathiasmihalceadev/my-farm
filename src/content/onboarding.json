@@ -119,6 +119,19 @@
         { "icon": { "key": "Esc" }, "text": "guide.controls.esc" },
         { "icon": { "key": "Backspace" }, "text": "guide.controls.backspace" },
         { "icon": { "key": "F3" }, "text": "guide.controls.debug", "dev": true }
+      ],
+      "touchEntries": [
+        { "icon": { "key": "guide.touchKey.stick" }, "text": "guide.touchControls.move" },
+        { "icon": { "key": "guide.touchKey.use" }, "text": "guide.touchControls.use" },
+        { "icon": { "key": "guide.touchKey.hold" }, "text": "guide.touchControls.draw" },
+        { "icon": { "key": "guide.touchKey.talk" }, "text": "guide.touchControls.talk" },
+        { "icon": { "key": "guide.touchKey.roll" }, "text": "guide.touchControls.roll" },
+        { "icon": { "key": "guide.touchKey.sneak" }, "text": "guide.touchControls.sneak" },
+        { "icon": { "key": "guide.touchKey.bar" }, "text": "guide.touchControls.hotbar" },
+        { "icon": { "key": "guide.touchKey.bag" }, "text": "guide.touchControls.inventory" },
+        { "icon": { "key": "guide.touchKey.left" }, "text": "guide.touchControls.left" },
+        { "icon": { "key": "guide.touchKey.right" }, "text": "guide.touchControls.right" },
+        { "icon": { "key": "guide.touchKey.menu" }, "text": "guide.touchControls.menu" }
       ]
     }
   ]

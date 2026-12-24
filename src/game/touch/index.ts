@@ -2,6 +2,7 @@ import type { TouchSetting } from '../settings';
 import { TouchControls, type Translate } from './touchControls';
 
 export { TouchControls } from './touchControls';
+export { stickDirection } from './stick';
 export type { MenuButton, StickState, TouchContext, TouchHandlers, TouchMode } from './touchControls';
 
 let controls: TouchControls | null = null;

@@ -1631,6 +1631,8 @@ export const OnboardingSchema = z.object({
     z.object({
       id: z.string().regex(/^[a-z][a-z0-9-]*$/),
       entries: z.array(z.object({ icon: guideIcon.optional(), text: z.string().min(1), dev: z.boolean().optional() })).min(1),
+      /** Shown in place of `entries` when playing by touch (the controls topic names the on-screen buttons). */
+      touchEntries: z.array(z.object({ icon: guideIcon.optional(), text: z.string().min(1) })).min(1).optional(),
     }),
   ),
 });

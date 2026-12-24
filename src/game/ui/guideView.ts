@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { Content, OnboardingDef } from '../../content';
-import type { I18n, I18nKey } from '../../i18n';
+import { I18n, LANGUAGES, type I18nKey } from '../../i18n';
 import type { Simulation } from '../../sim';
 import { playSfx } from '../audio';
 import { textureKey } from '../assets';
@@ -143,7 +143,7 @@ export class GuideView implements Panel {
     if (!topic) return;
     const title = this.kit.text(this.px(LEFT.x + LEFT.w / 2), this.py(LEFT.y) + 4, this.i18n.t(`guide.${topic.id}.title` as I18nKey), 9, INK).setOrigin(0.5, 0);
     this.page.add(title);
-    const entries = topic.entries.filter((e) => this.dev || !e.dev);
+    const entries = I18n.touch && topic.touchEntries ? topic.touchEntries : topic.entries.filter((e) => this.dev || !e.dev);
     // key caps share one column, as wide as the widest of the topic
     const capCol = Math.max(ICON_W, ...entries.map((e) => (e.icon && 'key' in e.icon ? this.capWidth(e.icon.key) + 4 : 0)));
     // a list of short lines (the keys) packs tighter than paragraphs
@@ -178,8 +178,16 @@ export class GuideView implements Panel {
     });
   }
 
+  /** A key cap's words: a `guide.` key is translated; by touch, a key (T, M...) names its on-screen button. */
+  private capLabel(key: string): string {
+    if (key.startsWith('guide.')) return this.i18n.t(key as I18nKey);
+    const touchKey = `touch.guide.cap.${key}`;
+    if (I18n.touch && touchKey in LANGUAGES.ro) return this.i18n.t(touchKey as I18nKey);
+    return key;
+  }
+
   private capWidth(key: string): number {
-    const label = key.startsWith('guide.') ? this.i18n.t(key as I18nKey) : key;
+    const label = this.capLabel(key);
     const t = this.kit.text(0, 0, label, 6, INK);
     const w = Math.max(13, Math.ceil(t.width) + 6);
     t.destroy();
@@ -215,7 +223,7 @@ export class GuideView implements Panel {
     let iconH = 0;
     const icon = e.icon;
     if (icon && 'key' in icon) {
-      const label = icon.key.startsWith('guide.') ? this.i18n.t(icon.key as I18nKey) : icon.key;
+      const label = this.capLabel(icon.key);
       const t = this.kit.text(0, 0, label, 6, INK).setOrigin(0.5);
       const cw = Math.max(13, Math.ceil(t.width) + 6);
       const g = this.scene.add.graphics();
