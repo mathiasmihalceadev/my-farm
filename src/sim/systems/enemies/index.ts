@@ -121,8 +121,9 @@ export interface Enemy {
   evadeIn?: number;
   /** Shot from afar, it charges harder (a boar's `enrage`) until the charge is over. */
   enraged?: boolean | undefined;
-  /** Seconds it has pressed against something while chasing (a body too wide for the gap the way goes through). */
+  /** Seconds in reach of the farmer without a clear line and without getting closer; the closest it got meanwhile (px). */
   blockedFor?: number;
+  nearest?: number | undefined;
 }
 
 /** A rock brought down from the ceiling (v0.4 stage 5): its shadow warns for `t` seconds, then it lands. */
@@ -1407,7 +1408,6 @@ export function createEnemiesSystem(): System {
   function chase(e: Enemy, def: EnemyDef, map: GameMap, toPlayer: Vec2, dt: number): void {
     const p = ctx.state.player;
     const step = def.speed * dt;
-    const pressed = (ok: boolean) => (e.blockedFor = ok ? 0 : (e.blockedFor ?? 0) + dt);
     if (!def.flies && !def.ghost && !clearLine(map, e, p)) {
       const wp = wayPoint(map, e, p);
       if (wp) {
@@ -1416,12 +1416,12 @@ export function createEnemiesSystem(): System {
         const wl = Math.hypot(wx, wy);
         if (wl > 0.5) {
           face(e, wx);
-          pressed(move(e, def, map, (wx / wl) * step, (wy / wl) * step));
+          move(e, def, map, (wx / wl) * step, (wy / wl) * step);
           return;
         }
       }
     }
-    pressed(move(e, def, map, toPlayer.x * step, toPlayer.y * step));
+    move(e, def, map, toPlayer.x * step, toPlayer.y * step);
   }
 
   function face(e: Enemy, dx: number): void {
@@ -1667,10 +1667,19 @@ export function createEnemiesSystem(): System {
           break;
         }
         // it only starts an attack it can land: a charge or a lunge into the rock in between waits for a clear line
-        // (one stuck a second against something it cannot get round, too big for the gap, attacks as it stands)
+        // (one in reach that has not got any closer for over a second, wedged in a gap too narrow for it or held
+        // back at its arena's edge, attacks as it stands)
+        const lineOk = dist <= atk.range && (def.flies || def.ghost || RANGED_OVER.has(atk.kind) || clearLine(map, e, p));
+        if (dist <= atk.range && !lineOk) {
+          if (e.nearest === undefined || dist < e.nearest - 4) {
+            e.nearest = dist;
+            e.blockedFor = 0;
+          } else e.blockedFor = (e.blockedFor ?? 0) + dt;
+        } else e.nearest = undefined;
         const stuck = (e.blockedFor ?? 0) > 1;
-        if (dist <= atk.range && (def.flies || def.ghost || RANGED_OVER.has(atk.kind) || stuck || clearLine(map, e, p))) {
+        if (lineOk || (dist <= atk.range && stuck)) {
           e.blockedFor = 0;
+          e.nearest = undefined;
           e.mode = 'windup';
           e.timer = atk.windup;
           e.dir = toPlayer;
@@ -1689,9 +1698,7 @@ export function createEnemiesSystem(): System {
           const hx = e.homeX - e.x;
           const hy = e.homeY - e.y;
           const hl = Math.hypot(hx, hy) || 1;
-          // (pressed against something on the way, it counts as stuck too: see above)
-          const ok = move(e, def, map, (hx / hl) * def.speed * dt, (hy / hl) * def.speed * dt);
-          e.blockedFor = ok ? 0 : (e.blockedFor ?? 0) + dt;
+          move(e, def, map, (hx / hl) * def.speed * dt, (hy / hl) * def.speed * dt);
           break;
         }
         // with a bow drawn on it, it comes on in a zigzag
