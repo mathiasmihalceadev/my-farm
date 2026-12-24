@@ -126,7 +126,7 @@ function homeScreenApp(): Plugin {
         : html,
     closeBundle: () => {
       if (!on) return;
-      const src = resolve(__dirname, 'pwa');
+      const src = resolve(import.meta.dirname, 'pwa');
       mkdirSync(join(outDir, 'icons'), { recursive: true });
       for (const f of readdirSync(src)) {
         if (f.endsWith('.png')) copyFileSync(join(src, f), join(outDir, 'icons', f));
